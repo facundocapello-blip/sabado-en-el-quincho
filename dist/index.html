@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#16382f">
+<title>Sábado en el quincho</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="./estilo.css">
+</head>
+<body>
+<canvas id="mundo" aria-label="El quincho en 3D. Llevá la tabla de la parrilla a la mesa."></canvas>
+<main id="hud" hidden>
+  <h1>Sábado <span>en el quincho</span></h1>
+  <div id="task" role="status"><svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-24 16 16)" stroke="#6c3520" stroke-width="2" fill="#eca64e"><path d="M9 8h4V4a3 3 0 0 1 6 0v4h4q4 0 4 4v14q0 3-4 3H9q-4 0-4-3V12q0-4 4-4Z"/><path d="M10 13v11m6-11v8m6-6v9" stroke="#ba6d36" stroke-linecap="round"/></g></svg><span id="objective"></span></div>
+  <button id="pause" aria-label="Pausa" title="Pausa (Esc)"><svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
+  <div id="marker"><svg viewBox="0 0 36 29"><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#5c321f" stroke-linejoin="round" stroke-width="6"/><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#fff4bd" stroke-linejoin="round" stroke-width="2.5"/></svg></div>
+  <div id="pad" aria-label="Palanca de movimiento"><div id="knob"></div></div>
+  <div id="keys"><kbd>W</kbd><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span>o flechas</span></div>
+  <button id="action" aria-label="Acción"><kbd>E</kbd><span id="verb">Acción</span></button>
+  <div id="notice" hidden></div>
+</main>
+<section id="modal" hidden>
+  <div><h2></h2><p></p><button id="accept"></button></div>
+</section>
+<div id="boot" role="status">Prendiendo el fuego…</div>
+<div id="rotate"><svg viewBox="0 0 68 68"><rect x="9" y="20" width="50" height="29" rx="5" fill="none" stroke="currentColor" stroke-width="4"/><path d="M15 8q21-9 37 4l-1-8m0 8h-8M53 60q-21 9-37-4l1 8m0-8h8" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg>Girá el celu para jugar</div>
+<script type="module" src="./juego.mjs"></script>
+</body></html>
