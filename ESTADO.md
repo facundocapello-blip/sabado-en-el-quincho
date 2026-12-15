@@ -4,25 +4,28 @@
 
 - **Fecha:** 2026-12-15
 - **Herramienta:** Antigravity
-- **Rama de trabajo:** `piloto/avatar-facu` (basada en `v1.1/feel-audio-y-hud` `3c24473`; `main` y `entrega-1` intactas en `cd93606`)
+- **Rama de trabajo:** `piloto/avatar-facu` (sobre `v1.1/feel-audio-y-hud` `3c24473`; `main` y `entrega-1` intactas en `cd93606`)
 - **Publicado:** https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
-- **Commit base:** `68231b7` (`feat(arte): piloto de avatar estilizado de Facu (remera/pantalón negro y mechón blanco)`)
+- **Commit base:** `68231b7` (`feat(arte): piloto de avatar estilizado de Facu`) + docs de plan/cierre
 - **Sin commitear:** nada
 - **En curso:**
 - **Qué se hizo:**
-  - Sobre `v1.1/feel-audio-y-hud` (con entrega animada, telégrafo de Kichi, audio procedural Web Audio + `#mute`, botón `#action` tolerante y despejado de la barra «Privado», y regla actualizada para elenco familiar), se creó la rama `piloto/avatar-facu`.
-  - Se adaptó `doll()` en `arte/taller.py` con el piloto estilizado de Facu en el lenguaje de miniatura/fieltro del quincho: remera negra manga corta, pantalón negro, zapatillas negras con suela marfil, barba corta suave, corte diagonal en ceja izquierda, reloj negro sutil y mechón blanco natural continuo sobre la coronilla derecha (`-X`) bien legible de frente y a 47°.
-  - Se regeneró y validó `dist/modelos/jugador.glb` (`295 KB`, `11.844` triángulos, `0` normales invertidas, `0` caras degeneradas, piso `0.0` y contacto exacto de ambas manos con la tabla en `0.887` vs `0.88`). La foto de referencia nunca entró al repositorio.
+  - Se recuperó V1 (`cd93606` / `entrega-1`), se armó continuidad multi-IA (`AGENTS.md`, `ESTADO.md`, `docs/PROTOCOLO-IA.md`) y se resolvió el bug prioritario de superposición de `#action` con la barra «Privado» de ChatGPT Sites (`6c2000c`).
+  - Se implementó y verificó V1.1 en `v1.1/feel-audio-y-hud` (`6c098f9`, `79fced1`): entrega animada en 3 tiempos con squash/stretch + partículas + festejos, micro-shake por trauma, hit-stop de 45 ms, telégrafo de Kichi en la tele, audio procedural Web Audio (`dist/audio.mjs`) + `#mute` (`M`), botón `#action` tolerante (`±24 px`) con pulso y modal con tiempo + chapas en sesión.
+  - Se actualizó la regla de personajes (`fd25655`) para habilitar versiones estilizadas inspiradas en la familia (sin fotos reales en el repo) y se instalaron globalmente 10 skills de game-feel/UI/audio/animación/PlayCanvas y Blender 3D.
+  - Se modeló y validó el piloto 3D del avatar de Facu (`68231b7`, `11.844` triángulos, `0` errores en Blender 5.2.2 LTS y navegador).
+  - Se diseñó la saga progresiva **«Sábado en el quincho · Operación Asado»** (6 capítulos de 10:30 a 16:30, integrando el nivel 3D existente como Cap. 5 y agregando compras, asado, mesa, «¡Quilombo con las mellis!» y lavar los platos en 2D/2.5D con estética Pixar 3D prerenderizada) y se documentó el plan de delegación paralela en `docs/PLAN-OPERACION-ASADO.md`.
+  - Se generaron **8 de 11 planchas Pixar 3D** (Ze Lois, Facu, Kichi, Cepi, Lale, Ema, Valen y Lois) en la carpeta de artefactos de la sesión (fuera del repo); faltan solo Mami, Mery y Martu.
 - **Pruebas reales:**
-  - `validar.py` (Python de Blender 5.2.2 LTS) → pasó sin errores.
-  - `revisar.py -- jugador` (Blender 5.2.2 LTS Cycles) → planchas de control a `17°` y `47°` verificadas visualmente.
-  - `node --test tests/rutas.mjs` → **9/9 pasaron** en `68231b7` (`405 ms`).
-  - Verificación en navegador local (`http://127.0.0.1:4175/`, escritorio `1280×720`, **0 errores de consola**): el avatar renderiza limpio en el quincho, agarra la tabla con clic directo en `#action`, actualiza objetivo a `Llevá la tabla a la mesa` y muestra el mechón blanco claramente desde la cámara superior.
+  - `validar.py` (Python de Blender 5.2.2 LTS) → pasó (`0` normales invertidas, `0` caras degeneradas, contacto exacto piso/tabla).
+  - `node --test tests/rutas.mjs` → **9/9 pasaron** en `68231b7`.
+  - Verificaciones en navegador local (servidores temporales cerrados, **0 errores de consola**): `1280×720` y `844×390` emulado validados para HUD V1.1 (`#action`, `#mute`, `#pause`, entrega animada y modal) y avatar piloto de Facu cargando la tabla.
 - **Errores pendientes:**
-  - Pendiente revisión de Facu en vivo para ajustar rasgos/colores del avatar si quiere retocar algo antes de modelar al resto de la familia.
-  - Falta prueba en celular físico real (táctil y audio en iOS/Android).
-  - Falta configurar remoto GitHub y publicar previa privada de V1.1 cuando Facundo lo autorice.
+  - Pendiente validación final de Facu sobre `docs/PLAN-OPERACION-ASADO.md` antes de ejecutar `W0` y delegar `W1..W6`.
+  - Faltan fotos de Mami, Mery y Martu para completar 11/11 sprites Pixar (no bloquea arrancar `W0..W5`).
+  - Falta prueba en celular físico real y configurar remoto GitHub (actualmente `origin` apunta al bundle en `Downloads`).
 - **Decisiones cerradas:**
-  - Conservar `entrega-1` (`cd93606`) como punto limpio de rollback de la V1.
-  - Miniaturas estilizadas inspiradas en la familia en distribución privada, sin fotos reales en el repositorio.
-- **Próxima tarea:** recibir feedback de Facu jugando en vivo en `http://127.0.0.1:4175/`, ajustar su avatar si hace falta o pasar al siguiente familiar.
+  - Conservar `entrega-1` (`cd93606`) como rollback limpio de V1.
+  - Estética oficial de la saga: cabezones Pixar 3D prerenderizados (`.webp` transparentes) para 2D/2.5D/HUD/diálogos + nivel 3D PlayCanvas actual como Cap. 5.
+  - Ninguna foto real de la familia se guarda en el repositorio; no publicar ni hacer push sin autorización explícita de Facundo.
+- **Próxima tarea:** validar `docs/PLAN-OPERACION-ASADO.md` con Facundo y arrancar **W0 (`saga/w0-base-y-sprites`)** para desbloquear la delegación paralela de `W1..W5`.
