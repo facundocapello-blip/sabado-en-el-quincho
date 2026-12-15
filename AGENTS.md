@@ -6,7 +6,7 @@
 ## Producto y límites
 - **Juego:** web 3D en pantalla completa (PlayCanvas + GLB en `dist/`), para escritorio y celular horizontal.
 - **Primera misión:** llevar la tabla de asado de la parrilla a la mesa por una de dos rutas (atajo o lado de la tele), con revancha inmediata donde Lois cambia de lado.
-- **Límites cerrados:** personajes ficticios, una sola acción contextual (`#action` / tecla `E`), sin cuentas ni persistencia, distribución privada.
+- **Límites cerrados:** miniaturas estilizadas inspiradas en la familia (en distribución privada; cualquier foto de referencia queda fuera del repositorio y solo se versionan los modelos estilizados y sus scripts), una sola acción contextual (`#action` / tecla `E`), sin cuentas ni persistencia.
 - **Conservar lo que funciona:** la etiqueta `entrega-1` (`cd93606`) es el punto de vuelta verificado de la V1.
 
 ## Estructura

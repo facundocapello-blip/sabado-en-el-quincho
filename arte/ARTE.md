@@ -1,6 +1,6 @@
 # Miniaturas de Sábado en el quincho
 
-El muñeco lleva buzo turquesa para distinguirse de los ladrillos y la mesa. La costura del pelo, los dos broches amarillos, el pañuelo y el sol de la espalda ayudan a leer la dirección desde arriba. La parrilla tiene leña, brasas y una mesada despejada junto al repasador. Todo se dibujó con geometría propia y colores por vértice. No se usaron fotos ni se tomaron rasgos de personas reales.
+El muñeco lleva buzo turquesa para distinguirse de los ladrillos y la mesa. La costura del pelo, los dos broches amarillos, el pañuelo y el sol de la espalda ayudan a leer la dirección desde arriba. La parrilla tiene leña, brasas y una mesada despejada junto al repasador. Todo se dibuja con geometría estilizada de miniatura/fieltro. A partir de V1.1+, los personajes pueden adaptarse como caricaturas/miniaturas estilizadas inspiradas en integrantes reales de la familia para uso privado; las fotos de referencia siempre se mantienen fuera del repositorio.
 
 ## Anclajes en PlayCanvas
 
