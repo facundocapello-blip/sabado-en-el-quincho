@@ -44,9 +44,9 @@ export const GRILL = Object.freeze({
 
 export const CUTS = Object.freeze([
   Object.freeze({ id: 'chorizo', name: 'Chorizo', sideTime: 6.5, enterAt: 0, slot: 0 }),
-  Object.freeze({ id: 'vacio', name: 'Vacío', sideTime: 8, enterAt: 1.5, slot: 1 }),
-  Object.freeze({ id: 'tira', name: 'Tira de asado', sideTime: 7, enterAt: 7, slot: 2 }),
-  Object.freeze({ id: 'provoleta', name: 'Provoleta', sideTime: 4.5, enterAt: 13, slot: 3 }),
+  Object.freeze({ id: 'vacio', name: 'Vacío', sideTime: 9, enterAt: 0.5, slot: 1 }),
+  Object.freeze({ id: 'tira', name: 'Tira de asado', sideTime: 12.5, enterAt: 6, slot: 2 }),
+  Object.freeze({ id: 'provoleta', name: 'Provoleta', sideTime: 6.5, enterAt: 21, slot: 3 }),
 ])
 
 export const GRADE_POINTS = Object.freeze({ perfecto: 50, jugoso: 32, pasado: 18, crudo: 6, quemado: 0, robado: 0 })
@@ -196,12 +196,18 @@ function pickLoisTarget(s) {
 
 function stepGrill(s, dt) {
   for (const c of s.cuts) {
-    if (c.state === 'espera' && s.phaseT >= c.enterAt) {
+    const entering = c.state === 'espera' && s.phaseT >= c.enterAt
+    if (entering) {
       c.state = 'parrilla'
       emit(s, { type: 'cut-in', id: c.id })
     }
     if (c.state !== 'parrilla') continue
-    c.p += (dt * s.brasa) / c.sideTime
+    const cookingTime = entering ? s.phaseT - c.enterAt : dt
+    const previous = c.p
+    c.p += (cookingTime * s.brasa) / c.sideTime
+    if (previous < GRILL.jugosoMax && c.p >= GRILL.jugosoMax) {
+      emit(s, { type: 'ready', id: c.id })
+    }
     if (!c.smoking && c.p > GRILL.perfectoMax) {
       c.smoking = true
       emit(s, { type: 'smoking', id: c.id })

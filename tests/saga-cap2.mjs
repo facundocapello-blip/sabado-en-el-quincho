@@ -137,7 +137,7 @@ test('transición a la parrilla calcula la brasa y los cortes entran escalonados
   assert.ok(types.includes('phase'))
   assert.equal(s.cuts.find((c) => c.id === 'chorizo').state, 'parrilla')
   assert.equal(s.cuts.find((c) => c.id === 'provoleta').state, 'espera')
-  advance(s, 13.1)
+  advance(s, 21.1)
   assert.equal(s.cuts.find((c) => c.id === 'provoleta').state, 'parrilla')
 })
 
@@ -202,9 +202,24 @@ test('partida perfecta: 3 estrellas, 4 cortes perfectos, asado a punto y ≤ 45 
   assert.equal(r.flags.asadoAPunto, true)
   assert.equal(r.flags.cortesPerfectos, 4)
   assert.equal(r.stats.loisSteals, 0)
-  assert.ok(r.stats.loisShoos >= 1)
-  assert.ok(r.elapsed > 20 && r.elapsed <= 46.5, `elapsed=${r.elapsed}`)
+  assert.equal(r.stats.loisShoos, 3)
+  assert.ok(r.elapsed >= 42 && r.elapsed <= 45, `elapsed=${r.elapsed}`)
   assert.ok(drainEvents(s).some((e) => e.type === 'say' && e.text === LINES.zeloisAplauso))
+})
+
+test('con brasas flojas hay tiempo para los ocho lados y una sola señal por lado', () => {
+  const s = createAsado()
+  advance(s, 48, (st) => {
+    if (st.lois.active) tapLois(st)
+    for (const c of st.cuts) if (c.state === 'parrilla' && c.p >= 0.9) tapCut(st, c.id)
+  })
+  assert.equal(s.brasa, 0.85)
+  assert.equal(s.result.flags.cortesPerfectos, 4)
+  const events = drainEvents(s)
+  for (const { id } of CUTS) {
+    assert.equal(events.filter(e => e.type === 'ready' && e.id === id).length, 2)
+  }
+  assert.equal(events.filter(e => e.type === 'finish').length, 1)
 })
 
 test('partida sin tocar nada: 1 estrella y flags en falso', () => {
