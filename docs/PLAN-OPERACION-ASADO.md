@@ -7,11 +7,16 @@
 - **Híbrido 2D/2.5D + 3D:**
   - Capítulos 1, 2, 3, 4 y 6 + Mapa + Postal Final: Canvas 2D/DOM liviano (ESM puro, sin bundler obligatorio) con **sprites recortados `.webp` en estilo Pixar 3D** del elenco familiar.
   - Capítulo 5 («¡A la mesa!»): el juego 3D en **PlayCanvas** ya construido (`dist/juego.mjs`, `dist/escena.mjs`, `dist/reglas.mjs`, `dist/cpu.mjs`), enriquecido con viñeta/retrato Pixar y zoom suave en el festejo.
-- **Elenco real (11 personajes):**
-  - Padres: **Mami**, **Ze Lois**.
-  - Hermanos: **Facu**, **Lale**, **Cepi**, **Kichi**.
-  - Familia de Kichi: **Mery**, **Martu** (4 años), **Ema** y **Valen** (las mellis, 2 años).
-  - Mascota: **Lois** (perro).
+- **Elenco real (11 personajes) y canon familiar:**
+  - **Ze Lois** (papá): en la mesa le pregunta todo el tiempo a Mami *«¿Comiste, Luisa? ¿Comiste, Luisa?»*.
+  - **Mami (Luisa)** (mamá): cuida a todos en el quincho y les da de probar carne a las mellis (lo que hace explotar a Kichi).
+  - **Facu** (hermano): protagonista de Cap. 5 llevando la tabla del asado.
+  - **Lale** (hermano): el asador del sábado (protagonista/guía de Cap. 2 «Aplauso para el asador»).
+  - **Cepi** (hermano): el que siempre hace las compras y se encarga de casi todo (protagonista de Cap. 1 «¡Falta el carbón!» y sostén logístico del sábado).
+  - **Kichi** (hermano): el más cabrón de todos; llega con las mellis y ya empieza a enojarse por todo porque Luisa les da carne y no pueden comer carne (además de festejar goles en la tele en Cap. 5).
+  - **Mery** (pareja de Kichi) y **Martu** (4 años): completan la familia de Kichi en la mesa y el quincho.
+  - **Ema y Valen** (las mellis, 2 años): muy difíciles de tener quietas en la sillita (Cap. 4 «¡Quilombo con las mellis!»); cuando pasa algo y les decís *«¡Hay que compartir!»*, levantan la cabeza mirando al techo y te dan un beso.
+  - **Lois** (el perro): siempre atento a robar comida o correr la pelota.
   - *Privacidad:* ninguna foto real entra al repositorio; solo ilustraciones/sprites `.webp` y miniaturas 3D estilizadas.
 
 ## 2. Estructura de archivos objetivo (`dist/`)
@@ -40,7 +45,9 @@ export function mountChapter({ container, audio, cast, context, onFinish, onExit
 3. Margen HUD seguro para escritorio `1280×720` y móvil horizontal `844×390`, despejando la barra «Privado» de ChatGPT Sites (`165×36 px`, hasta `56 px` del borde inferior derecho).
 4. Respetar `prefers-reduced-motion: reduce`, targets táctiles `>= 44×44 px`, `0` errores de consola.
 5. Lógica de cada capítulo separada en `*-reglas.mjs` con pruebas determinísticas ejecutables vía `node --test`.
-6. Conservar `entrega-1` (`cd93606`) intacta y no publicar ni hacer push sin autorización explícita de Facundo.
+6. **Cero colisiones entre paquetes:** `mapa.mjs` carga capítulos (`cap1..cap6`) y `postal.mjs` con `import()` dinámico y fallback «Próximamente», de modo que `W2..W5` jamás editan `mapa.mjs`, `index.html` ni `estilo.css`.
+7. **Ciclo de vida limpio (incluido WebGL en Cap. 5):** `mountChapter()` devuelve `{ destroy() }` que limpia listeners, timers, `requestAnimationFrame`, DOM montado en `container` y recursos WebGL/PlayCanvas sin fugas al entrar y salir varias veces.
+8. Conservar `entrega-1` (`cd93606`) intacta y no publicar ni hacer push sin autorización explícita de Facundo.
 
 ## 5. Paquetes delegables en paralelo
 - **W0 (`saga/w0-base-y-sprites`) [Bloqueante · Antigravity]:** recortar las 8 planchas Pixar listas a `.webp` transparentes (`pose1..4.webp`, `retrato.webp`), crear `contrato.mjs`, `elenco.mjs`, ampliar `audio.mjs` y `tests/saga-contrato.mjs`.

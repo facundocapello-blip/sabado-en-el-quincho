@@ -4,11 +4,11 @@
 
 - **Fecha:** 2026-12-15
 - **Herramienta:** Antigravity
-- **Rama de trabajo:** `piloto/avatar-facu` (sobre `v1.1/feel-audio-y-hud` `3c24473`; `main` y `entrega-1` intactas en `cd93606`)
+- **Rama de trabajo:** `saga/w0-base-y-sprites` (creada desde `piloto/avatar-facu` `78581a1`; `main` y `entrega-1` intactas en `cd93606`)
 - **Publicado:** https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
-- **Commit base:** `68231b7` (`feat(arte): piloto de avatar estilizado de Facu`) + docs de plan/cierre
-- **Sin commitear:** nada
-- **En curso:**
+- **Commit base:** `68231b7` (`feat(arte): piloto de avatar estilizado de Facu`) + plan Operación Asado (`78581a1`)
+- **Sin commitear:** cambios en curso de W0
+- **En curso:** Antigravity — W0 (`saga/w0-base-y-sprites`): sprites Pixar WebP + `contrato.mjs` + `elenco.mjs` + cues de `audio.mjs` + tests
 - **Qué se hizo:**
   - Se recuperó V1 (`cd93606` / `entrega-1`), se armó continuidad multi-IA (`AGENTS.md`, `ESTADO.md`, `docs/PROTOCOLO-IA.md`) y se resolvió el bug prioritario de superposición de `#action` con la barra «Privado» de ChatGPT Sites (`6c2000c`).
   - Se implementó y verificó V1.1 en `v1.1/feel-audio-y-hud` (`6c098f9`, `79fced1`): entrega animada en 3 tiempos con squash/stretch + partículas + festejos, micro-shake por trauma, hit-stop de 45 ms, telégrafo de Kichi en la tele, audio procedural Web Audio (`dist/audio.mjs`) + `#mute` (`M`), botón `#action` tolerante (`±24 px`) con pulso y modal con tiempo + chapas en sesión.
