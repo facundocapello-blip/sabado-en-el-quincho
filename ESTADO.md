@@ -8,7 +8,7 @@
 - Publicado: https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
 - Commit base: `5f8b8ed`
 - Sin commitear: nada
-- En curso:
+- En curso: nada
 - **Worktrees paralelos:**
   - `C:\Users\fcapello\work\proyectos\Sabado-w2-mellis` → rama `saga/w2-cap4-mellis` (**Opus 5.5**, pendiente entrega Cap. 4)
   - `C:\Users\fcapello\work\proyectos\Sabado-w3-asado` → rama `saga/w3-cap2-asado` (**Astra 6.3**, **COMPLETADO e integrado** en `saga/w1-mapa-y-cap5`)
