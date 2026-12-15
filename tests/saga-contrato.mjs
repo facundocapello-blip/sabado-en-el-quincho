@@ -1,0 +1,188 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import {
+  CHAPTERS,
+  SAFE_HUD_MARGINS,
+  createSession,
+  normalizeResult,
+  computeStars,
+  assertChapterModule,
+  runChapterMount,
+  loadChapterModule,
+} from '../dist/saga/contrato.mjs'
+import { ELENCO, ELENCO_IDS, createCastHelper } from '../dist/saga/elenco.mjs'
+import { createAudio } from '../dist/audio.mjs'
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url))
+const DIST_DIR = path.resolve(__dirname, '..', 'dist')
+
+test('catálogo de capítulos está completo, ordenado y referenciado en el elenco', () => {
+  assert.equal(CHAPTERS.length, 6)
+  const ids = new Set()
+  CHAPTERS.forEach((ch, idx) => {
+    assert.equal(ch.number, idx + 1)
+    assert.ok(!ids.has(ch.id), `id duplicado: ${ch.id}`)
+    ids.add(ch.id)
+    assert.ok(ELENCO[ch.leadId], `leadId inexistente: ${ch.leadId}`)
+    for (const cid of ch.castIds) {
+      assert.ok(ELENCO[cid], `castId inexistente: ${cid}`)
+    }
+  })
+  assert.equal(SAFE_HUD_MARGINS.minTouchTargetPx, 44)
+  assert.equal(SAFE_HUD_MARGINS.desktop.bottomRightReserved.height, 56)
+})
+
+test('estado de sesión en memoria desbloquea capítulos y acumula contexto y estrellas', () => {
+  const s = createSession()
+  assert.equal(s.isUnlocked('cap1'), true)
+  assert.equal(s.isUnlocked('cap2'), false)
+  assert.equal(s.isUnlocked('cap4', true), true)
+
+  s.recordFinish('cap1', { stars: 2, medal: 'Carbón seco', elapsed: 31.44, flags: { carbonSeco: true } })
+  assert.equal(s.isCompleted('cap1'), true)
+  assert.equal(s.isUnlocked('cap2'), true)
+  assert.equal(s.getCurrentId(), 'cap2')
+  assert.equal(s.totalStars(), 2)
+  assert.deepEqual(s.getContext(), { carbonSeco: true })
+
+  // Rejugar con mejor puntaje actualiza estrellas y conserva el mejor tiempo
+  s.recordFinish('cap1', { stars: 3, medal: 'Cepi resuelve todo', elapsed: 28.2, flags: { hieloExtra: true } })
+  assert.equal(s.totalStars(), 3)
+  assert.equal(s.getResult('cap1').elapsed, 28.2)
+  assert.equal(s.getResult('cap1').plays, 2)
+  assert.deepEqual(s.getContext(), { carbonSeco: true, hieloExtra: true })
+
+  s.reset()
+  assert.equal(s.totalStars(), 0)
+  assert.equal(s.isCompleted('cap1'), false)
+  assert.equal(s.getCurrentId(), 'cap1')
+})
+
+test('normalizeResult y computeStars acotan valores inválidos', () => {
+  assert.deepEqual(normalizeResult({ stars: 9, elapsed: -5, medal: '', flags: null }), {
+    stars: 3,
+    medal: 'Asado en marcha',
+    elapsed: 0,
+    flags: {},
+  })
+  assert.equal(computeStars(40), 1)
+  assert.equal(computeStars(65), 2)
+  assert.equal(computeStars(92), 3)
+})
+
+test('runChapterMount valida contrato, normaliza onFinish una sola vez y limpia en destroy()', () => {
+  assert.throws(() => assertChapterModule({}, 'roto'), TypeError)
+
+  let destroyedCalls = 0
+  let cleared = false
+  const finished = []
+  let triggerFinish
+  const fakeMod = {
+    mountChapter({ onFinish }) {
+      triggerFinish = onFinish
+      return {
+        destroy() {
+          destroyedCalls++
+        },
+      }
+    },
+  }
+  const fakeContainer = {
+    replaceChildren() {
+      cleared = true
+    },
+  }
+
+  const handle = runChapterMount(fakeMod, {
+    chapterId: 'cap4',
+    container: fakeContainer,
+    audio: createAudio(),
+    cast: createCastHelper(),
+    context: { carbonSeco: true },
+    onFinish: (res) => finished.push(res),
+    onExit: () => {},
+  })
+
+  triggerFinish({ stars: 3, medal: 'Beso al techo', elapsed: 37.89 })
+  triggerFinish({ stars: 1, medal: 'duplicado ignorado', elapsed: 99 })
+  assert.equal(finished.length, 1)
+  assert.equal(finished[0].stars, 3)
+  assert.equal(finished[0].elapsed, 37.9)
+
+  handle.destroy()
+  handle.destroy()
+  assert.equal(destroyedCalls, 1)
+  assert.equal(cleared, true)
+})
+
+test('loadChapterModule devuelve fallback pendiente si el módulo aún no existe', async () => {
+  const missing = await loadChapterModule('./cap-no-existe.mjs', async () => {
+    throw new Error('404')
+  })
+  assert.equal(missing.ok, false)
+  assert.equal(missing.pending, true)
+
+  const ok = await loadChapterModule('./cap-ok.mjs', async () => ({
+    mountChapter: () => ({ destroy() {} }),
+  }))
+  assert.equal(ok.ok, true)
+  assert.equal(ok.pending, false)
+})
+
+test('elenco familiar tiene los 11 personajes, canon real y fallbacks seguros', () => {
+  assert.equal(ELENCO_IDS.length, 11)
+  const cast = createCastHelper()
+  assert.equal(cast.listReady().length, 8)
+  assert.deepEqual(cast.listPending().sort(), ['mami', 'martu', 'mery'])
+
+  // Canon familiar verificado
+  assert.match(ELENCO.zelois.lines.signature, /Comiste, Luisa/)
+  assert.match(ELENCO.kichi.lines.signature, /carne/i)
+  assert.equal(ELENCO.ema.shareCue.prompt, '¡Hay que compartir!')
+  assert.equal(ELENCO.valen.shareCue.prompt, '¡Hay que compartir!')
+
+  // Fallbacks SVG para pendientes e IDs desconocidos
+  for (const id of ['mami', 'mery', 'martu', 'desconocido']) {
+    assert.ok(cast.portrait(id).startsWith('data:image/svg+xml'), `fallback inválido para ${id}`)
+    assert.ok(cast.pose(id, 'celebrate').startsWith('data:image/svg+xml'))
+  }
+})
+
+test('todos los sprites .webp de los 8 personajes listos existen, son WebP válidos y pesan < 80 KB', () => {
+  const cast = createCastHelper()
+  for (const id of cast.listReady()) {
+    const c = ELENCO[id]
+    for (const rel of [c.sprites.retrato, c.sprites.pose1, c.sprites.pose2, c.sprites.pose3, c.sprites.pose4]) {
+      const full = path.join(DIST_DIR, rel)
+      assert.ok(fs.existsSync(full), `Falta sprite: ${rel}`)
+      const buf = fs.readFileSync(full)
+      assert.ok(buf.length > 500, `Sprite demasiado chico: ${rel}`)
+      assert.ok(buf.length < 80 * 1024, `Sprite supera 80 KB (${(buf.length / 1024).toFixed(1)} KB): ${rel}`)
+      assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF', `No es RIFF: ${rel}`)
+      assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP', `No es WEBP: ${rel}`)
+    }
+  }
+})
+
+test('audio.mjs funciona en Node sin errores y expone cues V1.1 + 4 cues nuevos de saga', () => {
+  const audio = createAudio()
+  const expected = [
+    'unlock', 'pick', 'kick', 'serveImpact', 'kichiGoal', 'loisBark', 'lose', 'step', 'ui',
+    'sizzle', 'splash', 'kiss', 'fanfare',
+    'setMuted', 'toggleMute', 'isMuted', 'suspend', 'resume',
+  ]
+  for (const fn of expected) {
+    assert.equal(typeof audio[fn], 'function', `Falta método audio.${fn}`)
+  }
+  assert.doesNotThrow(() => {
+    audio.sizzle(0.8)
+    audio.splash(true)
+    audio.kiss()
+    audio.fanfare(3)
+    audio.setMuted(true)
+    assert.equal(audio.isMuted(), true)
+  })
+})

@@ -1,5 +1,5 @@
 export function createAudio(){
-  const AudioCtx=window.AudioContext||window.webkitAudioContext
+  const AudioCtx=typeof window!=='undefined'&&(window.AudioContext||window.webkitAudioContext)
   let ctx=null,master=null,noiseBuf=null,muted=false
   const last=new Map()
   function ensure(){
@@ -109,6 +109,30 @@ export function createAudio(){
     const r=ready('ui',.07);if(!r)return
     tone(r.c,r.t,high?520:330,high?620:280,.055,'triangle',.09,.004)
   }
+  function sizzle(intensity=1){
+    const r=ready('sizzle',.14);if(!r)return
+    const v=Math.min(1.2,Math.max(.35,Number(intensity)||1))
+    noise(r.c,r.t,3200,1.1,.18,.11*v)
+    noise(r.c,r.t+.04,5400,1.8,.16,.07*v)
+  }
+  function splash(bright=true){
+    const r=ready('splash',.12);if(!r)return
+    noise(r.c,r.t,bright?1950:1200,1.4,.11,.13)
+    tone(r.c,r.t,bright?420:290,bright?760:480,.07,'sine',.11,.005)
+    tone(r.c,r.t+.055,bright?640:410,bright?980:620,.08,'sine',.09,.005)
+  }
+  function kiss(){
+    const r=ready('kiss',.18);if(!r)return
+    tone(r.c,r.t,360,1180,.055,'sine',.14,.003)
+    noise(r.c,r.t+.038,2600,3.2,.035,.09)
+    tone(r.c,r.t+.07,659.25,987.77,.11,'triangle',.1,.006)
+  }
+  function fanfare(stars=3){
+    const r=ready('fanfare',.35);if(!r)return
+    const n=Math.min(3,Math.max(1,Math.round(Number(stars)||1)))
+    const chord=n===3?[523.25,659.25,783.99,1046.5]:n===2?[523.25,659.25,783.99]:[440,523.25]
+    chord.forEach((f,i)=>tone(r.c,r.t+i*.075,f,f,.28,'triangle',.14,.008))
+  }
   function setMuted(next){
     muted=Boolean(next)
     if(master&&ctx)master.gain.setTargetAtTime(muted?0:.85,ctx.currentTime,.02)
@@ -122,5 +146,5 @@ export function createAudio(){
   }
   function suspend(){if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{})}
   function resume(){if(ctx&&ctx.state==='suspended'&&!muted)ctx.resume().catch(()=>{})}
-  return {unlock,pick,kick,serveImpact,kichiGoal,loisBark,lose,step,ui,setMuted,toggleMute,isMuted:()=>muted,suspend,resume}
+  return {unlock,pick,kick,serveImpact,kichiGoal,loisBark,lose,step,ui,sizzle,splash,kiss,fanfare,setMuted,toggleMute,isMuted:()=>muted,suspend,resume}
 }
