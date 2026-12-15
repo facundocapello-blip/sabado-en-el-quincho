@@ -784,13 +784,13 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       const ex = lerp(gx + inset * (1 - e.y), gx + gw - inset * (1 - e.y), e.x)
       const ey = lerp(backY + gh * 0.4, front - 4, e.y)
       const flick = reduce ? 0.85 : 0.7 + 0.3 * Math.sin(now * 3.2 + e.ph)
-      const k = clamp(heatN * flick, 0, 1)
+      const k = clamp(heatN * 1.45 * flick, 0, 1)
       ctx.fillStyle = k > 0.15 ? `rgb(${Math.round(lerp(70, 255, k))},${Math.round(lerp(30, 170, k * k))},${Math.round(lerp(20, 60, k))})` : '#2a1a14'
       ell(ex, ey, (5 + e.r * 5) * (gw / 700), (3 + e.r * 3) * (gw / 700))
       ctx.fill()
     }
     // llamitas
-    if (heatN > 0.55) {
+    if (heatN > 0.55 && game?.phase === 'fuego') {
       const n = 7
       for (let i = 0; i < n; i++) {
         const fx = gx + gw * (0.2 + (i / (n - 1)) * 0.6)
@@ -1100,7 +1100,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       const k = q.life / q.max
       if (q.kind === 'spark') ctx.fillStyle = `rgba(255,${Math.round(150 + 80 * k)},60,${k})`
       else if (q.kind === 'star') ctx.fillStyle = `rgba(255,212,67,${k})`
-      else if (q.kind === 'smoke') ctx.fillStyle = `rgba(45,38,36,${0.45 * k})`
+      else if (q.kind === 'smoke') ctx.fillStyle = `rgba(110,100,96,${0.3 * k})`
       else ctx.fillStyle = `rgba(235,230,220,${0.32 * k})`
       ell(q.x, q.y, q.r, q.r)
       ctx.fill()
@@ -1192,10 +1192,17 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       loisBtn.style.transform = `translateY(${hop.toFixed(1)}px)`
       loisTag.hidden = loisView.exitAt > -9
       const b = bubbles.lois.node
-      b.style.left = `${clamp(x + L.ls * 0.3, 8, W - 200)}px`
       b.style.bottom = `${60 + L.ls + 30}px`
-      b.style.right = 'auto'
       b.style.top = 'auto'
+      if (loisView.side === 'right') {
+        b.style.left = 'auto'
+        b.style.right = `${clamp(W - (x + L.ls * 0.75), 8, W - 120)}px`
+        b.style.transformOrigin = '100% 100%'
+      } else {
+        b.style.right = 'auto'
+        b.style.left = `${clamp(x + L.ls * 0.3, 8, W - 120)}px`
+        b.style.transformOrigin = '0% 100%'
+      }
     }
     // pops
     for (let i = popList.length - 1; i >= 0; i--) {

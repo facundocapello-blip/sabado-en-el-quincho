@@ -280,7 +280,7 @@ test('el payload de onFinish respeta el contrato y sobrevive a normalizeResult',
 import { mountChapter } from '../dist/saga/cap2-asado.mjs'
 import { createCastHelper } from '../dist/saga/elenco.mjs'
 
-function makeFakeDom({ width = 1280, height = 720 } = {}) {
+function makeFakeDom({ width = 1280, height = 720, reduceMotion = false } = {}) {
   const listeners = new Set()
   const rafs = new Map()
   const cancelled = []
@@ -311,7 +311,7 @@ function makeFakeDom({ width = 1280, height = 720 } = {}) {
     devicePixelRatio: 1,
     innerWidth: width,
     innerHeight: height,
-    matchMedia: () => ({ matches: false }),
+    matchMedia: (q) => ({ matches: reduceMotion && /prefers-reduced-motion:\s*reduce/.test(q) }),
     getComputedStyle: () => ({ position: 'relative' }),
     requestAnimationFrame(cb) {
       rafSeq++
@@ -423,8 +423,8 @@ function makeAudioSpy() {
   }
 }
 
-function mountFake(context = {}) {
-  const dom = makeFakeDom()
+function mountFake(context = {}, domOpts = {}) {
+  const dom = makeFakeDom(domOpts)
   const audio = makeAudioSpy()
   const finished = []
   let exits = 0
@@ -525,4 +525,31 @@ test('vista: una partida completa termina, festeja y onFinish recibe el payload 
   handle.destroy()
   assert.equal(dom.listeners.size, 0)
   assert.equal(dom.container.children.length, 0)
+})
+
+test('vista: respeta prefers-reduced-motion, reserva la esquina «Privado» y sirve en 844×390', () => {
+  const { dom, handle } = mountFake({}, { width: 844, height: 390, reduceMotion: true })
+  const root = dom.container.children[0]
+  assert.ok(root.classList.contains('c2--rm'), 'falta la clase de movimiento reducido')
+  const css = dom.find((n) => n.tagName === 'STYLE').textContent
+  assert.match(css, /prefers-reduced-motion:\s*reduce/)
+  assert.match(css, /\.c2-icon\{width:48px;height:48px/)
+
+  dom.fire(dom.byAct('start'), 'click')
+  dom.frames(FIRE.duration + GRILL.transition + 0.4)
+  const px = (v) => parseFloat(String(v || '0'))
+  // Cepi y Lois (lo único que vive del lado derecho abajo) quedan por encima de los 56 px reservados
+  assert.ok(px(dom.find((n) => n._cls?.has('c2-cepi')).style.bottom) >= 56)
+  assert.ok(px(dom.byAct('lois').style.bottom) >= 56)
+  // botones táctiles de los cortes y del abanico >= 44 px
+  for (const c of CUTS) {
+    const b = dom.byAct(`cut-${c.id}`)
+    assert.ok(px(b.style.width) >= 44 && px(b.style.height) >= 44, `${c.id} chico`)
+    assert.ok(px(b.style.left) + px(b.style.width) <= 844 - 165 || px(b.style.top) + px(b.style.height) <= 390 - 56, `${c.id} pisa la esquina reservada`)
+  }
+  const fan = dom.byAct('fan')
+  assert.ok(px(fan.style.width) >= 44)
+  assert.ok(px(fan.style.left) + px(fan.style.width) <= 844 - 165, 'el abanico pisa la esquina reservada')
+  handle.destroy()
+  assert.equal(dom.listeners.size, 0)
 })
