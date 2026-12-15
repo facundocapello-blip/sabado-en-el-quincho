@@ -60,7 +60,7 @@ const PENDING_VIGNETTES = Object.freeze({
     speaker: 'cepi',
     pose: 'celebrate',
     line: '«Después de comer liquidamos la bacha entre todos y sacamos la Postal Final del sábado.»',
-    tag: 'Paquete W5 · Próximamente',
+    tag: 'Paquete W5 · Escenario AAA listo',
   },
 })
 
@@ -206,9 +206,16 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
   function showPostalFallback() {
     const sum = session.summary()
     const readyCast = cast.listReady()
+    const postalBg = getBackdrop('postal')
     dialogLayer.innerHTML = `
-      <div class="saga-card-modal saga-postal-preview" role="dialog" aria-modal="true">
-        <span class="saga-pill">16:30 · Postal Final del Sábado</span>
+      <div class="saga-card-modal saga-postal-preview ${postalBg ? 'has-stage-preview' : ''}" role="dialog" aria-modal="true">
+        ${
+          postalBg
+            ? `<div class="saga-preview-banner" style="background-image:url('${postalBg}')">
+                <span class="saga-pill">16:30 · Postal Final del Sábado</span>
+              </div>`
+            : `<span class="saga-pill">16:30 · Postal Final del Sábado</span>`
+        }
         <h2>Operación Asado</h2>
         <p>Llevás <strong>${sum.completedCount}/${sum.totalChapters}</strong> capítulos y <strong>★ ${sum.totalStars}/${sum.maxStars}</strong> estrellas en esta sesión.</p>
         <div class="saga-cast-strip">

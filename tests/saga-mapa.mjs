@@ -34,11 +34,13 @@ test('MAP_PINS cubre los 6 capítulos dentro del área segura del overworld', ()
   }
 })
 
-test('todos los fondos AAA listos existen en dist/saga/fondos y son WebP válidos', () => {
+test('todos los 7 fondos AAA existen en dist/saga/fondos y son WebP válidos', () => {
   assert.equal(getBackdrop('mapa'), 'saga/fondos/mapa-overworld.webp')
-  assert.equal(getBackdrop('cap6'), null)
+  assert.equal(getBackdrop('cap6'), 'saga/fondos/cap6-bacha.webp')
+  assert.equal(getBackdrop('postal'), 'saga/fondos/postal-atardecer.webp')
+  assert.equal(Object.keys(FONDOS).length, 7)
   for (const entry of Object.values(FONDOS)) {
-    if (!entry.ready) continue
+    assert.equal(entry.ready, true, `Fondo aún marcado no listo: ${entry.id}`)
     const full = path.join(DIST_DIR, entry.path)
     assert.ok(fs.existsSync(full), `Falta fondo AAA: ${entry.path}`)
     const buf = fs.readFileSync(full)
