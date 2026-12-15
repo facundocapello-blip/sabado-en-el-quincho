@@ -4,27 +4,33 @@
 
 - **Fecha:** 2026-12-15
 - **Herramienta:** Antigravity
-- **Rama de trabajo:** `saga/w0-base-y-sprites` (creada desde `piloto/avatar-facu` `78581a1`; `main` y `entrega-1` intactas en `cd93606`)
+- **Rama de trabajo:** `saga/w1-mapa-y-cap5` (sobre `saga/w0-base-y-sprites` `0957d9e`; `main` y `entrega-1` intactas en `cd93606`)
 - **Publicado:** https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
-- **Commit base:** `5873926` (`feat(saga): agregar contrato, elenco con canon familiar, cues de audio y tests W0`)
+- **Commit base:** `566b776` (`feat(saga): implementar Mapa del Sabado, puente Cap. 5 3D con destroy limpio y tests W1`)
 - **Sin commitear:** nada
 - **En curso:**
+- **Worktrees paralelos listos (sin colisiones):**
+  - `C:\Users\fcapello\work\proyectos\Sabado-w2-mellis` → rama `saga/w2-cap4-mellis` (para **Opus 5.5**, Cap. 4 «¡Quilombo con las mellis!»)
+  - `C:\Users\fcapello\work\proyectos\Sabado-w3-asado` → rama `saga/w3-cap2-asado` (para **Astra 6.3**, Cap. 2 «Aplauso para el asador»)
 - **Qué se hizo:**
-  - **W0 completado** en `saga/w0-base-y-sprites`:
-    - Se creó el script reproducible `arte/recortar_elenco.py` (modelo de fondo de estudio fila por fila + separación cromática `B-R` para proteger remeras blancas de Ze Lois y Cepi) y se recortaron **40 sprites `.webp` transparentes** (`pose1..4.webp` + `retrato.webp` para Ze Lois, Facu, Kichi, Cepi, Lale, Ema, Valen y Lois; tamaño máximo `29.4 KB`, auditados visualmente sobre `#153d34` y `#fff4d2`, `626c3f0`).
-    - Se creó `dist/saga/contrato.mjs` (firma `mountChapter`, `CHAPTERS`, `createSession()` en memoria, `runChapterMount()`, `loadChapterModule()` con carga dinámica tolerante a ramas paralelas, `SAFE_HUD_MARGINS`, `normalizeResult()`, `computeStars()`).
-    - Se creó `dist/saga/elenco.mjs` con los 11 personajes, fallbacks SVG limpios para los 3 pendientes (`mami`, `mery`, `martu`) y el canon familiar real validado por Facundo (Ze Lois: *«¿Comiste, Luisa? ¿Comiste, Luisa?»*, Lale asador, Cepi compras/logística, Kichi cabrón porque Luisa les da carne a las mellis, Ema y Valen imposibles de tener quietas y beso mirando al techo al escuchar *«¡Hay que compartir!»*).
-    - Se amplió `dist/audio.mjs` con 4 cues procedurales de saga (`sizzle`, `splash`, `kiss`, `fanfare`) y guarda segura para Node sin romper compatibilidad V1.1.
-    - Se agregaron pruebas automatizadas en `tests/saga-contrato.mjs`, se actualizó `docs/PLAN-OPERACION-ASADO.md` con el canon y resguardos técnicos, y se creó `docs/DELEGACION-PROMPTS.md` con prompts listos para `W1..W5`.
+  - **W0 completado** (`saga/w0-base-y-sprites`, `5873926` + `0957d9e`): 40 sprites Pixar `.webp` (`<= 29.4 KB`), `arte/recortar_elenco.py`, `dist/saga/contrato.mjs`, `dist/saga/elenco.mjs` (11 personajes + canon familiar), 4 cues nuevos en `dist/audio.mjs`, `tests/saga-contrato.mjs` y `docs/DELEGACION-PROMPTS.md`.
+  - **W1 completado** (`saga/w1-mapa-y-cap5`, `566b776`):
+    - Se creó `dist/saga/mapa.mjs` (Mapa del Sábado 10:30→16:30, 6 tarjetas con retratos Pixar, toggle Campaña / Modo libre, citas familiares rotativas, viñetas para capítulos en taller, preview de Postal Final y carga dinámica vía `loadChapterModule()`).
+    - Se adaptó `dist/juego.mjs` a `mountChapter({ container, audio, cast, context, onFinish, onExit })` con `AbortController` + `destroy()` limpio, retrato Pixar de Facu en HUD/modal, botón `#back-map`, estrellas + botón «Seguir el Sábado» y «Revancha».
+    - Se agregó `destroy()` limpio en `dist/escena.mjs` y `dist/cpu.mjs`, más zoom suave en victoria (`«¡A comer!»`, respeta `prefers-reduced-motion: reduce`).
+    - Se actualizaron `dist/index.html`, `dist/estilo.css` y se sumó `tests/saga-mapa.mjs`.
 - **Pruebas reales:**
-  - `python arte/recortar_elenco.py` → `40` sprites `.webp` generados en `10 s`, máximo `29.4 KB`, revisión visual completa sin huecos en remeras blancas ni restos de fondo.
-  - `node --test tests/rutas.mjs tests/saga-contrato.mjs` → **17/17 pasaron** (`9/9` V1.1 + `8/8` contrato/elenco/sprites/audio, `330 ms`).
+  - `node --test tests/rutas.mjs tests/saga-contrato.mjs tests/saga-mapa.mjs` → **22/22 pasaron** (`9/9` V1.1 + `8/8` W0 + `5/5` W1).
+  - QA en navegador local (`http://127.0.0.1:4177`, servidor temporal cerrado, **0 errores de consola / WebGL**):
+    - Escritorio `1280×720`: Mapa del Sábado (6 tarjetas, 0 invasiones en esquina inferior derecha `165×56 px`, `#map-postal` despeja por `44.6 px`), viñeta Cap. 4 con Kichi, entrada → salida → re-entrada → salida de Cap. 5 3D (`#action` a `72.8 px` del borde inferior).
+    - Móvil horizontal `844×390`: Mapa (0 superposiciones, botones `>= 44 px`, `#map-postal` despeja esquina inferior derecha por `37.5 px`) y Cap. 5 3D (`#action` a `72 px` del borde inferior).
 - **Errores pendientes:**
-  - Faltan fotos de Mami (Luisa), Mery y Martu para completar 11/11 sprites Pixar en `W6` (no bloquea `W1..W5`; tienen fallback SVG limpio).
-  - Falta prueba en celular físico real y conectar remoto GitHub si se delega a agentes en la nube (actualmente `origin` apunta al bundle en `Downloads`).
+  - Ejecutar `W2` (Opus 5.5) y `W3` (Astra 6.3) en sus worktrees paralelos; luego `W4` (Cap. 1 + Cap. 3) y `W5` (Cap. 6 + Postal Final).
+  - Faltan fotos de Mami (Luisa), Mery y Martu para completar 11/11 sprites Pixar en `W6`.
+  - Falta prueba en celular físico real y configurar remoto GitHub si se trabaja desde la nube.
 - **Decisiones cerradas:**
   - Conservar `entrega-1` (`cd93606`) y `main` intactas como rollback limpio de V1.
-  - Estética oficial de la saga: cabezones Pixar 3D prerenderizados (`.webp` transparentes) para 2D/2.5D/HUD/diálogos + nivel 3D PlayCanvas actual como Cap. 5.
+  - Estética oficial: cabezones Pixar 3D prerenderizados (`.webp` transparentes) para 2D/2.5D/HUD/diálogos + PlayCanvas 3D como Cap. 5.
   - Carga dinámica en `mapa.mjs` para garantizar 0 colisiones entre `W1..W5`; `destroy()` limpio en cada capítulo.
-  - Ninguna foto real de la familia se guarda en el repositorio; no publicar ni hacer push sin autorización explícita de Facundo.
-- **Próxima tarea:** lanzar en paralelo desde `saga/w0-base-y-sprites` los paquetes **W1 (`saga/w1-mapa-y-cap5`)**, **W2 (`saga/w2-cap4-mellis`)** y **W3 (`saga/w3-cap2-asado`)** usando los prompts de `docs/DELEGACION-PROMPTS.md`.
+  - Ninguna foto real en el repositorio; no publicar ni hacer push sin autorización explícita de Facundo.
+- **Próxima tarea:** correr `W2` (Opus 5.5 en `Sabado-w2-mellis`) y `W3` (Astra 6.3 en `Sabado-w3-asado`) en paralelo; luego lanzar `W4` y `W5` e integrar todo en `W6`.
