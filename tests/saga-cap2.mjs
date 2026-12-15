@@ -272,3 +272,257 @@ test('el payload de onFinish respeta el contrato y sobrevive a normalizeResult',
   assert.equal(typeof payload.flags.asadoAPunto, 'boolean')
   assert.deepEqual(normalizeResult(payload), payload)
 })
+
+// ---------------------------------------------------------------------------
+// Vista (cap2-asado.mjs) con un DOM falso mínimo: montaje, controles,
+// partida completa hasta onFinish y limpieza total en destroy().
+// ---------------------------------------------------------------------------
+import { mountChapter } from '../dist/saga/cap2-asado.mjs'
+import { createCastHelper } from '../dist/saga/elenco.mjs'
+
+function makeFakeDom({ width = 1280, height = 720 } = {}) {
+  const listeners = new Set()
+  const rafs = new Map()
+  const cancelled = []
+  let rafSeq = 0
+  function addL(node, type, fn, opts = {}) {
+    const rec = { node, type, fn }
+    listeners.add(rec)
+    opts?.signal?.addEventListener('abort', () => listeners.delete(rec))
+  }
+  function fire(node, type, ev = {}) {
+    for (const r of [...listeners]) {
+      if (r.node === node && r.type === type) r.fn({ preventDefault() {}, button: 0, detail: 1, target: node, ...ev })
+    }
+  }
+  const ctx = new Proxy({}, {
+    get(t, k) {
+      if (k in t) return t[k]
+      if (String(k).startsWith('create')) return () => ({ addColorStop() {} })
+      if (k === 'measureText') return () => ({ width: 10 })
+      return () => {}
+    },
+    set(t, k, v) {
+      t[k] = v
+      return true
+    },
+  })
+  const win = {
+    devicePixelRatio: 1,
+    innerWidth: width,
+    innerHeight: height,
+    matchMedia: () => ({ matches: false }),
+    getComputedStyle: () => ({ position: 'relative' }),
+    requestAnimationFrame(cb) {
+      rafSeq++
+      rafs.set(rafSeq, cb)
+      return rafSeq
+    },
+    cancelAnimationFrame(id) {
+      cancelled.push(id)
+      rafs.delete(id)
+    },
+    addEventListener(type, fn, opts) {
+      addL(win, type, fn, opts)
+    },
+  }
+  class FakeNode {
+    constructor(tag) {
+      this.tagName = String(tag).toUpperCase()
+      this.children = []
+      this.parent = null
+      this.attrs = {}
+      this.style = {}
+      this.hidden = false
+      this.disabled = false
+      this._text = ''
+      this._cls = new Set()
+      this.ownerDocument = doc
+    }
+    get className() { return [...this._cls].join(' ') }
+    set className(v) { this._cls = new Set(String(v).split(/\s+/).filter(Boolean)) }
+    get classList() {
+      const s = this._cls
+      return {
+        add: (...c) => c.forEach((x) => s.add(x)),
+        remove: (...c) => c.forEach((x) => s.delete(x)),
+        toggle: (c, f) => {
+          const on = f === undefined ? !s.has(c) : Boolean(f)
+          if (on) s.add(c)
+          else s.delete(c)
+          return on
+        },
+        contains: (c) => s.has(c),
+      }
+    }
+    get textContent() { return this._text + this.children.map((c) => c.textContent).join('') }
+    set textContent(v) { this.children = []; this._text = String(v) }
+    get innerHTML() { return this._text }
+    set innerHTML(v) { this.children = []; this._text = String(v) }
+    get src() { return this.attrs.src }
+    set src(v) { this.attrs.src = String(v) }
+    setAttribute(k, v) { this.attrs[k] = String(v) }
+    getAttribute(k) { return k in this.attrs ? this.attrs[k] : null }
+    append(...nodes) {
+      for (const n of nodes) {
+        if (typeof n === 'string') { this._text += n; continue }
+        n.parent?.removeChild(n)
+        n.parent = this
+        this.children.push(n)
+      }
+    }
+    removeChild(n) { this.children = this.children.filter((c) => c !== n); n.parent = null }
+    remove() { this.parent?.removeChild(this) }
+    replaceChildren() { for (const c of this.children) c.parent = null; this.children = [] }
+    addEventListener(type, fn, opts) { addL(this, type, fn, opts) }
+    getBoundingClientRect() { return { left: 0, top: 0, width, height } }
+    focus() {}
+    getContext() { return ctx }
+  }
+  const doc = {
+    hidden: false,
+    defaultView: win,
+    createElement: (t) => new FakeNode(t),
+    createTextNode: (t) => { const n = new FakeNode('#text'); n._text = String(t); return n },
+    addEventListener(type, fn, opts) { addL(doc, type, fn, opts) },
+  }
+  const container = new FakeNode('div')
+  let time = 0
+  function frames(seconds, stepMs = 16) {
+    const n = Math.ceil((seconds * 1000) / stepMs)
+    for (let i = 0; i < n; i++) {
+      time += stepMs
+      const cbs = [...rafs.values()]
+      rafs.clear()
+      for (const cb of cbs) cb(time)
+    }
+  }
+  function find(pred, node = container) {
+    if (pred(node)) return node
+    for (const c of node.children) {
+      const f = find(pred, c)
+      if (f) return f
+    }
+    return null
+  }
+  const byAct = (act) => find((n) => n.attrs?.['data-act'] === act)
+  return { doc, win, container, listeners, rafs, cancelled, fire, frames, find, byAct }
+}
+
+function makeAudioSpy() {
+  const calls = []
+  let muted = false
+  const rec = (name) => (...args) => calls.push([name, ...args])
+  return {
+    calls,
+    count: (name) => calls.filter((c) => c[0] === name).length,
+    unlock: rec('unlock'), sizzle: rec('sizzle'), pick: rec('pick'), loisBark: rec('loisBark'),
+    ui: rec('ui'), fanfare: rec('fanfare'),
+    toggleMute() { muted = !muted; calls.push(['toggleMute', muted]); return muted },
+    isMuted: () => muted,
+  }
+}
+
+function mountFake(context = {}) {
+  const dom = makeFakeDom()
+  const audio = makeAudioSpy()
+  const finished = []
+  let exits = 0
+  const handle = mountChapter({
+    container: dom.container,
+    audio,
+    cast: createCastHelper(),
+    context,
+    onFinish: (r) => finished.push(r),
+    onExit: () => { exits++ },
+  })
+  return { dom, audio, finished, handle, exits: () => exits }
+}
+
+test('vista: monta HUD con volver y silencio, intro con Lale y destroy() deja todo limpio', () => {
+  const { dom, audio, handle, exits } = mountFake({ carbonSeco: true })
+  assert.equal(dom.container.children.length, 1)
+  const lale = dom.find((n) => n.tagName === 'IMG' && /personajes\/lale\//.test(n.attrs.src || ''))
+  assert.ok(lale, 'falta el sprite de Lale')
+  for (const id of ['zelois', 'cepi', 'lois']) {
+    assert.ok(dom.find((n) => n.tagName === 'IMG' && new RegExp(`personajes/${id}/`).test(n.attrs.src || '')), `falta sprite de ${id}`)
+  }
+  assert.match(dom.container.textContent, /carbón seco/i)
+  assert.ok(dom.byAct('start'), 'falta botón de inicio')
+
+  const back = dom.byAct('back')
+  assert.match(back.attrs['aria-label'], /Volver/)
+  dom.fire(back, 'click', { detail: 0 })
+  assert.equal(exits(), 1)
+
+  const mute = dom.byAct('mute')
+  assert.equal(mute.attrs['aria-pressed'], 'false')
+  dom.fire(mute, 'click')
+  assert.equal(audio.count('toggleMute'), 1)
+  assert.equal(mute.attrs['aria-pressed'], 'true')
+
+  assert.ok(dom.listeners.size > 0)
+  assert.equal(dom.rafs.size, 1)
+  dom.frames(0.5)
+  handle.destroy()
+  assert.equal(dom.listeners.size, 0, 'quedaron listeners colgados')
+  assert.equal(dom.rafs.size, 0, 'quedó un requestAnimationFrame pendiente')
+  assert.ok(dom.cancelled.length >= 1)
+  assert.equal(dom.container.children.length, 0, 'quedó DOM en el container')
+  assert.doesNotThrow(() => handle.destroy())
+})
+
+test('vista: abanicar y tocar cortes usa los cues de audio; los cortes son botones accesibles', () => {
+  const { dom, audio, handle } = mountFake()
+  dom.fire(dom.byAct('start'), 'click')
+  assert.equal(audio.count('unlock'), 1)
+  const uiBefore = audio.count('ui')
+  dom.fire(dom.byAct('fan'), 'pointerdown')
+  dom.fire(dom.byAct('firezone'), 'pointerdown')
+  assert.equal(audio.count('ui'), uiBefore + 2)
+  // un click de mouse posterior al pointerdown no duplica el abanicado
+  dom.fire(dom.byAct('fan'), 'click', { detail: 1 })
+  assert.equal(audio.count('ui'), uiBefore + 2)
+
+  dom.frames(FIRE.duration + GRILL.transition + 0.4)
+  const chorizo = dom.byAct('cut-chorizo')
+  assert.equal(chorizo.hidden, false)
+  assert.equal(chorizo.disabled, false)
+  assert.match(chorizo.attrs['aria-label'], /Chorizo/)
+  assert.ok(audio.count('sizzle') >= 1)
+  const uiNow = audio.count('ui')
+  dom.fire(chorizo, 'pointerdown')
+  assert.equal(audio.count('ui'), uiNow + 1, 'tocar temprano debe dar feedback')
+  handle.destroy()
+  assert.equal(dom.listeners.size, 0)
+})
+
+test('vista: una partida completa termina, festeja y onFinish recibe el payload del contrato una sola vez', () => {
+  const { dom, audio, finished, handle } = mountFake()
+  dom.fire(dom.byAct('start'), 'click')
+  dom.frames(60)
+  assert.ok(audio.count('loisBark') >= 1, 'Lois debería haber ladrado')
+  assert.equal(audio.count('fanfare'), 1)
+  const seguir = dom.byAct('seguir')
+  assert.ok(seguir, 'falta el botón ¡Seguir! del cierre')
+  assert.equal(finished.length, 0, 'onFinish espera al festejo')
+  dom.fire(seguir, 'click')
+  dom.fire(seguir, 'click')
+  assert.equal(finished.length, 1)
+  const r = finished[0]
+  assert.deepEqual(Object.keys(r).sort(), ['elapsed', 'flags', 'medal', 'stars'])
+  assert.ok([1, 2, 3].includes(r.stars))
+  assert.equal(typeof r.medal, 'string')
+  assert.ok(r.elapsed > 0)
+  assert.equal(r.flags.asadoAPunto, false)
+  assert.equal(typeof r.flags.cortesPerfectos, 'number')
+  assert.deepEqual(normalizeResult(r), r)
+
+  // «Otra vuelta» reinicia sin volver a reportar
+  dom.fire(dom.byAct('again'), 'click')
+  dom.frames(1)
+  assert.equal(finished.length, 1)
+  handle.destroy()
+  assert.equal(dom.listeners.size, 0)
+  assert.equal(dom.container.children.length, 0)
+})
