@@ -1,0 +1,23 @@
+# AGENTS · Sábado en el quincho
+
+> **Continuidad entre IA (obligatorio):** seguir `C:\Users\fcapello\work\PROTOCOLO-IA.md` (copia en `docs/PROTOCOLO-IA.md`).
+> Antes de tocar código, leer este archivo y el bloque **«Continuidad»** de `ESTADO.md`.
+
+## Producto y límites
+- **Juego:** web 3D en pantalla completa (PlayCanvas + GLB en `dist/`), para escritorio y celular horizontal.
+- **Primera misión:** llevar la tabla de asado de la parrilla a la mesa por una de dos rutas (atajo o lado de la tele), con revancha inmediata donde Lois cambia de lado.
+- **Límites cerrados:** personajes ficticios, una sola acción contextual (`#action` / tecla `E`), sin cuentas ni persistencia, distribución privada.
+- **Conservar lo que funciona:** la etiqueta `entrega-1` (`cd93606`) es el punto de vuelta verificado de la V1.
+
+## Estructura
+- `dist/` — sitio estático listo para servir/publicar (`index.html`, `estilo.css`, `juego.mjs`, `reglas.mjs`, `escena.mjs`, `cpu.mjs`, `modelos/`, `vendor/`).
+- `arte/` — fuentes y scripts de generación/validación de arte (`ARTE.md`, `ELENCO.md`, `*.py`).
+- `tests/` — pruebas automatizadas (`tests/rutas.mjs` con `node --test`, y pruebas visuales `tests/partida.cjs` / `tests/escena.cjs`).
+
+## Reglas de trabajo
+- Una tarea activa por rama; commits chicos y verificables.
+- No agregar archivos a ciegas (`git add -A`); revisar `git status` y agregar por nombre.
+- No publicar ni hacer push sin autorización explícita de Facundo.
+- Correr pruebas antes de cerrar cualquier cambio:
+  - Lógica y rutas: `node --test tests/rutas.mjs`
+  - Revisión visual/HUD en escritorio (`1280×720`) y móvil horizontal (`844×390`), contemplando el margen inferior derecho de la barra flotante «Privado» de ChatGPT Sites (`~165×36 px` con `20 px` de margen, hasta `56 px` desde el borde inferior).
