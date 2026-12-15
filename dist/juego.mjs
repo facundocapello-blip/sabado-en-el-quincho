@@ -1,232 +1,482 @@
-import {fresh,step,act,intent,spots} from './reglas.mjs'
-import {createAudio} from './audio.mjs'
-const $=id=>document.getElementById(id)
-const canvas=$('mundo'), hud=$('hud'), modal=$('modal'), stick=$('pad'), button=$('action'), stats=$('stats'), muteBtn=$('mute')
-const state=fresh(), keys=new Set(), stickInput={x:0,y:0}, completedRoutes=new Set()
-const audio=createAudio()
-const verbs={pick:'Agarrar tabla',serve:'Apoyar tabla',kick:'Patear pelota',again:'Revancha'}
-const portrait=matchMedia('(orientation: portrait)')
-const reduced=matchMedia('(prefers-reduced-motion: reduce)')
-let pointer=null,press=null,paused=false,dialog='',toast='',until=0,ready=false,scene
-let lastVerb='',hitStop=0,lastPointerAct=0,serveSoundPlayed=false,lastStepMark=0
-if(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)hud.classList.add('touch')
-function reset(){
-  keys.clear();pointer=null;press=null
-  stickInput.x=stickInput.y=0
-  $('knob').style.transform=''
+import { fresh, step, act, intent, spots } from './reglas.mjs'
+import { createAudio } from './audio.mjs'
+import { createCastHelper } from './saga/elenco.mjs'
+import { computeStars } from './saga/contrato.mjs'
+
+function formatSeconds(sec) {
+  return sec.toFixed(1).replace('.', ',') + ' s'
 }
-function notify(message,duration=3){
-  toast=message;until=state.time+duration
-}
-function syncMute(){
-  const muted=audio.isMuted()
-  muteBtn.setAttribute('aria-pressed',String(muted))
-  muteBtn.setAttribute('aria-label',muted?'Activar sonido':'Silenciar sonido')
-}
-function toggleMute(){
-  audio.toggleMute()
-  syncMute()
-}
-function formatSeconds(sec){
-  return sec.toFixed(1).replace('.',',')+' s'
-}
-function renderStats(){
-  stats.textContent=''
-  const items=[
-    {text:'⏱ '+formatSeconds(state.elapsed),cls:'chip'},
-    {text:completedRoutes.has('atajo')?'Atajo ✓':'Atajo · pendiente',cls:'chip '+(completedRoutes.has('atajo')?'done':'todo')},
-    {text:completedRoutes.has('tele')?'Tele ✓':'Tele · pendiente',cls:'chip '+(completedRoutes.has('tele')?'done':'todo')}
-  ]
-  for(const item of items){
-    const span=document.createElement('span')
-    span.className=item.cls
-    span.textContent=item.text
-    stats.appendChild(span)
+
+export function computeCap5Result(state, completedRoutes) {
+  const bothDone = completedRoutes.has('atajo') && completedRoutes.has('tele')
+  const score = bothDone ? 100 : state.elapsed <= 18 ? 90 : state.elapsed <= 30 ? 70 : 45
+  const stars = computeStars(score)
+  const medal = bothDone
+    ? 'Maestro de las dos rutas'
+    : state.route === 'tele'
+      ? 'Vuelta olímpica por la tele'
+      : 'Tabla relámpago por el atajo'
+  return {
+    stars,
+    medal,
+    elapsed: Math.round(state.elapsed * 10) / 10,
+    flags: {
+      cap5Completado: true,
+      rutaCap5: state.route || 'atajo',
+      ambasRutas: bothDone,
+    },
   }
-  stats.hidden=false
 }
-function action(){
-  audio.unlock()
-  if(!ready||portrait.matches||state.phase==='won'&&state.time-state.winTime<.86)return
-  if(paused){pause();return}
-  const any=act(state)
-  if(any==='pick'){
-    audio.pick()
-    notify(state.onWest?'Lois está en la tele. ¡Atajo libre!':'Pateá para despejar el atajo')
+
+export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, context = {}, onFinish, onExit } = {}) {
+  const host = container || document.body
+  const audio = sharedAudio || createAudio()
+  const cast = sharedCast || createCastHelper()
+  const ac = new AbortController()
+  const { signal } = ac
+
+  const wrap = document.createElement('div')
+  wrap.className = 'cap5-root'
+  wrap.innerHTML = `
+<canvas id="mundo" aria-label="El quincho en 3D. Llevá la tabla de la parrilla a la mesa."></canvas>
+<main id="hud" hidden>
+  <h1>Sábado <span>en el quincho</span></h1>
+  <div id="task" role="status"><img class="task-avatar" alt="Facu"><span id="objective"></span></div>
+  <div id="top-controls">
+    <button id="back-map" aria-label="Volver al Mapa del Sábado" title="Volver al Mapa"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button id="mute" aria-label="Silenciar sonido" aria-pressed="false" title="Sonido (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4Z" fill="currentColor"/><path class="on" d="M16.6 8.4a5.3 5.3 0 0 1 0 7.2M19.1 5.9a8.8 8.8 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="off" d="M16.5 9.2 21.5 14.8M21.5 9.2 16.5 14.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button id="pause" aria-label="Pausa" title="Pausa (Esc)"><svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
+  </div>
+  <div id="marker"><svg viewBox="0 0 36 29"><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#5c321f" stroke-linejoin="round" stroke-width="6"/><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#fff4bd" stroke-linejoin="round" stroke-width="2.5"/></svg></div>
+  <div id="pad" aria-label="Palanca de movimiento"><div id="knob"></div></div>
+  <div id="keys"><kbd>W</kbd><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span>o flechas</span></div>
+  <button id="action" aria-label="Acción"><kbd>E</kbd><span id="verb">Acción</span></button>
+  <div id="notice" hidden></div>
+</main>
+<section id="modal" hidden>
+  <div>
+    <img id="modal-art" class="modal-art" alt="">
+    <h2></h2>
+    <p></p>
+    <div id="modal-quote" class="modal-quote" hidden></div>
+    <div id="stats" hidden></div>
+    <div class="modal-actions">
+      <button id="accept"></button>
+      <button id="finish-chapter" hidden>Seguir el Sábado</button>
+    </div>
+  </div>
+</section>
+<div id="boot" role="status">Prendiendo el fuego…</div>`
+
+  host.replaceChildren(wrap)
+
+  const q = (sel) => wrap.querySelector(sel)
+  const canvas = q('#mundo')
+  const hud = q('#hud')
+  const modal = q('#modal')
+  const stick = q('#pad')
+  const knob = q('#knob')
+  const button = q('#action')
+  const stats = q('#stats')
+  const muteBtn = q('#mute')
+  const pauseBtn = q('#pause')
+  const backBtn = q('#back-map')
+  const acceptBtn = q('#accept')
+  const finishBtn = q('#finish-chapter')
+  const modalArt = q('#modal-art')
+  const modalQuote = q('#modal-quote')
+  const boot = q('#boot')
+  const taskAvatar = q('.task-avatar')
+  taskAvatar.src = cast.portrait('facu')
+  if (!onExit) backBtn.hidden = true
+
+  const state = fresh()
+  const keys = new Set()
+  const stickInput = { x: 0, y: 0 }
+  const completedRoutes = new Set()
+  const verbs = { pick: 'Agarrar tabla', serve: 'Apoyar tabla', kick: 'Patear pelota', again: 'Revancha' }
+  const portrait = matchMedia('(orientation: portrait)')
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+
+  let pointer = null
+  let press = null
+  let paused = false
+  let dialog = ''
+  let toast = context.asadoAPunto ? '¡Lale sacó el asado a punto! Llevá la tabla.' : ''
+  let until = toast ? 3.2 : 0
+  let ready = false
+  let destroyed = false
+  let scene = null
+  let lastVerb = ''
+  let hitStop = 0
+  let lastPointerAct = 0
+  let serveSoundPlayed = false
+  let lastStepMark = 0
+
+  if (navigator.maxTouchPoints || matchMedia('(pointer:coarse)').matches) hud.classList.add('touch')
+
+  function reset() {
+    keys.clear()
+    pointer = null
+    press = null
+    stickInput.x = stickInput.y = 0
+    knob.style.transform = ''
   }
-  if(any==='kick'){
-    audio.kick()
-    if(!reduced.matches)hitStop=.045
-    notify(state.onWest?'¡Atajo libre!':'¡Pasá por la tele!')
+  function notify(message, duration = 3) {
+    toast = message
+    until = state.time + duration
   }
-  if(any==='serve'){
-    serveSoundPlayed=false
-    if(state.route)completedRoutes.add(state.route)
+  function syncMute() {
+    const muted = audio.isMuted()
+    muteBtn.setAttribute('aria-pressed', String(muted))
+    muteBtn.setAttribute('aria-label', muted ? 'Activar sonido' : 'Silenciar sonido')
   }
-  if(any==='again'){
-    audio.ui(true)
-    reset();until=0;hitStop=0;serveSoundPlayed=false;lastStepMark=0
+  function toggleMute() {
+    audio.toggleMute()
+    syncMute()
   }
-  if(!any){
+  function renderStats() {
+    stats.textContent = ''
+    const res = computeCap5Result(state, completedRoutes)
+    const starsText = '★'.repeat(res.stars) + '☆'.repeat(3 - res.stars)
+    const items = [
+      { text: starsText, cls: 'chip done' },
+      { text: '⏱ ' + formatSeconds(state.elapsed), cls: 'chip' },
+      { text: completedRoutes.has('atajo') ? 'Atajo ✓' : 'Atajo · pendiente', cls: 'chip ' + (completedRoutes.has('atajo') ? 'done' : 'todo') },
+      { text: completedRoutes.has('tele') ? 'Tele ✓' : 'Tele · pendiente', cls: 'chip ' + (completedRoutes.has('tele') ? 'done' : 'todo') },
+    ]
+    for (const item of items) {
+      const span = document.createElement('span')
+      span.className = item.cls
+      span.textContent = item.text
+      stats.appendChild(span)
+    }
+    stats.hidden = false
+  }
+  function action() {
+    audio.unlock()
+    if (!ready || destroyed || portrait.matches || (state.phase === 'won' && state.time - state.winTime < 0.86)) return
+    if (paused) {
+      pause()
+      return
+    }
+    const any = act(state)
+    if (any === 'pick') {
+      audio.pick()
+      notify(state.onWest ? 'Lois está en la tele. ¡Atajo libre!' : 'Pateá para despejar el atajo')
+    }
+    if (any === 'kick') {
+      audio.kick()
+      if (!reduced.matches) hitStop = 0.045
+      notify(state.onWest ? '¡Atajo libre!' : '¡Pasá por la tele!')
+    }
+    if (any === 'serve') {
+      serveSoundPlayed = false
+      if (state.route) completedRoutes.add(state.route)
+    }
+    if (any === 'again') {
+      audio.ui(true)
+      reset()
+      until = 0
+      hitStop = 0
+      serveSoundPlayed = false
+      lastStepMark = 0
+    }
+    if (!any) {
+      audio.ui(false)
+      notify(state.phase === 'walk' ? 'Acercate a la tabla' : 'Buscá el lugar marcado en la mesa', 1.6)
+    }
+    sync()
+  }
+  function pause() {
+    audio.unlock()
+    if (!ready || destroyed || ['won', 'lost'].includes(state.phase)) return
+    paused = !paused
+    reset()
+    audio.ui(!paused)
+    sync()
+  }
+  function finishAndReturn() {
+    if (destroyed) return
+    const res = computeCap5Result(state, completedRoutes)
+    audio.fanfare?.(res.stars)
+    if (onFinish) onFinish(res)
+    else if (onExit) onExit()
+  }
+
+  pauseBtn.addEventListener('click', pause, { signal })
+  muteBtn.addEventListener('click', toggleMute, { signal })
+  backBtn.addEventListener('click', () => {
     audio.ui(false)
-    notify(state.phase==='walk'?'Acercate a la tabla':'Buscá el lugar marcado en la mesa',1.6)
+    onExit?.()
+  }, { signal })
+  acceptBtn.addEventListener('click', action, { signal })
+  finishBtn.addEventListener('click', finishAndReturn, { signal })
+  syncMute()
+
+  window.addEventListener('pointerdown', () => audio.unlock(), { passive: true, signal })
+  function lostFocus() {
+    reset()
+    audio.suspend()
+    if (ready && !destroyed && !paused && state.elapsed > 0 && !portrait.matches) pause()
   }
-  sync()
-}
-function pause(){
-  audio.unlock()
-  if(!ready||['won','lost'].includes(state.phase))return
-  paused=!paused;reset();audio.ui(!paused);sync()
-}
-$('pause').onclick=pause
-muteBtn.onclick=toggleMute
-$('accept').onclick=action
-syncMute()
-window.addEventListener('pointerdown',()=>audio.unlock(),{passive:true})
-function lostFocus(){
-  reset()
-  audio.suspend()
-  if(ready&&!paused&&state.elapsed>0&&!portrait.matches)pause()
-}
-window.addEventListener('blur',lostFocus)
-window.addEventListener('focus',()=>audio.resume())
-document.addEventListener('visibilitychange',()=>{if(document.hidden)lostFocus();else audio.resume()})
-window.addEventListener('resize',()=>{reset();scene?.resize()})
-window.addEventListener('keydown',e=>{
-  audio.unlock()
-  if(!ready||portrait.matches||e.metaKey||e.altKey||e.ctrlKey)return
-  if(e.code==='Escape'){if(!e.repeat)pause();return}
-  if(e.code==='KeyM'){if(!e.repeat)toggleMute();return}
-  if(['KeyE','Space','Enter'].includes(e.code)){
-    if(e.code!=='KeyE'&&e.target instanceof HTMLButtonElement)return
-    e.preventDefault(); if(!e.repeat)action();return
+  window.addEventListener('blur', lostFocus, { signal })
+  window.addEventListener('focus', () => audio.resume(), { signal })
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) lostFocus()
+    else audio.resume()
+  }, { signal })
+  window.addEventListener('resize', () => {
+    reset()
+    scene?.resize()
+  }, { signal })
+  window.addEventListener('keydown', (e) => {
+    audio.unlock()
+    if (!ready || destroyed || portrait.matches || e.metaKey || e.altKey || e.ctrlKey) return
+    if (e.code === 'Escape') {
+      if (!e.repeat) pause()
+      return
+    }
+    if (e.code === 'KeyM') {
+      if (!e.repeat) toggleMute()
+      return
+    }
+    if (['KeyE', 'Space', 'Enter'].includes(e.code)) {
+      if (e.code !== 'KeyE' && e.target instanceof HTMLButtonElement) return
+      e.preventDefault()
+      if (!e.repeat) action()
+      return
+    }
+    if (!paused && /^(Arrow(Left|Up|Right|Down)|Key[WASD])$/.test(e.code)) {
+      e.preventDefault()
+      keys.add(e.code)
+    }
+  }, { signal })
+  window.addEventListener('keyup', (e) => keys.delete(e.code), { signal })
+
+  stick.addEventListener('pointerdown', (e) => {
+    if (pointer !== null) return
+    audio.unlock()
+    e.preventDefault()
+    pointer = e.pointerId
+    stick.setPointerCapture(pointer)
+    moveStick(e)
+  }, { signal })
+  function moveStick(e) {
+    if (e.pointerId !== pointer) return
+    const rect = stick.getBoundingClientRect()
+    const r = rect.width * 0.32
+    const x = e.clientX - rect.left - rect.width / 2
+    const y = e.clientY - rect.top - rect.height / 2
+    const n = Math.max(r, Math.hypot(x, y))
+    stickInput.x = x / n
+    stickInput.y = y / n
+    knob.style.transform = 'translate(' + (x * r) / n + 'px,' + (y * r) / n + 'px)'
   }
-  if(!paused&&/^(Arrow(Left|Up|Right|Down)|Key[WASD])$/.test(e.code)){e.preventDefault();keys.add(e.code)}
-})
-window.addEventListener('keyup',e=>keys.delete(e.code))
-stick.onpointerdown=e=>{
-  if(pointer!==null)return
-  audio.unlock()
-  e.preventDefault();pointer=e.pointerId;stick.setPointerCapture(pointer);stick.onpointermove(e)
-}
-stick.onpointermove=e=>{
-  if(e.pointerId!==pointer)return
-  const rect=stick.getBoundingClientRect(),r=rect.width*.32
-  const x=e.clientX-rect.left-rect.width/2,y=e.clientY-rect.top-rect.height/2
-  const n=Math.max(r,Math.hypot(x,y))
-  stickInput.x=x/n;stickInput.y=y/n
-  $('knob').style.transform='translate('+x*r/n+'px,'+y*r/n+'px)'
-}
-stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{
-  if(pointer!==e.pointerId)return
-  pointer=null;stickInput.x=stickInput.y=0;$('knob').style.transform=''
-}
-function withinActionMargin(x,y){
-  const rect=button.getBoundingClientRect(),pad=24
-  return x>=rect.left-pad&&x<=rect.right+pad&&y>=rect.top-pad&&y<=rect.bottom+pad
-}
-button.onpointerdown=e=>{
-  audio.unlock()
-  if(press===null){
-    press=e.pointerId
-    try{button.setPointerCapture(press)}catch{}
+  stick.addEventListener('pointermove', moveStick, { signal })
+  const endStick = (e) => {
+    if (pointer !== e.pointerId) return
+    pointer = null
+    stickInput.x = stickInput.y = 0
+    knob.style.transform = ''
   }
-}
-button.onpointercancel=button.onlostpointercapture=e=>{if(e.pointerId===press)press=null}
-button.onpointerup=e=>{
-  if(press!==e.pointerId)return
-  press=null
-  if(withinActionMargin(e.clientX,e.clientY)||button.contains(document.elementFromPoint(e.clientX,e.clientY))){
-    lastPointerAct=performance.now()
+  stick.addEventListener('pointerup', endStick, { signal })
+  stick.addEventListener('pointercancel', endStick, { signal })
+  stick.addEventListener('lostpointercapture', endStick, { signal })
+
+  function withinActionMargin(x, y) {
+    const rect = button.getBoundingClientRect()
+    const pad = 24
+    return x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad
+  }
+  button.addEventListener('pointerdown', (e) => {
+    audio.unlock()
+    if (press === null) {
+      press = e.pointerId
+      try {
+        button.setPointerCapture(press)
+      } catch {}
+    }
+  }, { signal })
+  const cancelAct = (e) => {
+    if (e.pointerId === press) press = null
+  }
+  button.addEventListener('pointercancel', cancelAct, { signal })
+  button.addEventListener('lostpointercapture', cancelAct, { signal })
+  button.addEventListener('pointerup', (e) => {
+    if (press !== e.pointerId) return
+    press = null
+    if (withinActionMargin(e.clientX, e.clientY) || button.contains(document.elementFromPoint(e.clientX, e.clientY))) {
+      lastPointerAct = performance.now()
+      action()
+    }
+  }, { signal })
+  button.addEventListener('click', () => {
+    if (performance.now() - lastPointerAct < 350) return
     action()
+  }, { signal })
+
+  function set(el, value) {
+    if (el.textContent !== value) el.textContent = value
   }
-}
-button.onclick=()=>{
-  if(performance.now()-lastPointerAct<350)return
-  action()
-}
-function set(el,value){if(el.textContent!==value)el.textContent=value}
-function sync(){
-  const {phase,reason,route}=state
-  const mode=phase==='won'&&state.time-state.winTime<.86?'':paused?'pause':phase==='won'||phase==='lost'?phase:''
-  if(dialog!==mode){
-    dialog=mode;modal.hidden=!mode;hud.hidden=!!mode;reset()
-    if(mode){
-      const bothDone=completedRoutes.has('atajo')&&completedRoutes.has('tele')
-      const winDesc=bothDone
-        ?(route==='atajo'?'¡Llegaste por el atajo y ya completaste los dos caminos del quincho!':'¡Llegaste por la tele y ya completaste los dos caminos del quincho!')
-        :(route==='atajo'?'Llegaste por el atajo. ¿Probás por la tele?':'¡Qué vuelta! La tabla llegó por la tele.')
-      const [title,desc,label]=mode==='pause'?['Pausa','Llevá la tabla a la mesa. Si pateás la pelota, Lois cambia de lado.','Seguir']:
-      mode==='won'?['¡A comer!',winDesc,'Revancha']:
-      reason==='lois'?['¡Lois te alcanzó!',state.round%2?'Dejá la pelota quieta y tomá el atajo.':'Pateá la pelota junto a la parrilla o pasá por la tele.','Revancha']:
-      ['¡Gol de Kichi!','Se levantó de golpe. Pasá por detrás o dejalo festejar.','Revancha']
-      set(modal.querySelector('h2'),title);set(modal.querySelector('p'),desc);set($('accept'),label)
-      if(mode==='won')renderStats()
-      else stats.hidden=true
+  function sync() {
+    if (destroyed) return
+    const { phase, reason, route } = state
+    const mode = phase === 'won' && state.time - state.winTime < 0.86 ? '' : paused ? 'pause' : phase === 'won' || phase === 'lost' ? phase : ''
+    if (dialog !== mode) {
+      dialog = mode
+      modal.hidden = !mode
+      hud.hidden = !!mode
+      reset()
+      if (mode) {
+        const bothDone = completedRoutes.has('atajo') && completedRoutes.has('tele')
+        const winDesc = bothDone
+          ? route === 'atajo'
+            ? '¡Llegaste por el atajo y ya completaste los dos caminos del quincho!'
+            : '¡Llegaste por la tele y ya completaste los dos caminos del quincho!'
+          : route === 'atajo'
+            ? 'Llegaste por el atajo. ¿Probás por la tele o seguís el Sábado?'
+            : '¡Qué vuelta! La tabla llegó por la tele.'
+        const [title, desc, label, artSrc, artAlt, quote] =
+          mode === 'pause'
+            ? ['Pausa', 'Llevá la tabla a la mesa. Si pateás la pelota, Lois cambia de lado.', 'Seguir', cast.portrait('facu'), 'Facu', '']
+            : mode === 'won'
+              ? ['¡A comer!', winDesc, 'Revancha', cast.pose('facu', 'celebrate'), 'Facu festejando', 'Ze Lois: «¿Comiste, Luisa? ¿Comiste, Luisa?»']
+              : reason === 'lois'
+                ? [
+                    '¡Lois te alcanzó!',
+                    state.round % 2 ? 'Dejá la pelota quieta y tomá el atajo.' : 'Pateá la pelota junto a la parrilla o pasá por la tele.',
+                    'Revancha',
+                    cast.pose('lois', 'celebrate'),
+                    'Lois',
+                    '',
+                  ]
+                : ['¡Gol de Kichi!', 'Se levantó de golpe. Pasá por detrás o dejalo festejar.', 'Revancha', cast.pose('kichi', 'celebrate'), 'Kichi', '']
+
+        modalArt.src = artSrc
+        modalArt.alt = artAlt
+        set(modal.querySelector('h2'), title)
+        set(modal.querySelector('p'), desc)
+        set(acceptBtn, label)
+        modalQuote.hidden = !quote
+        set(modalQuote, quote)
+        finishBtn.hidden = !(mode === 'won' && onFinish)
+        acceptBtn.classList.toggle('btn-secondary', mode === 'won' && Boolean(onFinish))
+        if (mode === 'won') renderStats()
+        else stats.hidden = true
+      }
     }
-  }
-  if(phase==='won')hud.hidden=true
-  if(mode||phase==='won')return
-  const verb=intent(state)
-  if(verb&&!lastVerb){
-    button.classList.remove('pop')
-    void button.offsetWidth
-    button.classList.add('pop')
-  }
-  lastVerb=verb
-  const msg=phase==='walk'?'Buscá la tabla en la parrilla':'Llevá la tabla a la mesa'
-  set($('objective'),msg)
-  set($('verb'),verbs[verb]||'Acción')
-  if(button.ariaLabel!==$('verb').textContent||!button.hasAttribute('aria-disabled')){button.setAttribute('aria-label',$('verb').textContent);button.setAttribute('aria-disabled',String(!verb))}
-  const point=phase==='walk'?spots.pick:spots.serve
-  const pos=scene.project(point.x,1.42+.09*Math.sin(state.time*4),phase==='walk'?-4.05:.83)
-  $('marker').style.left=pos.x+'px';$('marker').style.top=pos.y+'px'
-  const kichiWarn=state.kichiTriggered&&state.cheer<2.95
-  const info=kichiWarn?(state.cheer<.45?'¡Gol en la tele! ¡Ojo con Kichi!':'¡Ojo con Kichi!'):state.time<until?toast:state.following?'¡Lois te sigue!':''
-  const notice=$('notice')
-  notice.hidden=!info
-  notice.classList.toggle('warn',Boolean(kichiWarn||state.following))
-  set(notice,info)
-}
-function update(dt){
-  if(!ready||portrait.matches||paused)return
-  const stepDt=Math.min(dt,.1)
-  if(hitStop>0){
-    hitStop=Math.max(0,hitStop-stepDt)
-    scene.paint(state);sync();return
-  }
-  const prevPhase=state.phase,prevKichi=state.kichiTriggered,prevFollow=state.following
-  const has=(a,b)=>Number(keys.has(a)||keys.has(b))
-  const x=has('KeyD','ArrowRight')-has('KeyA','ArrowLeft')+stickInput.x
-  const y=has('KeyS','ArrowDown')-has('KeyW','ArrowUp')+stickInput.y
-  const {cos,sin}=scene
-  if(Math.hypot(x,y)>.12)step(state,x*cos+y*sin,y*cos-x*sin,stepDt)
-  else step(state,0,0,stepDt)
-  if(!prevKichi&&state.kichiTriggered)audio.kichiGoal()
-  if(!prevFollow&&state.following)audio.loisBark()
-  if(prevPhase==='carry'&&state.phase==='lost'){
-    audio.lose(state.reason)
-    if(!reduced.matches)hitStop=.055
-  }
-  if(state.phase==='won'&&!serveSoundPlayed&&state.time-state.winTime>=.44){
-    serveSoundPlayed=true
-    audio.serveImpact()
-  }
-  if((state.phase==='walk'||state.phase==='carry')&&state.p.speed>.35){
-    const stride=Math.floor(state.p.walk*2.2)
-    if(stride>lastStepMark){
-      lastStepMark=stride
-      audio.step(state.phase==='carry')
+    if (phase === 'won') hud.hidden = true
+    if (mode || phase === 'won') return
+    const verb = intent(state)
+    if (verb && !lastVerb) {
+      button.classList.remove('pop')
+      void button.offsetWidth
+      button.classList.add('pop')
     }
+    lastVerb = verb
+    const msg = phase === 'walk' ? 'Buscá la tabla en la parrilla' : 'Llevá la tabla a la mesa'
+    set(q('#objective'), msg)
+    set(q('#verb'), verbs[verb] || 'Acción')
+    if (button.ariaLabel !== q('#verb').textContent || !button.hasAttribute('aria-disabled')) {
+      button.setAttribute('aria-label', q('#verb').textContent)
+      button.setAttribute('aria-disabled', String(!verb))
+    }
+    const point = phase === 'walk' ? spots.pick : spots.serve
+    const pos = scene.project(point.x, 1.42 + 0.09 * Math.sin(state.time * 4), phase === 'walk' ? -4.05 : 0.83)
+    const marker = q('#marker')
+    marker.style.left = pos.x + 'px'
+    marker.style.top = pos.y + 'px'
+    const kichiWarn = state.kichiTriggered && state.cheer < 2.95
+    const info = kichiWarn
+      ? state.cheer < 0.45
+        ? '¡Gol en la tele! ¡Ojo con Kichi!'
+        : '¡Ojo con Kichi!'
+      : state.time < until
+        ? toast
+        : state.following
+          ? '¡Lois te sigue!'
+          : ''
+    const notice = q('#notice')
+    notice.hidden = !info
+    notice.classList.toggle('warn', Boolean(kichiWarn || state.following))
+    set(notice, info)
   }
-  scene.paint(state);sync()
-}
-try{
-  const gl=document.createElement('canvas').getContext('webgl2')
-  const {stage}=await import(gl?'./escena.mjs':'./cpu.mjs')
-  gl?.getExtension('WEBGL_lose_context')?.loseContext()
-  scene=await stage(canvas,update);ready=true
-  scene.paint(state);$('boot').hidden=true;hud.hidden=false;sync()
-}catch(error){
-  console.error(error);$('boot').textContent=error.message.includes('WebGL')?error.message:'No cargó el quincho. Volvé a abrir el juego.'
+
+  function update(dt) {
+    if (!ready || destroyed || portrait.matches || paused) return
+    const stepDt = Math.min(dt, 0.1)
+    if (hitStop > 0) {
+      hitStop = Math.max(0, hitStop - stepDt)
+      scene.paint(state)
+      sync()
+      return
+    }
+    const prevPhase = state.phase
+    const prevKichi = state.kichiTriggered
+    const prevFollow = state.following
+    const has = (a, b) => Number(keys.has(a) || keys.has(b))
+    const x = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') + stickInput.x
+    const y = has('KeyS', 'ArrowDown') - has('KeyW', 'ArrowUp') + stickInput.y
+    const { cos, sin } = scene
+    if (Math.hypot(x, y) > 0.12) step(state, x * cos + y * sin, y * cos - x * sin, stepDt)
+    else step(state, 0, 0, stepDt)
+    if (!prevKichi && state.kichiTriggered) audio.kichiGoal()
+    if (!prevFollow && state.following) audio.loisBark()
+    if (prevPhase === 'carry' && state.phase === 'lost') {
+      audio.lose(state.reason)
+      if (!reduced.matches) hitStop = 0.055
+    }
+    if (state.phase === 'won' && !serveSoundPlayed && state.time - state.winTime >= 0.44) {
+      serveSoundPlayed = true
+      audio.serveImpact()
+    }
+    if ((state.phase === 'walk' || state.phase === 'carry') && state.p.speed > 0.35) {
+      const stride = Math.floor(state.p.walk * 2.2)
+      if (stride > lastStepMark) {
+        lastStepMark = stride
+        audio.step(state.phase === 'carry')
+      }
+    }
+    scene.paint(state)
+    sync()
+  }
+
+  ;(async () => {
+    try {
+      const gl = document.createElement('canvas').getContext('webgl2')
+      const { stage } = await import(gl ? './escena.mjs' : './cpu.mjs')
+      gl?.getExtension('WEBGL_lose_context')?.loseContext()
+      if (destroyed) return
+      const loaded = await stage(canvas, update)
+      if (destroyed) {
+        loaded?.destroy?.()
+        return
+      }
+      scene = loaded
+      ready = true
+      scene.paint(state)
+      boot.hidden = true
+      hud.hidden = false
+      sync()
+    } catch (error) {
+      if (destroyed) return
+      console.error(error)
+      boot.textContent = error.message.includes('WebGL') ? error.message : 'No cargó el quincho. Volvé a abrir el juego.'
+    }
+  })()
+
+  return {
+    destroy() {
+      if (destroyed) return
+      destroyed = true
+      ready = false
+      ac.abort()
+      try {
+        scene?.destroy?.()
+      } catch {}
+      scene = null
+      host.replaceChildren()
+    },
+  }
 }

@@ -190,12 +190,19 @@ export async function stage(canvas,update){
     for(const actor of sorted)actor.fn(actor.point)
   }
   resize()
-  let last=performance.now()
+  let last=performance.now(),rafId=0,alive=true
   function frame(now){
+    if(!alive)return
     const dt=Math.max(0,(now-last)/1000)
-    last=now;update(dt);requestAnimationFrame(frame)
+    last=now;update(dt)
+    if(alive)rafId=requestAnimationFrame(frame)
   }
-  requestAnimationFrame(frame)
-  return {paint,resize,project,cos,sin}
+  rafId=requestAnimationFrame(frame)
+  function destroy(){
+    if(!alive)return
+    alive=false
+    cancelAnimationFrame(rafId)
+  }
+  return {paint,resize,project,cos,sin,destroy}
 }
 

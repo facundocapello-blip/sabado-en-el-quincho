@@ -15,9 +15,11 @@ export async function stage(canvas,update){
   const camera=group(baseCam[0],baseCam[1],baseCam[2])
   camera.addComponent('camera',{projection:pc.PROJECTION_ORTHOGRAPHIC,clearColor:new pc.Color(.09,.22,.2),nearClip:.1,farClip:75})
   camera.lookAt(0,.62,0)
+  let baseOrtho=6.95,zoomBlend=0
   function resize(){
     app.resizeCanvas(innerWidth,innerHeight)
-    camera.camera.orthoHeight=Math.max(6.95,10.7*innerHeight/innerWidth)
+    baseOrtho=Math.max(6.95,10.7*innerHeight/innerWidth)
+    camera.camera.orthoHeight=baseOrtho*(1-.18*zoomBlend)
   }
   app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);app.setCanvasResolution(pc.RESOLUTION_AUTO)
   resize()
@@ -300,19 +302,33 @@ export async function stage(canvas,update){
       pt.e.setPosition(pt.x,pt.y,pt.z)
       pt.e.setLocalScale(s0,s0,s0)
     }
+    const targetZoom=phase==='won'&&wt>.34&&!reduced.matches?clamp((wt-.34)/.52):0
+    zoomBlend=lerp(zoomBlend,targetZoom,dt>0?Math.min(1,dt*6):1)
+    const smoothZoom=zoomBlend*zoomBlend*(3-2*zoomBlend)
+    camera.camera.orthoHeight=baseOrtho*(1-.18*smoothZoom)
+    const lookX=lerp(0,(p.x-2)*.24,smoothZoom)
+    const lookY=lerp(.62,.92,smoothZoom)
+    const lookZ=lerp(0,(p.z+.78)*.24,smoothZoom)
     if(trauma>0&&!reduced.matches){
       trauma=Math.max(0,trauma-dt*3.4)
       const mag=trauma*trauma*.2
       const ox=Math.sin(t*67)*mag,oy=Math.cos(t*53)*mag
       camera.setLocalPosition(baseCam[0]+ox*cos,baseCam[1]+oy,baseCam[2]-ox*sin)
-      camera.lookAt(ox*cos*.4,.62+oy*.4,-ox*sin*.4)
+      camera.lookAt(lookX+ox*cos*.4,lookY+oy*.4,lookZ-ox*sin*.4)
     }else{
       camera.setLocalPosition(baseCam[0],baseCam[1],baseCam[2])
-      camera.lookAt(0,.62,0)
+      camera.lookAt(lookX,lookY,lookZ)
     }
     ps.setPosition(p.x,.015,p.z);ring.setPosition(p.x,.024,p.z)
     ds.setPosition(d.x,.015,d.z);ks.setPosition(k.x,.015,k.z);bs.setPosition(b.x,.014,b.z)
   }
+  let destroyed=false
+  function destroy(){
+    if(destroyed)return
+    destroyed=true
+    app.off('update',update)
+    try{app.destroy()}catch{}
+  }
   app.on('update',update);app.start()
-  return {paint,resize,project,cos,sin}
+  return {paint,resize,project,cos,sin,destroy}
 }
