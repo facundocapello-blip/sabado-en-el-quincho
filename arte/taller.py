@@ -100,68 +100,100 @@ def writeglb(name):
  (ROOT/(name+'.glb')).write_bytes(raw)
  print(name,len(raw),'bytes',sum(len(b.t) for b in batches),'triangles',flush=True)
 def doll():
- skin='FFB777'; peach='E67A56'; hair='41252B'; yarn='633337'; brown='7D4340'; eye='231B29'
- butter='FFDB60'; ivory='FFF4D3'; teal='0DBFAF'; dark='087B81'; red='F94F3F'; ruby='BE3440'; ink='293C59'
- b=Batch('Body');b.oval((0,.655,0),(.282,.33,.220),teal,18,12,.76)
- b.oval((0,.44,0),(.255,.136,.199),ink,14,8,.73)
- b.ring((0,.464,0),.254,.198,.026,dark)
- b.ring((0,.495,0),.259,.201,.012,'74E6C6')
- b.oval((0,.632,.211),(.134,.072,.012),dark,12,6,.65)
- for i in [-1,1]:
-  b.cord([(i*.116,.668,.216),(i*.068,.598,.225)],.012,'74E6C6',5)
- b.oval((0,.954,0),(.175,.142,.163),skin)
- b.ring((0,.957,0),.22,.19,.073,red)
- b.ring((0,.908,0),.227,.185,.025,ruby)
- b.oval((0,.87,.211),(.138,.115,.043),red,12,8,.77,a=(.68,0,0))
- b.oval((-.246,.941,-.163),(.092,.078,.081),red,10,6)
- b.oval((-.303,.869,-.21),(.056,.125,.045),red,10,6,.65,(-.63,0,0))
- b.oval((-.279,.932,-.281),(.051,.055,.138),ruby,10,6,.65,(0,-.28,.4))
- for x,y in [(-.07,.85),(-.039,.819),(-.008,.788),(.031,.816),(.062,.847)]:
-  b.oval((x,y,.25),(.013,.007,.006),ivory,6,4,1,(.72 if x>0 else -.72,0,0))
- # parche redondo y rayos de sol en la espalda
- b.oval((0,.69,-.22),(.098,.098,.014),butter,12,6)
- for j in range(8):
-  a=j*pi/4;b.oval((.125*cos(a),.69+.125*sin(a),-.211),(.025,.01,.013),butter,6,4,.9,(a,0,0))
+ skin='E8A77E'; skinShadow='D58C66'; cheek='DF8465'; stubble='C58B6D'; stubbleDark='8A5D4B'
+ hair='1D1B21'; hairSoft='25232B'; whiteLock='EEF1F4'; silverLock='B9C0C9'; eye='21171B'
+ ivory='FFF6E4'; tee='23262F'; teeDark='171920'; teeStitch='373B48'; pants='1C1F27'; pantsCuff='2B303C'; shoe='242731'
+ b=Batch('Body')
+ # Remera negra de manga corta y pantalón negro con caída mate limpia
+ b.oval((0,.655,0),(.292,.332,.222),tee,18,12,.74)
+ b.oval((0,.44,0),(.258,.136,.200),pants,14,8,.73)
+ b.ring((0,.468,0),.258,.200,.020,teeDark)
+ # Cuello redondo limpio y piel del cuello
+ b.oval((0,.952,0),(.178,.145,.166),skin,14,10)
+ b.ring((0,.918,.006),.206,.176,.028,teeDark,18)
+ b.ring((0,.900,.008),.211,.180,.009,teeStitch,18)
+ # Cabeza con proporciones de miniatura y rasgos de Facu
  h=Batch('Head',(0,.984,0))
- h.oval((0,1.314,.008),(.407,.334,.366),skin,24,14,.84)
- h.oval((0,1.412,-.084),(.435,.323,.356),hair,20,12,.89)
- h.oval((-.024,1.62,-.004),(.382,.15,.345),yarn,18,10)
+ h.oval((0,1.314,.008),(.404,.340,.362),skin,24,14,.82)
+ # Sombra sutil de barba corta (barba de 2 días suave en mentón y mandíbula)
+ h.oval((0,1.158,.034),(.348,.136,.318),stubble,20,10,.84)
+ h.oval((0,1.116,.135),(.215,.088,.215),stubble,16,8,.84)
+ h.oval((0,1.174,.349),(.036,.016,.014),stubbleDark,8,5,.85)
+ # Base del pelo corto oscuro (costados rebajados y nuca prolija)
+ h.oval((0,1.434,-.068),(.418,.296,.348),hair,22,12,.88)
+ h.oval((0,1.592,-.015),(.378,.154,.338),hair,20,10,.88)
  for side in (1,-1):
   i=side
-  h.oval((i*.399,1.294,.004),(.072,.092,.074),skin,10,8)
-  h.oval((i*.424,1.295,.059),(.031,.046,.023),peach,8,6)
-  h.oval((i*.372,1.438,.108),(.062,.132,.088),hair,10,8,.71)
-  h.oval((i*.161,1.353,.36),(.043,.059,.026),eye,14,8,1,(0,0,.24*i))
-  h.oval((i*.161-.01,1.376,.384),(.012,.014,.007),ivory,8,6)
-  h.oval((i*.237,1.258,.314),(.056,.027,.022),'F58166',10,6,1,(0,0,.5*i))
-  h.cord([(i*.113,1.447,.341),(i*.155,1.458,.331),(i*.199,1.443,.32)], [.008,.018,.009],hair,7)
- h.oval((0,1.293,.377),(.038,.028,.026),'F09266',10,6)
- h.cord([(-.071,1.233,.361),(-.046,1.216,.362),(0,1.21,.363),(.046,1.216,.362),(.071,1.233,.361)], [.008,.012,.013,.012,.008],hair,7)
- # Mechones curvados, un remolino y costuras de hilo fino
- for j,(x,y,z,r,a) in enumerate([(-.292,1.538,.228,.107,-.58),(-.163,1.612,.264,.136,-.45),(-.02,1.646,.252,.139,-.39),(.111,1.628,.253,.128,-.23),(.251,1.566,.214,.121,.61),(.34,1.505,.136,.072,.36)]):
-  h.oval((x,y,z),(r,r*1.07,r*.98),[yarn,brown,yarn,brown,yarn,hair][j],12,8,.89,(a,0,0))
- for x in [-.24,-.12,0,.12,.24]:
-  z=-.388+.97*x*x;h.oval((x,1.524,z),(.095,.167,.089),yarn,12,8,.92,(-.14,-.28,-.85*x))
- for k in range(6):
-  a=(.35+k*.31);b=a+.18
-  def stitch(t):return (.388*cos(t)-.024,1.62+.154*sin(t),0)
-  h.cord([stitch(a),stitch((a+b)/2),stitch(b)],.007,'BF7651',5)
- # prendedor tejido de dos tiras
- for i in range(2):h.oval((.228+i*.037,1.602-i*.051,.339-i*.009),(.078,.018,.022),butter,8,5,.7,(-.58,0,0))
+  # Orejas
+  h.oval((i*.398,1.292,.004),(.068,.092,.072),skin,10,8)
+  h.oval((i*.421,1.293,.056),(.029,.044,.022),skinShadow,8,6)
+  # Patillas cortas rebajadas
+  h.oval((i*.376,1.388,.078),(.044,.114,.072),hair,10,8,.76)
+  # Ojos oscuros expresivos con brillo
+  h.oval((i*.158,1.350,.356),(.044,.052,.025),eye,14,8,1,(0,0,.22*i))
+  h.oval((i*.158-.011,1.368,.378),(.012,.013,.007),ivory,8,6)
+  # Mejillas cálidas suaves
+  h.oval((i*.238,1.262,.308),(.052,.024,.018),cheek,10,6,1,(0,0,.48*i))
+ # Ceja derecha (-X) tupida entera
+ h.cord([(-.102,1.434,.344),(-.164,1.448,.332),(-.226,1.430,.308)],[.015,.024,.015],hair,8)
+ # Ceja izquierda (+X) tupida con el corte diagonal característico en el extremo
+ h.cord([(.102,1.434,.344),(.148,1.447,.334),(.178,1.444,.324)],[.015,.024,.021],hair,8)
+ h.cord([(.208,1.436,.314),(.232,1.425,.302)],[.018,.013],hair,7)
+ # Nariz y sonrisa amplia
+ h.oval((0,1.292,.378),(.046,.032,.030),skinShadow,12,6)
+ h.cord([(-.094,1.232,.356),(-.054,1.210,.362),(0,1.202,.365),(.054,1.210,.362),(.094,1.232,.356)],[.009,.013,.014,.013,.009],stubbleDark,7)
+ h.oval((0,1.192,.362),(.044,.013,.011),'D9846B',10,6)
+ # Textura ondulada oscura en la corona y frente (cohesiva y pareja)
+ for x,y,z,rx,ry,rz,col,ang in [
+  (.04,1.622,.220,.122,.108,.116,hair,(-.20,0,0)),
+  (.175,1.606,.196,.124,.106,.116,hairSoft,(-.15,0,.16)),
+  (.286,1.556,.132,.106,.108,.112,hair,(.20,0,.28)),
+  (.336,1.488,.055,.076,.106,.098,hair,(.28,0,.20)),
+  (.115,1.654,.045,.165,.102,.158,hairSoft,(0,0,.08)),
+  (.225,1.604,-.065,.142,.112,.145,hair,(0,-.14,.20)),
+  (-.02,1.646,-.120,.172,.108,.152,hair,(0,-.18,0)),
+  (.150,1.588,-.195,.142,.118,.134,hairSoft,(0,-.24,.14)),
+  (-.205,1.568,-.185,.138,.118,.132,hair,(0,-.24,-.16)),
+  (-.326,1.502,.015,.082,.108,.105,hair,(-.26,0,-.20)),
+ ]:
+  h.oval((x,y,z),(rx,ry,rz),col,12,8,.88,ang)
+ # Nuca prolija rebajada (sin bloques sueltos)
+ h.oval((0,1.486,-.285),(.315,.168,.125),hair,16,8,.85)
+ # Mechón blanco natural (-X, derecha del personaje): continuo y peinado sobre la coronilla (visible de frente y a 47°)
+ for x,y,z,rx,ry,rz,col,ang in [
+  (-.245,1.568,.215,.082,.072,.092,whiteLock,(-.38,-.16,-.22)),
+  (-.178,1.652,.198,.096,.078,.118,whiteLock,(-.25,-.12,-.16)),
+  (-.152,1.698,.085,.096,.072,.142,whiteLock,(-.08,-.10,-.12)),
+  (-.138,1.692,-.048,.082,.066,.122,silverLock,(-.04,-.12,-.08)),
+  (-.232,1.632,.095,.074,.068,.115,silverLock,(-.20,-.10,-.22)),
+ ]:
+  h.oval((x,y,z),(rx,ry,rz),col,12,8,.84,ang)
+ # Hebras continuas peinadas sobre la superficie de la corona (sin quedar tapadas)
+ h.cord([(-.276,1.536,.244),(-.228,1.616,.246),(-.192,1.692,.188),(-.168,1.740,.082),(-.152,1.736,-.042),(-.145,1.702,-.145)],[.020,.030,.034,.032,.024,.014],whiteLock,7)
+ h.cord([(-.188,1.592,.272),(-.146,1.674,.232),(-.122,1.734,.134),(-.112,1.748,.018),(-.116,1.724,-.095)],[.018,.028,.032,.028,.016],whiteLock,7)
+ h.cord([(-.296,1.508,.182),(-.254,1.602,.176),(-.222,1.682,.094),(-.202,1.712,-.018),(-.192,1.686,-.115)],[.015,.024,.026,.022,.012],silverLock,6)
+ h.cord([(-.106,1.646,.246),(-.082,1.718,.154),(-.075,1.742,.038),(-.082,1.716,-.075)],[.014,.022,.022,.012],silverLock,6)
+ # Brazos: manga corta negra al ras + antebrazo descubierto + manos en el pivote exacto
  for sign,tag in [(1,'L'),(-1,'R')]:
   def x(n):return sign*n
   a=Batch('Arm'+tag,(x(.27),.878,0))
-  a.oval((x(.311),.744,-.019),(.109,.227,.114),teal,12,9,.83,(x(.205),.205,0))
-  a.oval((x(.352),.578,-.035),(.106,.067,.104),dark,10,6,.64,(x(.13),0,0))
-  a.ring((x(.352),.589,-.035),.105,.105,.012,'81EFD2',12)
+  # Manga corta negra (hombro hasta mitad del brazo) con ruedo pegado en el mismo ángulo
+  a.oval((x(.296),.792,-.014),(.112,.145,.118),tee,12,9,.82,(x(.205),.18,0))
+  a.oval((x(.316),.692,-.022),(.104,.034,.108),teeDark,12,6,.64,(x(.205),.18,0))
+  # Antebrazo descubierto con solapamiento limpio dentro de la manga
+  a.oval((x(.342),.602,-.020),(.082,.135,.088),skin,12,8,.84,(x(.12),.08,0))
+  # Reloj negro sutil ajustado a la muñeca izquierda
+  if sign==1:
+   a.oval((x(.356),.542,-.008),(.087,.018,.092),teeDark,12,6,.64,(x(.10),.06,0))
+   a.oval((x(.434),.542,-.002),(.016,.022,.024),teeStitch,8,6)
+  # Mano y pulgar conservando el anclaje exacto de la tabla
   a.oval((x(.365),.472,.005),(.091,.123,.105),skin,12,8,.82)
   a.oval((x(.295),.482,.054),(.053,.065,.052),skin,10,6)
-  for j in range(4):
-   a.oval((x(.431-.012*j),.643+.056*j,-.03+.012*j),(.01,.018,.008),'92EED4',6,4,1,(x(.22),0,0))
+  # Piernas: pantalón negro + zapatillas oscuras con suela blanca
   l=Batch('Leg'+tag,(x(.136),.43,0))
-  l.oval((x(.14),.314,0),(.117,.193,.131),ink,12,8,.79)
-  l.oval((x(.14),.213,.005),(.121,.055,.132),'466580',12,6,.53)
-  l.oval((x(.14),.113,.04),(.127,.106,.18),red,14,8,.72)
+  l.oval((x(.14),.314,0),(.118,.195,.131),pants,12,8,.79)
+  l.oval((x(.14),.212,.005),(.120,.054,.132),pantsCuff,12,6,.54)
+  l.oval((x(.14),.113,.04),(.127,.106,.18),shoe,14,8,.72)
   l.oval((x(.14),.043,.047),(.133,.043,.186),ivory,14,8,.54)
   for j in range(2):
    l.oval((x(.14),.192-.018*j,.126+.035*j),(.063,.012,.017),ivory,8,6,.66)
