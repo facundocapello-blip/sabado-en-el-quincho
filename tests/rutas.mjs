@@ -73,3 +73,24 @@ test('la pelota lleva a Lois hasta el paso de la tele',()=>{
   assert.equal(s.reason,'lois')
 })
 
+test('Lois cede el paso al salir sin la tabla',()=>{
+  const s=fresh()
+  let min=Infinity
+  for(let i=0;i<355;i++){
+    step(s,.951,-.309,1/60)
+    min=Math.min(min,Math.hypot(s.dog.x-s.p.x,s.dog.z-s.p.z))
+  }
+  assert.ok(min>.76,'separación mínima '+min)
+})
+test('tras ganar, Lois cambia de lado y el atajo funciona sin patear',()=>{
+  const s=pick(1)
+  move(s,5.1,2.35);move(s,-2,2.35)
+  assert.equal(intent(s),'serve')
+  act(s); assert.equal(s.phase,'won')
+})
+test('en la revancha patear hacia el atajo lo vuelve peligroso',()=>{
+  const s=pick(1);move(s,4.65,-2.45);act(s)
+  move(s,5.1,2.35);move(s,-2,2.35)
+  assert.equal(s.reason,'lois')
+})
+

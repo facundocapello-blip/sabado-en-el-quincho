@@ -1,5 +1,4 @@
 import {fresh,step,act,intent,spots} from './reglas.mjs'
-import {stage} from './escena.mjs'
 const $=id=>document.getElementById(id)
 const canvas=$('mundo'), hud=$('hud'), modal=$('modal'), stick=$('pad'), button=$('action')
 const state=fresh(), keys=new Set(), stickInput={x:0,y:0}
@@ -16,10 +15,10 @@ function notify(message,duration=3){
   toast=message;until=state.time+duration
 }
 function action(){
-  if(!ready||portrait.matches)return
+  if(!ready||portrait.matches||state.phase==='won'&&state.time-state.winTime<.68)return
   if(paused){pause();return}
   const any=act(state)
-  if(any==='pick')notify(state.onWest?'Lois está junto a la tele':'La pelota distrae a Lois')
+  if(any==='pick')notify(state.onWest?'Lois está en la tele. ¡Atajo libre!':'Pateá para despejar el atajo')
   if(any==='kick')notify(state.onWest?'¡Atajo libre!':'¡Pasá por la tele!')
   if(any==='again'){reset();until=0}
   if(!any)notify(state.phase==='walk'?'Acercate a la tabla':'Buscá el lugar marcado en la mesa',1.6)
@@ -75,18 +74,19 @@ button.onclick=e=>{if(e.detail===0)action()}
 function set(el,value){if(el.textContent!==value)el.textContent=value}
 function sync(){
   const {phase,reason,route}=state
-  const mode=paused?'pause':phase==='won'||phase==='lost'?phase:''
+  const mode=phase==='won'&&state.time-state.winTime<.68?'':paused?'pause':phase==='won'||phase==='lost'?phase:''
   if(dialog!==mode){
     dialog=mode;modal.hidden=!mode;hud.hidden=!!mode;reset()
     if(mode){
       const [title,desc,label]=mode==='pause'?['Pausa','Llevá la tabla a la mesa. Si pateás la pelota, Lois cambia de lado.','Seguir']:
       mode==='won'?['¡A comer!',route==='atajo'?'Llegaste por el atajo. ¿Probás por la tele?':'¡Qué vuelta! La tabla llegó por la tele.','Revancha']:
-      reason==='lois'?['¡Lois te alcanzó!',state.onWest?'Probá el atajo del otro lado de la mesa.':'Pateá la pelota junto a la parrilla o pasá por la tele.','Revancha']:
+      reason==='lois'?['¡Lois te alcanzó!',state.round%2?'Dejá la pelota quieta y tomá el atajo.':'Pateá la pelota junto a la parrilla o pasá por la tele.','Revancha']:
       ['¡Gol de Kichi!','Se levantó de golpe. Pasá por detrás o dejalo festejar.','Revancha']
       set(modal.querySelector('h2'),title);set(modal.querySelector('p'),desc);set($('accept'),label)
     }
   }
-  if(mode)return
+  if(phase==='won')hud.hidden=true
+  if(mode||phase==='won')return
   const verb=intent(state)
   const msg=phase==='walk'?'Buscá la tabla en la parrilla':'Llevá la tabla a la mesa'
   set($('objective'),msg)
@@ -110,7 +110,9 @@ function update(dt){
   scene.paint(state);sync()
 }
 try{
-  if(!document.createElement('canvas').getContext('webgl2'))throw Error('Se necesita WebGL 2. Probá con aceleración gráfica activada.')
+  const gl=document.createElement('canvas').getContext('webgl2')
+  const {stage}=await import(gl?'./escena.mjs':'./cpu.mjs')
+  gl?.getExtension('WEBGL_lose_context')?.loseContext()
   scene=await stage(canvas,update);ready=true
   scene.paint(state);$('boot').hidden=true;hud.hidden=false;sync()
 }catch(error){

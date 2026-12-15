@@ -34,7 +34,7 @@ export function act(s){
   if(action==='again') Object.assign(s,fresh(s.round+Number(s.phase==='won')))
   if(action==='pick'){s.phase='carry';s.p.yaw=0}
   if(action==='kick'){s.kickTime=0;s.onWest=!s.onWest;s.following=false}
-  if(action==='serve'){s.phase='won'; s.p.yaw=Math.PI;s.winTime=s.time}
+  if(action==='serve'){s.phase='won'; s.p.yaw=Math.PI;s.winTime=s.time;s.p.speed=0}
   return action
 }
 function advance(a,dx,dz,speed,dt,r){
@@ -93,7 +93,20 @@ export function step(s,x,z,dt){
   const carrying=s.phase==='carry'
   if(x||z||s.elapsed)s.elapsed+=dt
   advance(s.p,x/len,z/len,carrying?1.38:2.32,dt,.39)
-  if(!carrying)return
+  if(!carrying){
+    const d=s.dog,p=s.p,n=dist(d,p)
+    if(n<1.08){
+      const a=Math.atan2(d.z-p.z,d.x-p.x)
+      for(const delta of [0,.52,-.52,1,-1,1.45,-1.45]){
+        const dx=Math.cos(a+delta),dz=Math.sin(a+delta)
+        if(!blocked(d.x+.16*dx,d.z+.16*dz,.33)){
+          advance(d,dx,dz,2.9,dt,.33);break
+        }
+      }
+    }else if(n>1.72)approach(d,s.onWest?west:east,2.1,dt)
+    else d.speed=0
+    return
+  }
   if(s.p.z>.1&&!s.route)s.route=s.p.x>0?'atajo':'tele'
   if(s.p.z<-.5)s.route=''
   updateLois(s,dt)
