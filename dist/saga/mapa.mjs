@@ -6,7 +6,21 @@ import {
   runChapterMount,
 } from './contrato.mjs'
 import { ELENCO, createCastHelper } from './elenco.mjs'
+import { getBackdrop } from './fondos.mjs'
 import { createAudio } from '../audio.mjs'
+
+/**
+ * Coordenadas porcentuales sobre el lienzo 16:9 de `mapa-overworld.webp`,
+ * alineadas con cada diorama miniatura (y manteniendo libre la esquina inferior derecha).
+ */
+export const MAP_PINS = Object.freeze({
+  cap1: Object.freeze({ x: 21, y: 34 }),
+  cap2: Object.freeze({ x: 48, y: 29 }),
+  cap3: Object.freeze({ x: 78, y: 33 }),
+  cap4: Object.freeze({ x: 18, y: 71 }),
+  cap5: Object.freeze({ x: 50, y: 67 }),
+  cap6: Object.freeze({ x: 80, y: 64 }),
+})
 
 const SPOTLIGHT_QUOTES = Object.freeze([
   { id: 'zelois', text: '«¿Comiste, Luisa? ¿Comiste, Luisa?»' },
@@ -22,36 +36,36 @@ const PENDING_VIGNETTES = Object.freeze({
     speaker: 'cepi',
     pose: 'talk',
     line: '«Tranquilos, yo paso a comprar carbón, hielo y pan. ¡En breve se habilita mi capítulo!»',
-    tag: 'Paquete W4 · En taller',
+    tag: 'Paquete W4 · Escenario AAA listo',
   },
   cap2: {
     speaker: 'lale',
     pose: 'talk',
-    line: '«Ya estoy prendiendo las brasas para los 4 cortes a punto. ¡En breve se habilita la parrilla!»',
-    tag: 'Paquete W3 · En taller',
+    line: '«Ya estoy prendiendo las brasas para los 4 cortes a punto. ¡Astra está armando la parrilla!»',
+    tag: 'Paquete W3 · En producción',
   },
   cap3: {
     speaker: 'zelois',
     pose: 'talk',
-    line: '«¿Comiste, Luisa? ¿Comiste, Luisa? Enseguida ponemos el mantel a cuadros.»',
-    tag: 'Paquete W4 · En taller',
+    line: '«¿Comiste, Luisa? ¿Comiste, Luisa? Ya tenemos el mantel a cuadros listo para poner la mesa.»',
+    tag: 'Paquete W4 · Escenario AAA listo',
   },
   cap4: {
     speaker: 'kichi',
     pose: 'action',
-    line: '«¡Mami, no les des carne a las mellis! Ema y Valen ya practican su beso al techo para el Cap. 4.»',
-    tag: 'Paquete W2 · En taller',
+    line: '«¡Mami, no les des carne a las mellis! Opus está armando el quilombo de las sillitas y el beso al techo.»',
+    tag: 'Paquete W2 · En producción',
   },
   cap6: {
     speaker: 'cepi',
     pose: 'celebrate',
-    line: '«Después de comer liquidamos la bacha entre todos y sacamos la Postal Final.»',
-    tag: 'Paquete W5 · En taller',
+    line: '«Después de comer liquidamos la bacha entre todos y sacamos la Postal Final del sábado.»',
+    tag: 'Paquete W5 · Próximamente',
   },
 })
 
 /**
- * Función pura (testeable en Node) que arma el modelo visual de las 6 tarjetas del Mapa.
+ * Función pura (testeable en Node) que arma el modelo visual de las 6 estaciones del Mapa.
  */
 export function buildMapViewModel(session, availability = {}, freeMode = false) {
   const sum = session.summary()
@@ -59,18 +73,21 @@ export function buildMapViewModel(session, availability = {}, freeMode = false) 
     const modReady = Boolean(availability[ch.id])
     const unlocked = session.isUnlocked(ch.id, freeMode) || (modReady && !availability.cap1)
     const playable = modReady && unlocked
+    const pin = MAP_PINS[ch.id] || { x: 50, y: 50 }
     return {
       ...ch,
+      pin,
+      backdrop: getBackdrop(ch.id),
       modReady,
       unlocked,
       playable,
       statusLabel: ch.completed
         ? '★'.repeat(ch.result.stars) + '☆'.repeat(3 - ch.result.stars)
         : playable
-          ? '¡Jugar ahora!'
+          ? '¡Jugar!'
           : modReady
-            ? 'Bloqueado en campaña'
-            : 'En taller · ver viñeta',
+            ? 'Bloqueado'
+            : 'En taller',
     }
   })
 
@@ -114,12 +131,13 @@ export async function probeAvailableModules(importer = (p) => import(p)) {
 }
 
 /**
- * Monta el shell completo de «Sábado en el quincho · Operación Asado».
+ * Monta el shell AAA de «Sábado en el quincho · Operación Asado».
  */
 export async function bootSaga({ root = document.getElementById('app') } = {}) {
   const session = createSession()
   const audio = createAudio()
   const cast = createCastHelper()
+  const mapBg = getBackdrop('mapa')
 
   const shell = document.createElement('div')
   shell.className = 'saga-shell'
@@ -156,9 +174,16 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
       tag: 'En taller',
     }
     const person = ELENCO[v.speaker] || ELENCO[ch.leadId]
+    const sceneBg = getBackdrop(ch.id)
     dialogLayer.innerHTML = `
-      <div class="saga-card-modal" role="dialog" aria-modal="true">
-        <span class="saga-pill">${ch.time} · Cap. ${ch.number} · ${v.tag}</span>
+      <div class="saga-card-modal ${sceneBg ? 'has-stage-preview' : ''}" role="dialog" aria-modal="true">
+        ${
+          sceneBg
+            ? `<div class="saga-preview-banner" style="background-image:url('${sceneBg}')">
+                <span class="saga-pill">${ch.time} · Cap. ${ch.number} · ${v.tag}</span>
+              </div>`
+            : `<span class="saga-pill">${ch.time} · Cap. ${ch.number} · ${v.tag}</span>`
+        }
         <div class="saga-vignette-row">
           <img class="saga-vignette-pose" src="${cast.pose(v.speaker, v.pose)}" alt="${person?.name || ''}">
           <div class="saga-vignette-body">
@@ -300,8 +325,47 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
     const quotePerson = ELENCO[quote.id]
     const rec = vm.cards.find((c) => c.id === vm.recommendedId) || vm.cards[4]
     const muted = audio.isMuted()
+    const bgStyle = mapBg ? `style="background-image:url('${mapBg}')"` : ''
 
     mapLayer.innerHTML = `
+      <div class="world-ambient" ${bgStyle} aria-hidden="true"></div>
+      <div class="world-stage">
+        <div class="world-board">
+          ${mapBg ? `<img class="world-art" src="${mapBg}" alt="Mapa ilustrado del quincho">` : ''}
+          <div class="world-fireflies" aria-hidden="true">
+            <span></span><span></span><span></span><span></span><span></span>
+          </div>
+          <div class="world-pins" role="list">
+            ${vm.cards
+              .map((ch) => {
+                const lead = ELENCO[ch.leadId]
+                const stateCls = ch.completed ? 'is-done' : ch.playable ? 'is-ready' : 'is-pending'
+                return `
+                <button
+                  type="button"
+                  role="listitem"
+                  class="map-pin ${stateCls}"
+                  data-chapter="${ch.id}"
+                  style="left:${ch.pin.x}%;top:${ch.pin.y}%;--accent:${lead?.color || '#d97742'}"
+                  aria-label="Capítulo ${ch.number}: ${ch.title} (${ch.time}) — ${ch.statusLabel}"
+                >
+                  <span class="pin-ring" aria-hidden="true"></span>
+                  <span class="pin-medallion">
+                    <img src="${cast.portrait(ch.leadId)}" alt="${lead?.name || ''}">
+                    <span class="pin-mode">${ch.mode.toUpperCase()}</span>
+                  </span>
+                  <span class="pin-label">
+                    <span class="pin-time">${ch.time} · Cap. ${ch.number}</span>
+                    <strong>${ch.title}</strong>
+                    <span class="pin-status">${ch.statusLabel}</span>
+                  </span>
+                </button>`
+              })
+              .join('')}
+          </div>
+        </div>
+      </div>
+
       <header class="map-top">
         <div class="map-brand">
           <div class="map-title">Sábado <span>en el quincho</span></div>
@@ -318,35 +382,6 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
           </button>
         </div>
       </header>
-
-      <div class="map-grid" role="list">
-        ${vm.cards
-          .map((ch) => {
-            const lead = ELENCO[ch.leadId]
-            const stateCls = ch.completed ? 'is-done' : ch.playable ? 'is-ready' : 'is-pending'
-            return `
-            <button type="button" role="listitem" class="chapter-card ${stateCls}" data-chapter="${ch.id}">
-              <div class="chapter-head">
-                <span class="chapter-time">${ch.time} · Cap. ${ch.number}</span>
-                <span class="chapter-mode">${ch.mode.toUpperCase()}</span>
-              </div>
-              <div class="chapter-body">
-                <div class="chapter-avatar" style="--accent:${lead?.color || '#d97742'}">
-                  <img src="${cast.portrait(ch.leadId)}" alt="${lead?.name || ''}">
-                </div>
-                <div class="chapter-copy">
-                  <h3>${ch.title}</h3>
-                  <p>${ch.subtitle}</p>
-                </div>
-              </div>
-              <div class="chapter-foot">
-                <span class="chapter-badge">${ch.statusLabel}</span>
-                ${ch.result?.medal ? `<span class="chapter-medal">${ch.result.medal}</span>` : ''}
-              </div>
-            </button>`
-          })
-          .join('')}
-      </div>
 
       <footer class="map-footer">
         <button type="button" id="map-quote-btn" class="map-quote" title="Otra frase de la familia">
@@ -382,8 +417,8 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
     mapLayer.querySelector('#map-play-rec').onclick = () => launchChapter(rec.id)
     mapLayer.querySelector('#map-postal').onclick = () => launchPostal()
 
-    for (const card of mapLayer.querySelectorAll('[data-chapter]')) {
-      card.onclick = () => launchChapter(card.dataset.chapter)
+    for (const pin of mapLayer.querySelectorAll('[data-chapter]')) {
+      pin.onclick = () => launchChapter(pin.dataset.chapter)
     }
   }
 
