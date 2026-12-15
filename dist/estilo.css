@@ -13,8 +13,13 @@ button:active{transform:translateY(.14em) scale(.97)}
 button:focus-visible{outline:4px solid #75ffff;outline-offset:5px}
 h1{position:absolute;left:var(--side);top:3.1vh;margin:0;color:var(--paper);font:clamp(26px,6.2vh,65px)/.82 Lilita,sans-serif;text-align:center;transform:rotate(-6deg);-webkit-text-stroke:.14em #54291d;paint-order:stroke fill;filter:drop-shadow(0 .085em #612d1d) drop-shadow(.02em .06em .055em #1f141266)}
 h1 span{display:block;color:var(--gold);font-size:.69em;margin-top:.15em}
-#pause{position:absolute;right:var(--side);top:3vh;border-radius:50%;width:max(44px,2.4rem);aspect-ratio:1;display:grid;place-items:center}
-#pause svg{width:62%}
+#top-controls{position:absolute;right:var(--side);top:3vh;display:flex;gap:.55em;align-items:center}
+#pause,#mute{border-radius:50%;width:max(44px,2.4rem);aspect-ratio:1;display:grid;place-items:center}
+#pause svg,#mute svg{width:62%}
+#mute .off{display:none}
+#mute[aria-pressed=true]{background:#e8d3ab;opacity:.86}
+#mute[aria-pressed=true] .on{display:none}
+#mute[aria-pressed=true] .off{display:block}
 #task,#notice{display:flex;gap:.5em;align-items:center;position:absolute;left:50%;transform:translateX(-50%);background:var(--paper);box-shadow:0 .18em #954e30,0 .4em .8em #40201544;border-radius:2em;padding:.4em 1em .4em .65em;width:max-content;max-width:55vw;text-align:center}
 #task{top:3vh}
 #task svg{flex:none;width:1.55em}

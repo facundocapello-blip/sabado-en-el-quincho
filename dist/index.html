@@ -13,7 +13,10 @@
 <main id="hud" hidden>
   <h1>Sábado <span>en el quincho</span></h1>
   <div id="task" role="status"><svg viewBox="0 0 32 32" aria-hidden="true"><g transform="rotate(-24 16 16)" stroke="#6c3520" stroke-width="2" fill="#eca64e"><path d="M9 8h4V4a3 3 0 0 1 6 0v4h4q4 0 4 4v14q0 3-4 3H9q-4 0-4-3V12q0-4 4-4Z"/><path d="M10 13v11m6-11v8m6-6v9" stroke="#ba6d36" stroke-linecap="round"/></g></svg><span id="objective"></span></div>
-  <button id="pause" aria-label="Pausa" title="Pausa (Esc)"><svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
+  <div id="top-controls">
+    <button id="mute" aria-label="Silenciar sonido" aria-pressed="false" title="Sonido (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4Z" fill="currentColor"/><path class="on" d="M16.6 8.4a5.3 5.3 0 0 1 0 7.2M19.1 5.9a8.8 8.8 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="off" d="M16.5 9.2 21.5 14.8M21.5 9.2 16.5 14.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    <button id="pause" aria-label="Pausa" title="Pausa (Esc)"><svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
+  </div>
   <div id="marker"><svg viewBox="0 0 36 29"><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#5c321f" stroke-linejoin="round" stroke-width="6"/><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#fff4bd" stroke-linejoin="round" stroke-width="2.5"/></svg></div>
   <div id="pad" aria-label="Palanca de movimiento"><div id="knob"></div></div>
   <div id="keys"><kbd>W</kbd><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span>o flechas</span></div>

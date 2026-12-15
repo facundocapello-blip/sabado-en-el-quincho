@@ -1,12 +1,14 @@
 import {fresh,step,act,intent,spots} from './reglas.mjs'
+import {createAudio} from './audio.mjs'
 const $=id=>document.getElementById(id)
-const canvas=$('mundo'), hud=$('hud'), modal=$('modal'), stick=$('pad'), button=$('action'), stats=$('stats')
+const canvas=$('mundo'), hud=$('hud'), modal=$('modal'), stick=$('pad'), button=$('action'), stats=$('stats'), muteBtn=$('mute')
 const state=fresh(), keys=new Set(), stickInput={x:0,y:0}, completedRoutes=new Set()
+const audio=createAudio()
 const verbs={pick:'Agarrar tabla',serve:'Apoyar tabla',kick:'Patear pelota',again:'Revancha'}
 const portrait=matchMedia('(orientation: portrait)')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 let pointer=null,press=null,paused=false,dialog='',toast='',until=0,ready=false,scene
-let lastVerb='',hitStop=0,lastPointerAct=0
+let lastVerb='',hitStop=0,lastPointerAct=0,serveSoundPlayed=false,lastStepMark=0
 if(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)hud.classList.add('touch')
 function reset(){
   keys.clear();pointer=null;press=null
@@ -15,6 +17,15 @@ function reset(){
 }
 function notify(message,duration=3){
   toast=message;until=state.time+duration
+}
+function syncMute(){
+  const muted=audio.isMuted()
+  muteBtn.setAttribute('aria-pressed',String(muted))
+  muteBtn.setAttribute('aria-label',muted?'Activar sonido':'Silenciar sonido')
+}
+function toggleMute(){
+  audio.toggleMute()
+  syncMute()
 }
 function formatSeconds(sec){
   return sec.toFixed(1).replace('.',',')+' s'
@@ -35,35 +46,57 @@ function renderStats(){
   stats.hidden=false
 }
 function action(){
+  audio.unlock()
   if(!ready||portrait.matches||state.phase==='won'&&state.time-state.winTime<.86)return
   if(paused){pause();return}
   const any=act(state)
-  if(any==='pick')notify(state.onWest?'Lois está en la tele. ¡Atajo libre!':'Pateá para despejar el atajo')
+  if(any==='pick'){
+    audio.pick()
+    notify(state.onWest?'Lois está en la tele. ¡Atajo libre!':'Pateá para despejar el atajo')
+  }
   if(any==='kick'){
+    audio.kick()
     if(!reduced.matches)hitStop=.045
     notify(state.onWest?'¡Atajo libre!':'¡Pasá por la tele!')
   }
-  if(any==='serve'&&state.route)completedRoutes.add(state.route)
-  if(any==='again'){reset();until=0;hitStop=0}
-  if(!any)notify(state.phase==='walk'?'Acercate a la tabla':'Buscá el lugar marcado en la mesa',1.6)
+  if(any==='serve'){
+    serveSoundPlayed=false
+    if(state.route)completedRoutes.add(state.route)
+  }
+  if(any==='again'){
+    audio.ui(true)
+    reset();until=0;hitStop=0;serveSoundPlayed=false;lastStepMark=0
+  }
+  if(!any){
+    audio.ui(false)
+    notify(state.phase==='walk'?'Acercate a la tabla':'Buscá el lugar marcado en la mesa',1.6)
+  }
   sync()
 }
 function pause(){
+  audio.unlock()
   if(!ready||['won','lost'].includes(state.phase))return
-  paused=!paused;reset();sync()
+  paused=!paused;reset();audio.ui(!paused);sync()
 }
 $('pause').onclick=pause
+muteBtn.onclick=toggleMute
 $('accept').onclick=action
+syncMute()
+window.addEventListener('pointerdown',()=>audio.unlock(),{passive:true})
 function lostFocus(){
   reset()
+  audio.suspend()
   if(ready&&!paused&&state.elapsed>0&&!portrait.matches)pause()
 }
 window.addEventListener('blur',lostFocus)
-document.addEventListener('visibilitychange',()=>{if(document.hidden)lostFocus()})
+window.addEventListener('focus',()=>audio.resume())
+document.addEventListener('visibilitychange',()=>{if(document.hidden)lostFocus();else audio.resume()})
 window.addEventListener('resize',()=>{reset();scene?.resize()})
 window.addEventListener('keydown',e=>{
+  audio.unlock()
   if(!ready||portrait.matches||e.metaKey||e.altKey||e.ctrlKey)return
   if(e.code==='Escape'){if(!e.repeat)pause();return}
+  if(e.code==='KeyM'){if(!e.repeat)toggleMute();return}
   if(['KeyE','Space','Enter'].includes(e.code)){
     if(e.code!=='KeyE'&&e.target instanceof HTMLButtonElement)return
     e.preventDefault(); if(!e.repeat)action();return
@@ -73,6 +106,7 @@ window.addEventListener('keydown',e=>{
 window.addEventListener('keyup',e=>keys.delete(e.code))
 stick.onpointerdown=e=>{
   if(pointer!==null)return
+  audio.unlock()
   e.preventDefault();pointer=e.pointerId;stick.setPointerCapture(pointer);stick.onpointermove(e)
 }
 stick.onpointermove=e=>{
@@ -92,6 +126,7 @@ function withinActionMargin(x,y){
   return x>=rect.left-pad&&x<=rect.right+pad&&y>=rect.top-pad&&y<=rect.bottom+pad
 }
 button.onpointerdown=e=>{
+  audio.unlock()
   if(press===null){
     press=e.pointerId
     try{button.setPointerCapture(press)}catch{}
@@ -160,14 +195,30 @@ function update(dt){
     hitStop=Math.max(0,hitStop-stepDt)
     scene.paint(state);sync();return
   }
-  const prevPhase=state.phase
+  const prevPhase=state.phase,prevKichi=state.kichiTriggered,prevFollow=state.following
   const has=(a,b)=>Number(keys.has(a)||keys.has(b))
   const x=has('KeyD','ArrowRight')-has('KeyA','ArrowLeft')+stickInput.x
   const y=has('KeyS','ArrowDown')-has('KeyW','ArrowUp')+stickInput.y
   const {cos,sin}=scene
   if(Math.hypot(x,y)>.12)step(state,x*cos+y*sin,y*cos-x*sin,stepDt)
   else step(state,0,0,stepDt)
-  if(prevPhase==='carry'&&state.phase==='lost'&&!reduced.matches)hitStop=.055
+  if(!prevKichi&&state.kichiTriggered)audio.kichiGoal()
+  if(!prevFollow&&state.following)audio.loisBark()
+  if(prevPhase==='carry'&&state.phase==='lost'){
+    audio.lose(state.reason)
+    if(!reduced.matches)hitStop=.055
+  }
+  if(state.phase==='won'&&!serveSoundPlayed&&state.time-state.winTime>=.44){
+    serveSoundPlayed=true
+    audio.serveImpact()
+  }
+  if((state.phase==='walk'||state.phase==='carry')&&state.p.speed>.35){
+    const stride=Math.floor(state.p.walk*2.2)
+    if(stride>lastStepMark){
+      lastStepMark=stride
+      audio.step(state.phase==='carry')
+    }
+  }
   scene.paint(state);sync()
 }
 try{
