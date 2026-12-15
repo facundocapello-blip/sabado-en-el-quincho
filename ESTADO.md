@@ -2,13 +2,13 @@
 
 ## Continuidad
 
-- **Fecha:** 2026-12-15
-- **Herramienta:** Antigravity (integrando W3 de Astra 6.3)
-- **Rama de trabajo:** `saga/w1-mapa-y-cap5` (sobre `saga/w0-base-y-sprites` `0957d9e` + merge `saga/w3-cap2-asado` `8b9e1b9`; `main` y `entrega-1` intactas en `cd93606`)
-- **Publicado:** https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
-- **Commit base:** merge `saga/w3-cap2-asado` (`8b9e1b9`) + 7/7 fondos AAA Pixar 3D (`b5fb791`)
-- **Sin commitear:** nada
-- **En curso:**
+- Fecha: 2026-12-15
+- Herramienta: Antigravity (integrando W3 de Astra 6.3 + cierre de Opus 5.5)
+- Rama de trabajo: `saga/w1-mapa-y-cap5`
+- Publicado: https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
+- Commit base: `5f8b8ed`
+- Sin commitear: nada
+- En curso:
 - **Worktrees paralelos:**
   - `C:\Users\fcapello\work\proyectos\Sabado-w2-mellis` → rama `saga/w2-cap4-mellis` (**Opus 5.5**, pendiente entrega Cap. 4)
   - `C:\Users\fcapello\work\proyectos\Sabado-w3-asado` → rama `saga/w3-cap2-asado` (**Astra 6.3**, **COMPLETADO e integrado** en `saga/w1-mapa-y-cap5`)
