@@ -1,5 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+const CAP2_PROPS_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'dist', 'saga', 'props', 'cap2')
 import {
   FIRE,
   GRILL,
@@ -552,4 +556,22 @@ test('vista: respeta prefers-reduced-motion, reserva la esquina «Privado» y si
   assert.ok(px(fan.style.left) + px(fan.style.width) <= 844 - 165, 'el abanico pisa la esquina reservada')
   handle.destroy()
   assert.equal(dom.listeners.size, 0)
+})
+
+test('los 11 props Pixar AAA de Cap. 2 existen en dist/saga/props/cap2 y son WebP válidos (< 40 KB)', () => {
+  const names = [
+    'chorizo_raw', 'chorizo_cooked',
+    'vacio_raw', 'vacio_cooked',
+    'tira_raw', 'tira_cooked',
+    'provoleta_raw', 'provoleta_cooked',
+    'abanico', 'pinzas', 'lois_peek',
+  ]
+  for (const name of names) {
+    const full = path.join(CAP2_PROPS_DIR, `${name}.webp`)
+    assert.ok(fs.existsSync(full), `Falta prop AAA: ${name}.webp`)
+    const buf = fs.readFileSync(full)
+    assert.ok(buf.length > 1000 && buf.length < 40 * 1024, `Peso fuera de rango en ${name}.webp: ${buf.length}`)
+    assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF')
+    assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP')
+  }
 })
