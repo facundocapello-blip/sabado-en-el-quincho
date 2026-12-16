@@ -769,3 +769,14 @@ test('postal: los once retratos con rótulos quedan fuera de las frases, las pun
     })
   })
 })
+
+test('cap6: un dedo capturado no frota desde fuera ni recorre la pantalla infinita', async () => {
+  const { createLavado, scrub, cleanRatio, currentPiece } = await import('../dist/saga/cap6-reglas.mjs')
+  const state = createLavado()
+  assert.equal(scrub(state, NaN, 0, 0, 0), null)
+  assert.equal(scrub(state, -1e6, 1.7, 1e6, 1.7), null)
+  assert.equal(cleanRatio(currentPiece(state)), 0)
+  assert.ok(scrub(state, -1e6, 0, 1e6, 0))
+  const ratio = cleanRatio(currentPiece(state))
+  assert.ok(ratio > .1 && ratio < .6)
+})
