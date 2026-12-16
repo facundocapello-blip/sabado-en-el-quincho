@@ -11,44 +11,62 @@ const ITEMS = {
   panera: ['panera', '≋', 'Pan', 'Panera'],
 }
 const CSS = `
-.w4 .tray{display:flex;align-items:stretch;gap:clamp(5px,.7vw,10px);position:absolute;left:var(--edge);bottom:max(8px,env(safe-area-inset-bottom));background:#311c13ed;border-radius:20px;padding:6px;box-shadow:0 5px 15px #160b0880}
-.w4 button.dish{min-width:54px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:clamp(74px,11.3vw,122px);height:clamp(59px,14.8vh,96px);border-radius:14px;border:2px solid transparent;background:#fff4d2;font-size:clamp(11px,2.05vh,15px);line-height:1.03}
-.w4 .dish .prop{width:clamp(33px,8.5vh,63px);height:clamp(33px,8.5vh,63px)}
+@keyframes m3-float{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+@keyframes m3-ring{0%,100%{transform:translate(-50%,-50%) scale(.94);opacity:.7}50%{transform:translate(-50%,-50%) scale(1.06);opacity:1}}
+@keyframes m3-ze-alert{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes m3-done-pop{0%{transform:scale(.3);opacity:0}55%{transform:scale(1.18);opacity:1}100%{transform:scale(1);opacity:.78}}
+.w4 .tray{display:flex;align-items:stretch;gap:clamp(5px,.7vw,10px);position:absolute;left:var(--edge);bottom:max(8px,env(safe-area-inset-bottom));background:#2d180ff0;border:2px solid #ffe0a955;border-radius:20px;padding:6px;box-shadow:0 6px 18px #14090588;z-index:7}
+.w4 button.dish{min-width:58px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:clamp(78px,11.6vw,124px);height:clamp(64px,15.4vh,96px);padding:5px 4px 4px;border-radius:14px;border:2px solid #6b3c2566;background:#fff4d2;font-size:clamp(10px,1.95vh,14px);line-height:1.05;overflow:visible}
+.w4 .dish .prop{flex:none;width:clamp(34px,7.4vh,56px);height:clamp(32px,7.2vh,52px);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.w4 .dish .prop img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
+.w4 .dish > span:not(.prop){flex:none;white-space:nowrap;z-index:1;line-height:1.05}
 .w4 .dish .medallion span{display:none}
 .w4 .dish .medallion b{font-size:1.65em}
-.w4 .dish[aria-pressed=true]{background:linear-gradient(#fff08b,#ffbf28);border-color:white}
-.w4 .dish[aria-pressed=true]:before{content:"";position:absolute;left:calc(50% - 6px);top:-9px;border-bottom:8px solid white;border-left:6px solid transparent;border-right:6px solid transparent}
-.w4 .dish:disabled{background:#23614d;color:#fff7df}
-.w4 .dish:disabled .prop{opacity:.45}
-.w4 .dish:disabled:after{content:"✓";position:absolute;top:8%;color:white;font:900 clamp(21px,5vh,35px)/1 sans-serif;paint-order:stroke fill;-webkit-text-stroke:4px #195441}
-.w4 .dish kbd{position:absolute;top:3px;left:5px;font:900 .78em Nuni,sans-serif}
-.w4 button.slot{background:none;box-shadow:none!important;position:absolute;transform:translate(-50%,-50%);width:7%;aspect-ratio:1;min-height:44px;min-width:44px;overflow:visible}
-.w4 button.slot.shared{width:6.4%}
-.w4 .request{position:absolute;z-index:3;display:grid;place-content:center;white-space:nowrap;background:#fff4d2;color:#49281f;border:2px solid #49281f;border-radius:14px;padding:.38em .46em;font-size:clamp(12px,2.35vh,18px);box-shadow:0 3px 0 #63301e80,0 6px 12px #33150955}
+.w4 .dish[aria-pressed=true]{background:linear-gradient(#fff39c,#ffbf28);border-color:#fff;transform:translateY(-2px)}
+.w4 .dish[aria-pressed=true]:before{content:"";position:absolute;left:calc(50% - 6px);top:-9px;border-bottom:8px solid #fff;border-left:6px solid transparent;border-right:6px solid transparent}
+.w4 .dish:disabled{background:#215b48;color:#fff7df;border-color:#8ff2a266}
+.w4 .dish:disabled .prop{opacity:.42}
+.w4 .dish:disabled:after{content:"✓";position:absolute;top:6%;color:#fff;font:900 clamp(20px,4.8vh,34px)/1 sans-serif;paint-order:stroke fill;-webkit-text-stroke:4px #184e3c}
+.w4 .dish kbd{position:absolute;top:3px;left:5px;font:900 .76em Nuni,sans-serif;opacity:.85}
+.w4 button.slot{background:none;box-shadow:none!important;position:absolute;transform:translate(-50%,-50%);width:10.4%;aspect-ratio:1;min-height:44px;min-width:44px;overflow:visible;z-index:2}
+.w4 button.slot.shared{width:9.6%}
+.w4 button.slot:not(.done):before{content:"";position:absolute;left:50%;top:54%;width:84%;height:56%;border-radius:50%;transform:translate(-50%,-50%);border:2px dashed #fff4d277;background:radial-gradient(ellipse,#fff4d222,transparent 72%);pointer-events:none;transition:opacity .18s,border-color .18s,background .18s}
+.w4 button.slot.eligible:not(.done):before{border:2.5px solid #ffe77dcc;background:radial-gradient(ellipse,#ffe46b44 0 46%,transparent 76%);box-shadow:0 0 12px #ffd44366;animation:m3-ring 1.35s ease-in-out infinite}
+.w4 button.slot.shared.eligible:not(.done):before{border-color:#8effc3dd;background:radial-gradient(ellipse,#4ef29c3a 0 46%,transparent 76%)}
+.w4 button.slot.partial:not(.done):before{opacity:.45;width:54%;height:38%;left:72%;top:22%}
+.w4 .request{position:absolute;z-index:4;display:grid;place-content:center;white-space:nowrap;background:#fff4d2f2;color:#49281f;border:2px solid #49281f;border-radius:14px;padding:.3em .5em;font-size:clamp(11px,2.15vh,16px);box-shadow:0 3px 0 #63301e80,0 6px 12px #33150944;opacity:.76;transform:scale(.92);transition:opacity .16s,transform .16s}
 .w4 .request:before{content:"";position:absolute;width:7px;height:7px;left:calc(50% - 4px);bottom:-6px;background:inherit;border:solid #49281f;border-width:0 2px 2px 0;transform:rotate(45deg)}
-.w4 .eligible .request{background:linear-gradient(#fff0a7,#ffd443)}
-.w4 .slot.shared .request{border-radius:30px;color:white;background:#235d4a;border-color:#fff4d2}
+.w4 .eligible .request{background:linear-gradient(#fff3ad,#ffd443);opacity:1;transform:scale(1);animation:m3-float 1.45s ease-in-out infinite;animation-delay:var(--bob,0s)}
+.w4 .slot.shared .request{border-radius:30px;color:#fff;background:#1f5c48;border-color:#fff4d2}
+.w4 .slot.shared.eligible .request{background:linear-gradient(#2fa377,#1b694c)}
 .w4 .slot.shared .request:before{border-color:#fff4d2}
-.w4 .slot.partial .request{bottom:66%;font-size:clamp(11px,2.1vh,16px);padding:.21em .45em}
-.w4 .set-piece{pointer-events:none;position:absolute;width:94%;height:94%;left:3%;top:3%;filter:drop-shadow(0 3px 2px #2f110b75)}
+.w4 .slot.partial .request{bottom:70%;font-size:clamp(10px,1.95vh,15px);padding:.2em .44em}
+.w4 .set-piece{pointer-events:none;position:absolute;width:98%;height:98%;left:1%;top:1%;filter:drop-shadow(0 5px 4px #2a100877) drop-shadow(0 1px 1px #1e0a0455)}
 .w4 .set-piece .medallion{font-size:clamp(9px,1.8vh,14px)}
-.w4 .set-piece.vaso{width:49%;height:68%;top:-8%;left:70%;z-index:2}
+.w4 .set-piece.vaso{width:44%;height:62%;top:-14%;left:68%;z-index:3;filter:drop-shadow(0 4px 3px #250f0870)}
+.w4 .slot.front .set-piece.vaso{top:8%;left:74%}
 .w4 .set-piece.vaso .medallion{height:80%;background:#c4ecff}
 .w4 .set-piece.vaso .medallion span{display:none}
 .w4 .set-piece.vaso .medallion b{font-size:1.35em;color:#284879}
-.w4 .slot.done:after{position:absolute;bottom:-3%;left:0;content:"✓";display:grid;place-items:center;width:clamp(15px,3.2vh,22px);aspect-ratio:1;color:white;background:#19644b;border-radius:50%;border:2px solid #fff4d2;font:900 clamp(10px,1.8vh,14px)/1 sans-serif}
-.w4 .source{position:absolute;left:var(--edge);top:calc(var(--top) + clamp(51px,8vh,60px));color:var(--cream);font-size:clamp(11px,2.2vh,18px);background:var(--deep);border:2px solid #ffe0a955;padding:.43em .72em;border-radius:14px;max-width:45vw}
+.w4 .slot.done:after{display:none}
+.w4 .source{position:absolute;left:var(--edge);top:calc(var(--top) + clamp(51px,8vh,60px));color:var(--cream);font-size:clamp(11px,2.15vh,17px);background:var(--deep);border:2px solid #ffe0a955;padding:.4em .72em;border-radius:14px;max-width:45vw;box-shadow:0 4px 12px #140b0655}
 .w4 .source b{color:#ffdd79}
-.w4 button.ze{position:absolute;top:calc(var(--top) + clamp(53px,8vh,62px));right:var(--right);border:3px solid #ffd443;border-radius:22px;padding:.37em .68em .48em .38em;overflow:hidden;display:flex;align-items:center;gap:.52em;text-align:left;max-width:clamp(176px,25vw,273px);background:#331b11f2;color:#fff4d2;filter:drop-shadow(0 4px 3px #29140b88)}
-.w4 .ze img{width:clamp(42px,9vh,68px);aspect-ratio:1;flex:none;background:#ffe2ac;object-fit:contain;border-radius:50%;border:2px solid var(--cream)}
-.w4 .ze span{font:400 clamp(13px,2.65vh,20px)/1.04 Lilita,sans-serif;display:block}
-.w4 .ze small{font:900 .78em/1.2 Nuni,sans-serif;display:block;color:#ffda74;margin-bottom:3px}
-.w4 .ze .deadline{position:absolute;bottom:0;height:4px;left:0;width:100%;background:#ffdc65;transform-origin:left}
-.w4 .ze.responded{background:#165139;border-color:#a4f796}
-@media(max-height:450px){.w4 .tray{padding:4px;border-radius:17px}.w4 button.dish{height:55px}.w4 .dish .prop{width:30px;height:30px}}
-@media(max-height:345px){.w4 .tray{bottom:3px}.w4 button.dish{height:54px}.w4 .dish kbd{display:none}.w4 .ze img{width:32px}.w4 button.ze{max-width:166px}.w4 .source{font-size:11px}}
-@media(max-width:630px){.w4 .dish kbd{display:none}.w4 .request{padding:.32em .36em;font-size:11px}}
-@media(max-width:505px){.w4 .tray{bottom:58px}.w4 button.dish{width:65px}.w4 .source{max-width:38vw}}
+.w4 .ze-actor{position:absolute;left:87.5%;top:73.5%;height:36%;aspect-ratio:.6;transform:translate(-50%,-100%);z-index:3;background:none;border-radius:0;min-width:44px;min-height:44px;cursor:default;pointer-events:none}
+.w4 .ze-actor.asking{pointer-events:auto;cursor:pointer}
+.w4 .ze-actor:before{content:"";position:absolute;bottom:-2%;left:14%;width:72%;height:9%;border-radius:50%;background:radial-gradient(ellipse,#1f0d07cc 0 28%,#1f0d0766 58%,transparent 78%);transition:transform .16s,opacity .16s}
+.w4 .ze-actor.happy:before{transform:scale(.76,.8);opacity:.65}
+.w4 .ze-pose{position:absolute;inset:0;transform-origin:50% 98%;will-change:transform}
+.w4 .ze-pose img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 4px 4px #24100755)}
+.w4 button.ze{position:absolute;top:calc(var(--top) + clamp(52px,8vh,60px));right:var(--right);border:3px solid #ffd443;border-radius:20px;padding:.38em .72em .52em .42em;overflow:hidden;display:flex;align-items:center;gap:.52em;text-align:left;max-width:clamp(184px,26vw,284px);background:#331b11f4;color:#fff4d2;filter:drop-shadow(0 6px 8px #1e0d0699);z-index:8;animation:m3-ze-alert 1.1s ease-in-out infinite}
+.w4 .ze img{width:clamp(40px,8.5vh,62px);aspect-ratio:1;flex:none;background:#ffe2ac;object-fit:contain;border-radius:50%;border:2px solid var(--cream)}
+.w4 .ze span{font:400 clamp(13px,2.5vh,19px)/1.06 Lilita,sans-serif;display:block}
+.w4 .ze small{font:900 .78em/1.2 Nuni,sans-serif;display:block;color:#ffda74;margin-bottom:2px}
+.w4 .ze .deadline{position:absolute;bottom:0;height:4px;left:0;width:100%;background:linear-gradient(90deg,#ff9a3c,#ffdc65);transform-origin:left}
+.w4 .ze.responded{background:#165139;border-color:#a4f796;animation:none}
+@media(max-height:450px){.w4 .tray{padding:4px;border-radius:16px;bottom:6px}.w4 button.dish{height:58px;padding:4px 4px 3px;font-size:10.5px;gap:2px}.w4 .dish .prop{width:30px;height:30px}.w4 .ze-actor{height:38%;top:75%}}
+@media(max-height:345px){.w4 .tray{bottom:3px}.w4 button.dish{height:54px}.w4 .dish kbd{display:none}.w4 .ze img{width:32px}.w4 button.ze{max-width:170px}.w4 .source{font-size:11px}}
+@media(max-width:630px){.w4 .dish kbd{display:none}.w4 .request{padding:.26em .38em;font-size:11px}}
+@media(max-width:505px){.w4 .tray{bottom:58px}.w4 button.dish{width:68px}.w4 .source{max-width:38vw}}
 `
 
 export function mountChapter(params = {}) {
@@ -56,7 +74,7 @@ export function mountChapter(params = {}) {
 }
 
 function setupTable({ surface, hud, cast, el, image, button, on, prop, position,
-  playing, reduce, sound, say, animate, pop, impact }) {
+  playing, reduce, sound, say, animate, pop, impact, spark }) {
   const tray = el('div', 'tray')
   tray.setAttribute('role', 'group')
   tray.setAttribute('aria-label', 'Bandeja')
@@ -77,6 +95,21 @@ function setupTable({ surface, hud, cast, el, image, button, on, prop, position,
   ze.hidden = true
   hud.append(source, tray, ze)
 
+  // Ze Lois vivo en escena junto a la cabecera derecha de la mesa (usa cast.pose, no /props/)
+  const zeActor = button('ze-actor', 'ze-actor', 'Ze Lois junto a la mesa', respond)
+  zeActor.tabIndex = -1
+  const zePoseBox = el('div', 'ze-pose')
+  const zeFrames = ['idle', 'talk', 'action', 'celebrate']
+  const zeSprites = {}
+  for (const name of zeFrames) {
+    const img = image(cast.pose('zelois', name), 'Ze Lois')
+    img.hidden = name !== 'idle'
+    zeSprites[name] = img
+    zePoseBox.append(img)
+  }
+  zeActor.append(zePoseBox)
+  surface.append(zeActor)
+
   const items = Object.keys(ITEMS)
   const dishes = items.map((key, i) => {
     const data = ITEMS[key]
@@ -87,8 +120,10 @@ function setupTable({ surface, hud, cast, el, image, button, on, prop, position,
   })
   const slots = TARGETS.map(({ nx, ny, items }, i) => {
     const name = i < 6 ? `Lugar ${i + 1}` : ITEMS[items[0]][3]
-    const b = button(`place-${i}`, 'slot' + (i >= 6 ? ' shared' : ''), name, () => serve(i))
+    const cls = 'slot' + (i >= 6 ? ' shared' : i >= 3 ? ' front' : '')
+    const b = button(`place-${i}`, cls, name, () => serve(i))
     position(b, nx, ny)
+    b.style.setProperty?.('--bob', `${(i * 0.19).toFixed(2)}s`)
     const symbols = {}
     for (const key of items) {
       const piece = el('span', `set-piece ${key}`)
@@ -103,14 +138,62 @@ function setupTable({ surface, hud, cast, el, image, button, on, prop, position,
     return { b, name, request, symbols }
   })
 
+  // Efectos vivos en canvas: guirnaldas cálidas, motas de sol, ondas en el mantel y corazones
+  const ripples = []
+  const hearts = []
+  const lights = [
+    { x: .14, y: .16, p: .2 }, { x: .24, y: .12, p: 1.4 }, { x: .35, y: .09, p: 2.7 },
+    { x: .62, y: .12, p: .9 }, { x: .74, y: .18, p: 2.1 }, { x: .86, y: .22, p: 3.4 },
+  ]
+  const motes = Array.from({ length: 10 }, (_, i) => ({
+    x: .12 + ((i * 67 + 11) % 76) / 100,
+    y: .14 + ((i * 39 + 7) % 52) / 100,
+    r: 1.3 + (i % 3) * .75,
+    s: .005 + (i % 4) * .0025,
+    p: i * 1.15,
+  }))
+
   let game, selected, wasAsking, replyUntil, cursor
+  let zePose = 'idle', zeActionPose = null, zeActionUntil = 0
+
+  function setZePose(next) {
+    if (next === zePose || !zeSprites[next]) return
+    zeSprites[zePose].hidden = true
+    zeSprites[next].hidden = false
+    zePose = next
+  }
+  function addRipple(x, y, color = '#ffe580') {
+    if (reduce) return
+    ripples.push({ x, y, color, age: 0, life: .48 })
+  }
+  function emitHearts(x, y, count = 5) {
+    if (reduce) return
+    for (let i = 0; i < count; i++) {
+      hearts.push({
+        x: x + (i - (count - 1) / 2) * .022,
+        y: y - (i % 2) * .02,
+        vx: (i - (count - 1) / 2) * .018,
+        vy: -.09 - Math.random() * .05,
+        age: 0,
+        life: .95 + Math.random() * .25,
+        color: i % 2 ? '#ff6f61' : '#ffd443',
+      })
+    }
+  }
+
   function start() {
     game = createMesa()
     selected = 'plato'
     cursor = 0
     replyUntil = 0
     wasAsking = false
+    zeActionPose = null
+    zeActionUntil = 0
+    ripples.length = 0
+    hearts.length = 0
     ze.hidden = true
+    zeActor.classList.remove('asking', 'happy')
+    setZePose('idle')
     for (const { symbols } of slots) for (const n of Object.values(symbols)) n.hidden = true
     sync()
     return game
@@ -140,13 +223,15 @@ function setupTable({ surface, hud, cast, el, image, button, on, prop, position,
     if (!playing() || game.result || dishes[items.indexOf(key)].disabled) return
     selected = key
     sound('ui')
+    const btn = dishes[items.indexOf(key)]
+    animate(btn, [{ transform: 'translateY(-2px) scale(.94)' }, { transform: 'translateY(-2px) scale(1.04)' }, { transform: 'translateY(-2px)' }], 170)
     sync()
     say(`${ITEMS[key][3]}: elegí un lugar`)
   }
 
   // La pieza real anima su propio trayecto. El destino ya está anclado al
   // mantel y sigue ahí si gira la pantalla durante el vuelo.
-  function fly(index, key) {
+  function fly(index, key, completedPlace) {
     const piece = slots[index].symbols[key]
     piece.hidden = false
     const { nx, ny } = TARGETS[index]
@@ -156,7 +241,7 @@ function setupTable({ surface, hud, cast, el, image, button, on, prop, position,
     const dx = (origin.left + origin.width / 2) - (dest.left + dest.width / 2)
     const dy = (origin.top + origin.height / 2) - (dest.top + dest.height / 2)
     const peak = Math.min(150, Math.max(36, Math.abs(dy) * .46))
-    const frames = [{ transform: `translate(${dx}px,${dy}px) scale(.76,.59)`, offset: 0 }]
+    const frames = [{ transform: `translate(${dx}px,${dy}px) scale(.74,.60)`, offset: 0 }]
     for (let j = 0; j <= 12; j++) {
       const t = j / 12
       const y = dy * (1 - t) - 4 * t * (1 - t) * peak
@@ -165,14 +250,18 @@ function setupTable({ surface, hud, cast, el, image, button, on, prop, position,
         offset: .08 + .70 * t,
       })
     }
-    frames.push({ transform: 'scale(1.16,.83)', offset: .84 }, { transform: 'scale(.96,1.06)', offset: .93 }, { transform: 'none', offset: 1 })
+    frames.push({ transform: 'scale(1.18,.82)', offset: .84 }, { transform: 'scale(.95,1.06)', offset: .93 }, { transform: 'none', offset: 1 })
     piece.style.zIndex = '5'
-    const a = piece.animate?.(frames, { duration: 440, easing: 'linear' })
+    const a = piece.animate?.(frames, { duration: 420, easing: 'linear' })
     if (!a) return
     a.oncancel = () => { piece.style.zIndex = '' }
     a.onfinish = () => {
       piece.style.zIndex = ''
-      if (piece.isConnected && !piece.hidden) impact(nx, ny)
+      if (piece.isConnected && !piece.hidden) {
+        impact(nx, ny)
+        addRipple(nx, ny, completedPlace ? '#8ff2a2' : '#ffe580')
+        if (completedPlace) spark(nx, ny, '#8ff2a2')
+      }
     }
   }
 
@@ -180,30 +269,62 @@ function setupTable({ surface, hud, cast, el, image, button, on, prop, position,
     if (!playing() || game.result) return
     const needs = missing(game, i)
     if (!needs.length) return
+    const prevComplete = game.complete
+    const prevScore = game.score
     const key = place(game, i, needs.length === 1 ? undefined : selected)
     if (!key) {
       pop('¡Elegí plato o vaso!', TARGETS[i].nx, TARGETS[i].ny, true)
       sound('ui', false)
       return
     }
+    const completedPlace = game.complete > prevComplete || i >= 6
+    const gained = game.score - prevScore
     cursor = i
-    fly(i, key)
+    fly(i, key, completedPlace)
     sound(key === 'vaso' ? 'splash' : 'pick')
+    if (completedPlace) {
+      pop(i >= 6 ? `¡${ITEMS[key][2]}! +${gained}` : `¡Lugar listo! +${gained}`, TARGETS[i].nx, Math.max(.22, TARGETS[i].ny - .07))
+      if (!game.asking) {
+        zeActionPose = game.pieces === 14 ? 'celebrate' : 'action'
+        zeActionUntil = game.t + .75
+        animate(zePoseBox, [
+          { transform: 'scaleX(-1) translateY(0)' },
+          { transform: 'scaleX(-1) translateY(-8px) scale(1.04,.96)', offset: .4 },
+          { transform: 'scaleX(-1) translateY(0)' },
+        ], 280)
+      }
+    } else {
+      pop(`+${gained}`, TARGETS[i].nx, Math.max(.22, TARGETS[i].ny - .06))
+    }
     sync()
-    if (game.pieces === 14) sound('serveImpact')
+    if (game.pieces === 14) {
+      sound('serveImpact')
+      emitHearts(.875, .44, 6)
+    }
     update(0)
   }
   function respond() {
     if (!playing() || !answer(game)) return
-    replyUntil = game.t + 1.6
+    replyUntil = game.t + 1.65
     ze.disabled = true
     ze.classList.add('responded')
+    zeActor.classList.remove('asking')
+    zeActor.classList.add('happy')
+    zeActionPose = 'celebrate'
+    zeActionUntil = game.t + 1.55
     line.textContent = reply
     who.textContent = `Calma +25 · Combo ×${game.combo}`
     countdown.hidden = true
     sound('kiss')
     say(reply)
-    impact(.85, .26)
+    impact(.86, .42)
+    emitHearts(.875, .42, 6)
+    animate(zePoseBox, [
+      { transform: 'scaleX(-1) translateY(0) scale(1.1,.9)' },
+      { transform: 'scaleX(-1) translateY(-16px) scale(.94,1.08)', offset: .36 },
+      { transform: 'scaleX(-1) translateY(2px) scale(1.06,.94)', offset: .76 },
+      { transform: 'scaleX(-1) translateY(0) scale(1,1)' },
+    ], 420)
     wasAsking = false
     sync()
   }
@@ -214,18 +335,110 @@ function setupTable({ surface, hud, cast, el, image, button, on, prop, position,
         wasAsking = true
         ze.hidden = ze.disabled = countdown.hidden = false
         ze.classList.remove('responded')
+        zeActor.classList.add('asking')
+        zeActor.classList.remove('happy')
         who.textContent = 'Ze Lois · Respondé'
         line.textContent = question
         say(`Ze Lois: ${question}`)
         sound('ui', false)
         animate(ze, [{ transform: 'translateX(5px) rotate(2deg)' },
           { transform: 'translateX(-3px) rotate(-1deg)' }, { transform: 'none' }], 320)
+        animate(zePoseBox, [
+          { transform: 'scaleX(-1) translateY(0)' },
+          { transform: 'scaleX(-1) translateY(-10px) rotate(-4deg)', offset: .45 },
+          { transform: 'scaleX(-1) translateY(0)' },
+        ], 300)
       }
       countdown.style.transform = `scaleX(${Math.min(1, (game.askUntil - game.t) / ANSWER_WINDOW)})`
     } else {
-      if (wasAsking) { wasAsking = false; sync() }
+      if (wasAsking) {
+        wasAsking = false
+        zeActor.classList.remove('asking')
+        sync()
+      }
       ze.hidden = game.t >= replyUntil
+      if (game.t >= zeActionUntil) zeActor.classList.remove('happy')
     }
+
+    // Animación viva de Ze Lois en escena (nunca estático)
+    const desiredPose = game.asking
+      ? (Math.floor(game.t * 2.4) % 2 === 0 ? 'talk' : 'action')
+      : (game.t < zeActionUntil && zeActionPose ? zeActionPose : 'idle')
+    setZePose(desiredPose)
+    if (!reduce) {
+      const t = game.t
+      if (game.asking) {
+        const bounce = -Math.abs(Math.sin(t * 6.2)) * 4.5
+        const tilt = Math.sin(t * 5.2) * 3.5
+        zePoseBox.style.transform = `translateY(${bounce.toFixed(1)}px) scaleX(-1) rotate(${tilt.toFixed(2)}deg)`
+      } else if (desiredPose === 'celebrate') {
+        const hop = -Math.abs(Math.sin(t * 7.5)) * 5.5
+        zePoseBox.style.transform = `translateY(${hop.toFixed(1)}px) scaleX(-1)`
+      } else {
+        const breath = Math.sin(t * 2.9)
+        const sx = -(1 + breath * .018)
+        const sy = 1 - breath * .022
+        const sway = Math.sin(t * 1.45) * 1.3
+        zePoseBox.style.transform = `scale(${sx.toFixed(4)},${sy.toFixed(4)}) rotate(${sway.toFixed(2)}deg)`
+      }
+    } else {
+      zePoseBox.style.transform = 'scaleX(-1)'
+    }
+  }
+  function backdropFx(ctx, w, h, dt) {
+    const t = game?.t || 0
+    ctx.save()
+    // 1) Brillo cálido vivo en las guirnaldas del quincho
+    for (const l of lights) {
+      const pulse = .22 + .18 * Math.sin(t * 2.4 + l.p)
+      const rad = Math.max(14, w * .024)
+      const g = ctx.createRadialGradient(l.x * w, l.y * h, 1, l.x * w, l.y * h, rad)
+      g.addColorStop(0, `rgba(255, 232, 150, ${pulse.toFixed(2)})`)
+      g.addColorStop(1, 'rgba(255, 210, 100, 0)')
+      ctx.fillStyle = g
+      ctx.beginPath()
+      ctx.arc(l.x * w, l.y * h, rad, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    // 2) Motas de sol del mediodía sobre el quincho
+    for (const m of motes) {
+      const mx = ((m.x + t * m.s) % 1) * w
+      const my = (m.y + Math.sin(t * .8 + m.p) * .016) * h
+      ctx.globalAlpha = .14 + .1 * Math.sin(t * 1.3 + m.p)
+      ctx.fillStyle = '#fff5cc'
+      ctx.beginPath()
+      ctx.arc(mx, my, m.r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    // 3) Ondas cálidas al apoyar platos, vasos o fuentes sobre el mantel
+    for (let i = ripples.length - 1; i >= 0; --i) {
+      const r = ripples[i]
+      r.age += dt
+      if (r.age >= r.life) { ripples.splice(i, 1); continue }
+      const p = r.age / r.life
+      ctx.globalAlpha = (1 - p) * .72
+      ctx.strokeStyle = r.color
+      ctx.lineWidth = Math.max(1.5, 3.2 * (1 - p))
+      ctx.beginPath()
+      ctx.ellipse(r.x * w, r.y * h, w * (.022 + .045 * p), h * (.016 + .032 * p), 0, 0, Math.PI * 2)
+      ctx.stroke()
+    }
+    // 4) Corazoncitos al responderle a Ze Lois
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    for (let i = hearts.length - 1; i >= 0; --i) {
+      const p = hearts[i]
+      p.age += dt
+      if (p.age >= p.life) { hearts.splice(i, 1); continue }
+      const k = 1 - p.age / p.life
+      const x = (p.x + p.vx * p.age + Math.sin(p.age * 7) * .006) * w
+      const y = (p.y + p.vy * p.age) * h
+      ctx.globalAlpha = Math.min(1, k * 1.4)
+      ctx.fillStyle = p.color
+      ctx.font = `900 ${Math.round(Math.max(13, h * .034) * (.85 + .3 * (1 - k)))}px sans-serif`
+      ctx.fillText('♥', x, y)
+    }
+    ctx.restore()
   }
   function key(e) {
     if (/^Digit[1-4]$/.test(e.code)) {
@@ -246,13 +459,17 @@ function setupTable({ surface, hud, cast, el, image, button, on, prop, position,
       if (next >= 0) serve(next)
     }
   }
+  function destroy() {
+    ripples.length = 0
+    hearts.length = 0
+  }
   for (const [i, { b }] of slots.entries()) on(b, 'focus', () => { cursor = i })
   return {
-    start, update, key, portrait: cast.portrait('zelois'),
+    start, update, key, destroy, backdropFx, portrait: cast.portrait('zelois'),
     endPortrait: s => cast.pose('zelois', s.result.flags.mesaLista ? 'celebrate' : 'talk'),
     instructions: [
       'Elegí de la bandeja y tocá un lugar. Si le falta una sola cosa, tocá el globo directamente.',
-      'Cuando Ze Lois pregunte por Luisa, tocá su tarjeta. Teclado: 1–4, flechas y Enter. Espacio para responder.',
+      'Cuando Ze Lois pregunte por Luisa, tocá su tarjeta o a él. Teclado: 1–4, flechas y Enter. Espacio para responder.',
     ],
     cta: '¡A la mesa!',
     stat: s => `${s.score} pts · ×${s.combo}`,
