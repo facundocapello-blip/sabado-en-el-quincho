@@ -36,7 +36,7 @@ export const PIEZAS = Object.freeze([
   Object.freeze({ id: 'plato-graso', prop: 'plato', name: 'Plato grasoso', toughness: 1.1, points: 13, boss: false }),
   Object.freeze({ id: 'fuente', prop: 'fuente', name: 'Fuente de ensalada', toughness: 1.1, points: 13, boss: false }),
   Object.freeze({ id: 'vaso', prop: 'vaso', name: 'Vaso con fernet', toughness: 0.95, points: 13, boss: false }),
-  Object.freeze({ id: 'tabla', prop: 'tabla', name: '¡La tabla del asado!', toughness: 1.7, points: 23, boss: true }),
+  Object.freeze({ id: 'tabla', prop: 'tabla', name: '¡La tabla del asado!', toughness: 2, points: 23, boss: true }),
 ])
 
 export const LINES = Object.freeze({
