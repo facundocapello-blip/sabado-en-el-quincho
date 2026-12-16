@@ -627,7 +627,7 @@ export async function stage(canvas,update){
   function watch(dt){
     if(document.hidden||dt>.25||level>1)return
     frames++
-    if(dt>1/40)slow++
+    if(dt>.037)slow++ // un navegador limitado a 30 Hz (ahorro de energía) no cuenta como lento
     if(frames<150)return
     if(slow>frames*.5){
       level++
