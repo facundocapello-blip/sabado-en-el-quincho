@@ -249,3 +249,315 @@ test('cap6: mismas entradas, mismo resultado; y el payload respeta el contrato',
   assert.deepEqual(Object.keys(payload.flags).sort(), ['cocinaImpecable', 'piezasLavadas', 'tablaBrillante'])
   assert.deepEqual(normalizeResult(payload), payload)
 })
+
+// ---------------------------------------------------------------------------
+// DOM falso mínimo para montar las vistas en Node (sin dependencias).
+// ---------------------------------------------------------------------------
+function makeFakeDom({ width = 1280, height = 720, reduceMotion = false } = {}) {
+  const listeners = new Set()
+  const rafs = new Map()
+  const timers = new Map()
+  const created = []
+  const draws = []
+  let seq = 0
+  function addL(node, type, fn, opts = {}) {
+    const rec = { node, type, fn, capture: Boolean(opts?.capture) }
+    listeners.add(rec)
+    opts?.signal?.addEventListener('abort', () => listeners.delete(rec))
+  }
+  function fire(node, type, ev = {}) {
+    const event = { preventDefault() {}, stopPropagation() {}, stopImmediatePropagation() {}, button: 0, detail: 1, pointerId: 1, target: node, ...ev }
+    for (const r of [...listeners]) if (r.node === node && r.type === type) r.fn(event)
+  }
+  function makeCtx() {
+    return new Proxy({}, {
+      get(t, k) {
+        if (k in t) return t[k]
+        if (k === 'createImageData') return (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) })
+        if (String(k).startsWith('create')) return () => ({ addColorStop() {} })
+        if (k === 'measureText') return (txt) => ({ width: String(txt).length * 10 })
+        return (...args) => { draws.push([k, ...args]) }
+      },
+      set(t, k, v) { t[k] = v; return true },
+    })
+  }
+  const win = {
+    devicePixelRatio: 1,
+    innerWidth: width,
+    innerHeight: height,
+    matchMedia: (q) => ({ matches: reduceMotion && /prefers-reduced-motion:\s*reduce/.test(q) }),
+    getComputedStyle: () => ({ position: 'relative' }),
+    requestAnimationFrame(cb) { seq++; rafs.set(seq, cb); return seq },
+    cancelAnimationFrame(id) { rafs.delete(id) },
+    setTimeout(cb) { seq++; timers.set(seq, cb); return seq },
+    clearTimeout(id) { timers.delete(id) },
+    addEventListener(type, fn, opts) { addL(win, type, fn, opts) },
+  }
+  class FakeNode {
+    constructor(tag) {
+      Object.assign(this, { tagName: String(tag).toUpperCase(), children: [], parent: null, attrs: {}, style: {}, hidden: false, disabled: false, _text: '', _cls: new Set(), ownerDocument: doc })
+      created.push(this)
+    }
+    get className() { return [...this._cls].join(' ') }
+    set className(v) { this._cls = new Set(String(v).split(/\s+/).filter(Boolean)) }
+    get classList() {
+      const s = this._cls
+      return {
+        add: (...c) => c.forEach((x) => s.add(x)),
+        remove: (...c) => c.forEach((x) => s.delete(x)),
+        contains: (c) => s.has(c),
+        toggle: (c, f) => { const on = f === undefined ? !s.has(c) : Boolean(f); if (on) s.add(c); else s.delete(c); return on },
+      }
+    }
+    get textContent() { return this._text + this.children.map((c) => c.textContent).join('') }
+    set textContent(v) { this.children = []; this._text = String(v) }
+    get innerHTML() { return this._text }
+    set innerHTML(v) { this.children = []; this._text = String(v) }
+    get src() { return this.attrs.src }
+    set src(v) { this.attrs.src = String(v) }
+    setAttribute(k, v) { this.attrs[k] = String(v) }
+    getAttribute(k) { return k in this.attrs ? this.attrs[k] : null }
+    append(...nodes) { for (const n of nodes) { n.parent?.removeChild(n); n.parent = this; this.children.push(n) } }
+    removeChild(n) { this.children = this.children.filter((c) => c !== n); n.parent = null }
+    remove() { this.parent?.removeChild(this) }
+    replaceChildren(...nodes) { for (const c of this.children) c.parent = null; this.children = []; this.append(...nodes) }
+    addEventListener(type, fn, opts) { addL(this, type, fn, opts) }
+    getBoundingClientRect() { return { left: 0, top: 0, width, height } }
+    focus() {}
+    click() { created.clicks = [...(created.clicks || []), this]; fire(this, 'click') }
+    getContext() { return (this._ctx ||= makeCtx()) }
+    toBlob(cb, type) { cb({ size: 1234, type }) }
+  }
+  const doc = {
+    hidden: false,
+    defaultView: win,
+    createElement: (t) => new FakeNode(t),
+    addEventListener(type, fn, opts) { addL(doc, type, fn, opts) },
+  }
+  const container = new FakeNode('div')
+  let time = 0
+  function frames(seconds, stepMs = 16) {
+    for (let i = 0; i < Math.ceil((seconds * 1000) / stepMs); i++) {
+      time += stepMs
+      const cbs = [...rafs.values()]
+      rafs.clear()
+      for (const cb of cbs) cb(time)
+    }
+  }
+  function find(pred, node = container) {
+    if (pred(node)) return node
+    for (const c of node.children) {
+      const f = find(pred, c)
+      if (f) return f
+    }
+    return null
+  }
+  const byAct = (act) => find((n) => n.attrs['data-act'] === act)
+  const byCls = (cls) => find((n) => n._cls.has(cls))
+  return { doc, win, container, listeners, rafs, timers, created, draws, fire, frames, find, byAct, byCls, width, height }
+}
+
+function makeAudioSpy() {
+  const calls = []
+  let muted = false
+  const spy = { calls, count: (name) => calls.filter((c) => c[0] === name).length, isMuted: () => muted }
+  for (const name of ['unlock', 'ui', 'pick', 'kick', 'splash', 'kiss', 'fanfare', 'lose', 'serveImpact']) spy[name] = (...args) => calls.push([name, ...args])
+  spy.toggleMute = () => { muted = !muted; calls.push(['toggleMute']); return muted }
+  return spy
+}
+
+/** prefersReducedMotion() del contrato mira el window global: se lo prestamos mientras dura la prueba. */
+function useWindow(t, win) {
+  const prev = globalThis.window
+  globalThis.window = win
+  t.after(() => { if (prev === undefined) delete globalThis.window; else globalThis.window = prev })
+}
+
+const px = (v) => parseFloat(String(v || '0'))
+const PRIVADO = { width: 165, height: 56 }
+
+// ---------------------------------------------------------------------------
+// Vista de Cap. 6 (cap6-platos.mjs)
+// ---------------------------------------------------------------------------
+const CAP6_PROPS = ['plato_sucio', 'plato_limpio', 'fuente_sucia', 'fuente_limpia', 'tabla_sucia', 'tabla_limpia', 'vaso_sucio', 'vaso_limpio', 'esponja_espuma']
+
+async function mountCap6(t, domOpts) {
+  const { mountChapter } = await import('../dist/saga/cap6-platos.mjs')
+  const dom = makeFakeDom(domOpts)
+  useWindow(t, dom.win)
+  const audio = makeAudioSpy()
+  const finished = []
+  const exits = []
+  const handle = mountChapter({
+    container: dom.container,
+    audio,
+    cast: createCastHelper(),
+    context: {},
+    onFinish: (r) => finished.push(r),
+    onExit: () => exits.push(1),
+  })
+  const props = () => dom.created.filter((n) => n.tagName === 'IMG' && /props\/cap6\//.test(n.attrs.src || ''))
+  const key = (code, ev = {}) => dom.fire(dom.win, 'keydown', { code, ...ev })
+  const at = (nx, ny) => ({ clientX: nx * dom.width, clientY: ny * dom.height })
+  const clean = () => Number(dom.byAct('meter').attrs['aria-valuenow'])
+  /** Arrastra la esponja en zigzag sobre la bacha izquierda. */
+  function drag(passes = 1) {
+    const zone = dom.byAct('scrub')
+    dom.fire(zone, 'pointerdown', at(0.3, 0.6))
+    for (let p = 0; p < passes; p++) {
+      for (let i = 0; i <= 7; i++) dom.fire(zone, 'pointermove', at(i % 2 ? 0.47 : 0.29, 0.6 + i * 0.04))
+      for (let i = 7; i >= 0; i--) dom.fire(zone, 'pointermove', at(i % 2 ? 0.29 : 0.47, 0.6 + i * 0.04))
+    }
+    dom.fire(zone, 'pointerup', at(0.3, 0.6))
+  }
+  return { dom, audio, finished, exits, handle, props, key, at, clean, drag }
+}
+
+function assertClean({ dom, handle }) {
+  handle.destroy()
+  assert.equal(dom.listeners.size, 0, 'quedaron listeners colgados')
+  assert.equal(dom.rafs.size, 0, 'quedó un requestAnimationFrame pendiente')
+  assert.equal(dom.timers.size, 0, 'quedó un timer pendiente')
+  assert.equal(dom.container.children.length, 0, 'quedó DOM en el container')
+  assert.doesNotThrow(() => handle.destroy())
+}
+
+test('cap6 vista: usa el fondo AAA, presenta a Cepi, Facu, Lale y Ze Lois y destroy() no deja nada', async (t) => {
+  const g = await mountCap6(t)
+  assert.ok(g.dom.find((n) => /fondos\/cap6-bacha\.webp$/.test(n.attrs.src || '')), 'falta el fondo')
+  for (const id of ['cepi', 'facu', 'lale', 'zelois']) {
+    assert.ok(g.dom.find((n) => n.tagName === 'IMG' && n.attrs.src?.includes(`personajes/${id}/`)), `falta ${id}`)
+  }
+  g.dom.fire(g.dom.byAct('start'), 'click')
+  g.drag()
+  g.dom.frames(1)
+  assertClean(g)
+})
+
+test('cap6 vista: pide exactamente las nueve rutas pactadas con Dirección de Arte', async (t) => {
+  const g = await mountCap6(t)
+  const names = g.props().map((n) => n.attrs.src.match(/props\/cap6\/(\w+)\.webp$/)[1])
+  assert.deepEqual(names.sort(), [...CAP6_PROPS].sort())
+  g.handle.destroy()
+})
+
+test('cap6 vista: si falta el .webp muestra la ficha con etiqueta; si está, dibuja el sprite sin ficha', async (t) => {
+  const texts = (dom) => dom.draws.filter((d) => d[0] === 'fillText').map((d) => d[1])
+  const missing = await mountCap6(t)
+  for (const im of missing.props()) missing.dom.fire(im, 'error')
+  missing.dom.fire(missing.dom.byAct('start'), 'click')
+  missing.dom.frames(0.2)
+  for (const label of ['Plato', 'Fuente', 'Vaso', 'Tabla']) assert.ok(texts(missing.dom).includes(label), `falta ficha ${label}`)
+  missing.handle.destroy()
+
+  const ready = await mountCap6(t)
+  for (const im of ready.props()) {
+    Object.assign(im, { complete: true, naturalWidth: 300, naturalHeight: 240 })
+    ready.dom.fire(im, 'load')
+  }
+  ready.dom.draws.length = 0
+  ready.dom.fire(ready.dom.byAct('start'), 'click')
+  ready.dom.frames(0.6) // la esponja aparece cuando la pieza ya cayó en la bacha
+  const drawn = new Set(ready.dom.draws.filter((d) => d[0] === 'drawImage').map((d) => d[1]?.attrs?.src?.match(/cap6\/(\w+)/)?.[1]).filter(Boolean))
+  for (const name of ['plato_sucio', 'plato_limpio', 'esponja_espuma']) assert.ok(drawn.has(name), `no se dibujó ${name}`)
+  for (const label of ['Plato', 'Fuente', 'Vaso', 'Tabla']) assert.ok(!texts(ready.dom).includes(label), `sobra ficha ${label}`)
+  ready.handle.destroy()
+})
+
+test('cap6 vista: solo limpia arrastrando con el dedo apoyado, y suena el agua', async (t) => {
+  const g = await mountCap6(t)
+  g.dom.fire(g.dom.byAct('start'), 'click')
+  g.dom.frames(0.6)
+  const zone = g.dom.byAct('scrub')
+  g.dom.fire(zone, 'pointermove', g.at(0.3, 0.7))
+  g.dom.fire(zone, 'pointermove', g.at(0.45, 0.7))
+  g.dom.frames(0.1)
+  assert.equal(g.clean(), 0, 'pasar el mouse sin apretar no limpia')
+  g.drag()
+  g.dom.frames(0.1)
+  assert.ok(g.clean() > 20, `limpio=${g.clean()}`)
+  assert.ok(g.audio.count('splash') >= 1)
+  g.handle.destroy()
+})
+
+test('cap6 vista: al quedar espumado, tocar la bacha derecha o arrastrar hasta ahí enjuaga', async (t) => {
+  for (const how of ['tocar', 'arrastrar']) {
+    const g = await mountCap6(t)
+    g.dom.fire(g.dom.byAct('start'), 'click')
+    g.dom.frames(0.6)
+    g.drag(5)
+    g.dom.frames(0.1)
+    assert.equal(g.clean(), 100)
+    if (how === 'tocar') g.dom.fire(g.dom.byAct('rinse'), 'pointerdown')
+    else {
+      g.dom.fire(g.dom.byAct('scrub'), 'pointerdown', g.at(0.38, 0.74))
+      g.dom.fire(g.dom.byAct('scrub'), 'pointermove', g.at(0.62, 0.74))
+    }
+    g.dom.frames(LAVADO.rinseTime + 0.3)
+    assert.match(g.dom.byCls('c6-rack').textContent, /1\/5/, how)
+    g.handle.destroy()
+  }
+})
+
+test('cap6 vista: partida entera con teclado; onFinish espera a «¡Seguir!» y se llama una sola vez', async (t) => {
+  const g = await mountCap6(t)
+  g.dom.fire(g.dom.byAct('start'), 'click')
+  for (let i = 0; i < 400 && !g.dom.byAct('seguir'); i++) {
+    g.key('Space')
+    g.key(g.clean() === 100 ? 'Enter' : 'F13')
+    g.dom.frames(0.1)
+  }
+  const seguir = g.dom.byAct('seguir')
+  assert.ok(seguir, 'falta el botón ¡Seguir!')
+  assert.equal(g.audio.count('fanfare'), 1)
+  g.dom.frames(3)
+  assert.equal(g.finished.length, 0, 'no debe terminar solo')
+  g.dom.fire(seguir, 'click')
+  g.dom.fire(seguir, 'click')
+  assert.equal(g.finished.length, 1)
+  assert.deepEqual(g.finished[0].flags, { cocinaImpecable: true, piezasLavadas: 5, tablaBrillante: true })
+  assert.deepEqual(normalizeResult(g.finished[0]), g.finished[0])
+  assertClean(g)
+})
+
+test('cap6 vista: Esc vuelve al mapa y M silencia', async (t) => {
+  const g = await mountCap6(t)
+  g.key('KeyM')
+  assert.equal(g.audio.count('toggleMute'), 1)
+  assert.equal(g.dom.byAct('mute').attrs['aria-pressed'], 'true')
+  g.key('Escape')
+  g.dom.fire(g.dom.byAct('back'), 'click')
+  assert.equal(g.exits.length, 2)
+  g.handle.destroy()
+})
+
+for (const [width, height] of [[1280, 720], [844, 390]]) {
+  test(`cap6 vista: en ${width}×${height} las zonas son táctiles y nadie pisa la esquina Privado`, async (t) => {
+    const g = await mountCap6(t, { width, height })
+    g.dom.fire(g.dom.byAct('start'), 'click')
+    g.dom.frames(0.1)
+    const board = g.dom.byCls('c6-board').style
+    for (const act of ['scrub', 'rinse', 'meter']) {
+      const s = g.dom.byAct(act).style
+      const right = px(board.left) + px(s.left) + px(s.width)
+      const bottom = px(board.top) + px(s.top) + px(s.height)
+      if (act !== 'meter') assert.ok(px(s.width) >= 44 && px(s.height) >= 44, `${act} chico`)
+      assert.ok(right <= width - PRIVADO.width || bottom <= height - PRIVADO.height, `${act} pisa Privado`)
+      assert.ok(bottom <= height, `${act} se sale por abajo`)
+    }
+    g.handle.destroy()
+  })
+}
+
+test('cap6 vista: con movimiento reducido no sacude la cámara', async (t) => {
+  const g = await mountCap6(t, { reduceMotion: true })
+  assert.ok(g.dom.container.children[0].classList.contains('c6--rm'))
+  g.dom.fire(g.dom.byAct('start'), 'click')
+  for (let i = 0; i < 60; i++) {
+    g.key('Space')
+    g.key('Enter')
+    g.dom.frames(0.1)
+    assert.ok(!g.dom.byCls('c6-stage').style.transform)
+  }
+  g.handle.destroy()
+})

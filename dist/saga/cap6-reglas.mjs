@@ -18,7 +18,7 @@ export const LAVADO = Object.freeze({
   gridSize: 24,
   bodyRadius: 0.94,
   spongeRadius: 0.36,
-  spongePower: 1.15,
+  spongePower: 0.85,
   strokeStep: 0.04,
   readyAt: 0.9,
   burstRadius: 0.46,
