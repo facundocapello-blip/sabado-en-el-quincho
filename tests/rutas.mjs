@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh, step, act, intent, blocked, spots} from '../dist/reglas.mjs'
+import {fresh, step, act, intent, blocked, spots, KICK_HIT} from '../dist/reglas.mjs'
+import {tenir} from '../dist/cpu.mjs'
 
 function move(s,x,z,limit=2000){
   while(limit-->0 && ['walk','carry'].includes(s.phase)){
@@ -94,3 +95,43 @@ test('en la revancha patear hacia el atajo lo vuelve peligroso',()=>{
   assert.equal(s.reason,'lois')
 })
 
+test('la patada tiene anticipación: el pie llega antes de que salga la pelota',()=>{
+  const s=pick();move(s,4.65,-2.45);act(s)
+  step(s,0,0,KICK_HIT*.9)
+  assert.equal(s.ball.x,spots.ball.x)
+  step(s,0,0,.1)
+  assert.ok(s.ball.x<spots.ball.x)
+  for(let i=0;i<90;i++)step(s,0,0,1/60)
+  assert.ok(Math.abs(s.ball.x-spots.west.x)<1e-9)
+})
+test('patear con Lois encima cuenta como esquive y corta la persecución',()=>{
+  const s=pick();move(s,5.1,-.7)
+  for(let i=0;i<60&&!s.following;i++)step(s,0,0,1/60)
+  assert.equal(s.following,true);assert.equal(s.esquives,0)
+  move(s,5.1,-1.1)
+  assert.equal(intent(s),'kick');act(s)
+  assert.deepEqual([s.phase,s.following,s.esquives,s.esquive],['carry',false,1,'lois'])
+})
+test('rozar el festejo de Kichi sin chocar cuenta un solo esquive',()=>{
+  const s=pick();move(s,-3.3,-2.6);move(s,-4.0,-2.5)
+  for(let i=0;i<240;i++)step(s,0,0,1/60)
+  assert.equal(s.phase,'carry')
+  assert.deepEqual([s.esquives,s.esquive],[1,'kichi'])
+})
+test('pasar lejos no regala esquives y perder deja marcada la hora',()=>{
+  const lejos=pick();move(lejos,-2.9,-2.6)
+  for(let i=0;i<240;i++)step(lejos,0,0,1/60)
+  assert.equal(lejos.esquives,0)
+  const s=pick();move(s,5.5,2.5);move(s,-2,2.5)
+  assert.equal(s.phase,'lost');assert.ok(s.loseTime>0&&s.loseTime<=s.time)
+  act(s);assert.deepEqual([s.phase,s.loseTime,s.esquives],['walk',0,0])
+})
+test('paleta de la saga: Lois canela con pecho blanco, Kichi de pelo oscuro',()=>{
+  const lum=c=>c[0]*.3+c[1]*.6+c[2]*.1
+  const lomo=tenir('lois','Body',.92,.66,.29)
+  assert.ok(lomo&&lomo[0]>lomo[1]*1.8&&lum(lomo)<.35)
+  assert.equal(tenir('lois','Body',.9,.84,.63),null)
+  assert.ok(lum(tenir('kichi','Head',.5,.52,.6))<.1)
+  assert.equal(tenir('kichi','Head',.96,.46,.19),null)
+  assert.equal(tenir('jugador','Head',.5,.52,.6),null)
+})
