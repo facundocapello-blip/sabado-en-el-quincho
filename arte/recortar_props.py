@@ -14,7 +14,12 @@ import numpy as np
 from PIL import Image
 
 
-def extract_prop_rgba(bgr: np.ndarray, max_dim: int = 320, keep_metal: bool = False) -> Image.Image:
+def extract_prop_rgba(
+    bgr: np.ndarray,
+    max_dim: int = 320,
+    keep_metal: bool = False,
+    keep_multi: bool = False,
+) -> Image.Image:
     """Extrae un prop aislado sobre fondo gris uniforme preservando blancos/queso y removiendo sombra suave."""
     h, w = bgr.shape[:2]
     # Estimar fondo uniforme desde el borde de la celda (4 lados)
@@ -88,11 +93,19 @@ def extract_prop_rgba(bgr: np.ndarray, max_dim: int = 320, keep_metal: bool = Fa
     k3 = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3))
     fg_bin = cv2.morphologyEx(fg_bin, cv2.MORPH_OPEN, k3, iterations=1)
 
-    # Componente conectada principal
+    # Componente conectada principal (y gotitas/particulas cercanas si keep_multi)
     n_cc, cc_labels, stats, _ = cv2.connectedComponentsWithStats(fg_bin, connectivity=8)
     if n_cc > 1:
         main_idx = 1 + int(np.argmax(stats[1:, cv2.CC_STAT_AREA]))
-        fg_bin = (cc_labels == main_idx).astype(np.uint8)
+        if keep_multi:
+            keep = np.zeros(n_cc, dtype=bool)
+            keep[main_idx] = True
+            for i in range(1, n_cc):
+                if stats[i, cv2.CC_STAT_AREA] >= 10:
+                    keep[i] = True
+            fg_bin = keep[cc_labels].astype(np.uint8)
+        else:
+            fg_bin = (cc_labels == main_idx).astype(np.uint8)
 
     # Limpiar halo fino de borde gris
     eroded = cv2.erode(fg_bin, k3, iterations=1)
@@ -135,7 +148,8 @@ def main() -> None:
     ap.add_argument("--rows", type=int, required=True)
     ap.add_argument("--names", nargs="+", required=True)
     ap.add_argument("--max-dim", type=int, default=320)
-    ap.add_argument("--keep-metal", action="store_true", help="Proteger reflejos grises metalicos (ej. pinzas)")
+    ap.add_argument("--keep-metal", action="store_true", help="Proteger reflejos grises metalicos (ej. pinzas, tenedor)")
+    ap.add_argument("--keep-multi", action="store_true", help="Conservar componentes secundarios cercanos (ej. gotitas)")
     ap.add_argument("--contact", type=Path, default=None)
     args = ap.parse_args()
 
@@ -157,7 +171,9 @@ def main() -> None:
             y0, y1 = int(round(r * ch)), int(round((r + 1) * ch))
             cell = bgr[y0:y1, x0:x1]
             name = args.names[idx]
-            im = extract_prop_rgba(cell, max_dim=args.max_dim, keep_metal=(args.keep_metal or 'pinza' in name))
+            metal_hint = args.keep_metal or any(k in name for k in ("pinza", "tenedor", "cubierto", "vaso"))
+            multi_hint = args.keep_multi or any(k in name for k in ("vaso", "espuma", "hielo"))
+            im = extract_prop_rgba(cell, max_dim=args.max_dim, keep_metal=metal_hint, keep_multi=multi_hint)
             out_path = args.out_dir / f"{name}.webp"
             im.save(out_path, format="WEBP", quality=88, method=4)
             print(f"[OK] {name:18s} {im.size}  {out_path.stat().st_size/1024:.1f} KB")
