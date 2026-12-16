@@ -6,9 +6,16 @@
 - Herramienta: ChatGPT Astra 6.3 Ultra
 - Rama de trabajo: `saga/w4-cap1-cap3`
 - Publicado: https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
-- Commit base: `02ea551`
+- Commit base: `95e82d3`
 - Sin commitear: nada
-- En curso: W4 · Compras y Mesa, en saga/w4-cap1-cap3 (ChatGPT Astra 6.3 Ultra)
+- En curso: nada
+- W4 terminado localmente sobre `02ea551`, sin push ni publicación. El mapa de esta rama ya abre Compras y Mesa por contrato. Los capítulos comparten el marco 16:9, HUD, gestión de recursos y cierre de `cap1-compras.mjs`; integrar el paquete completo.
+- Cap. 1: Cepi recoge la lista entre cuatro puestos y esquiva carbón mojado. El resultado se acredita al tocar «¡Seguir!». Con carbón seco, el Cap. 2 real arranca en 42 en vez de 18 y aplica su factor de enfriamiento 0,6. Verificado en reglas con `createSession` + `createAsado` y en la tarjeta de inicio de Asado tras volver al mapa.
+- Cap. 3: seis lugares y dos centros, 14 piezas. Ze Lois pregunta cada 9 s; su respuesta aumenta calma y combo. Límite de 40 s; si la mesa se completa antes, se resuelve la pregunta pendiente y se cierra sin espera artificial. `mesaLista` se registra para Cap. 4; no se probó dentro de ese capítulo porque no está en esta rama.
+- Pruebas: `node --test tests/rutas.mjs tests/saga-contrato.mjs tests/saga-mapa.mjs tests/saga-cap2.mjs tests/saga-cap1-3.mjs` → 60/60, incluidos 14 casos W4 de lógica, integración, revancha, cierre manual y limpieza.
+- Navegador local, entrada `dist/index.html` con reloj controlado: Chromium 1280×720, 844×390 y 667×320 (movimiento reducido). Toque emulado, arrastre y teclado; escena 16:9, botones ≥44 px, bandeja ≥54 px y esquina «Privado» libre. Compra de carbón → bonus en Asado; mesa 14/14, Ze Lois 2/2, revancha y salida. WebKit de escritorio con toque emulado y movimiento reducido: mismo recorrido a 844×390. Sin prueba física de iPhone.
+- Arte: cargan los dos fondos y el elenco de W4. En esta copia no están los 7 props de Cap. 1 ni los 4 de Cap. 3: se solicitaron 11 rutas y se vieron las fichas de contingencia solo tras error de carga. Sin excepciones de juego; no confundir con ausencia de 404: también faltan los módulos Cap. 4, Cap. 6 y Postal de otras ramas.
+- Próximo paso: incorporar desde Arte los 11 WebP del manifiesto sin cambiar las rutas y repetir QA visual con esos recortes y en Safari físico. No se modificaron el mapa, el Cap. 2, la V1 ni `entrega-1`.
 
 ## Historial anterior · W1
 
