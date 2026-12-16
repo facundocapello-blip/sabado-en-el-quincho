@@ -2,13 +2,16 @@
 
 ## Continuidad
 
-- Fecha: 2026-12-15
-- Herramienta: Antigravity
-- Rama de trabajo: `saga/w1-mapa-y-cap5`
+- Fecha: 2026-12-16
+- Herramienta: ChatGPT Astra 6.3 Ultra
+- Rama de trabajo: `saga/w4-cap1-cap3`
 - Publicado: https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
-- Commit base: `e6ca44e`
+- Commit base: `02ea551`
 - Sin commitear: nada
-- En curso: nada
+- En curso: W4 · Compras y Mesa, en saga/w4-cap1-cap3 (ChatGPT Astra 6.3 Ultra)
+
+## Historial anterior · W1
+
 - **Worktrees paralelos:**
   - `C:\Users\fcapello\work\proyectos\Sabado-w2-mellis` → rama `saga/w2-cap4-mellis` (pendiente para Cap. 4 con estándar AAA)
   - `C:\Users\fcapello\work\proyectos\Sabado-w3-asado` → rama `saga/w3-cap2-asado` (**W3 completado e integrado**)
