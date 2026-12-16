@@ -239,17 +239,20 @@ export function mountStage(params, meta, css, setup) {
   function drawFx(dt) {
     if (!ctx || reduce) return
     ctx.clearRect(0, 0, width, height)
+    scene.backdropFx?.(ctx, width, height, dt)
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
     scene.trail?.(ctx, width, height)
     for (let i = particles.length - 1; i >= 0; --i) {
       const p = particles[i]
       p.age += dt
-      if (p.age > .46) { particles.splice(i, 1); continue }
-      ctx.globalAlpha = 1 - p.age / .46
+      const life = p.life || .46
+      if (p.age > life) { particles.splice(i, 1); continue }
+      const k = 1 - p.age / life
+      ctx.globalAlpha = k * (p.alpha ?? 1)
       ctx.fillStyle = p.color
       ctx.beginPath()
-      ctx.arc((p.x + p.vx * p.age) * width, (p.y + (p.vy + .29 * p.age) * p.age) * height, 2.6, 0, Math.PI * 2)
+      ctx.arc((p.x + p.vx * p.age) * width, (p.y + (p.vy + (p.g ?? .29) * p.age) * p.age) * height, (p.size || 2.6) * (0.55 + 0.45 * k), 0, Math.PI * 2)
       ctx.fill()
     }
     ctx.restore()
@@ -405,34 +408,55 @@ export function mountStage(params, meta, css, setup) {
 }
 
 const SHOP_CSS = `
-.w4 .list{position:absolute;top:calc(var(--top) + clamp(50px,8vh,57px));left:var(--edge);margin:0;padding:5px 9px;display:flex;gap:clamp(7px,1.4vw,18px);list-style:none;color:var(--cream);background:var(--deep);border-radius:14px;border:2px solid #ffe0a978;font-size:clamp(11px,2.05vh,16px)}
-.w4 .list li{display:flex;align-items:center;gap:.25em;white-space:nowrap}
-.w4 .list i{font:900 1.13em/1 sans-serif;display:grid;place-items:center;border-radius:50%;width:1.24em;height:1.24em;color:#fff4d2;background:#654336;border:1px solid #fff4d277}
+@keyframes w4-bob{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,-5px)}}
+@keyframes w4-ring{0%{transform:translate(-50%,-50%) scale(.88);opacity:.9}70%{transform:translate(-50%,-50%) scale(1.22);opacity:.15}100%{transform:translate(-50%,-50%) scale(1.28);opacity:0}}
+@keyframes w4-stall-pulse{0%{transform:translate(-50%,-50%) scale(.72);opacity:.95}100%{transform:translate(-50%,-50%) scale(1.45);opacity:0}}
+@keyframes w4-pop-got{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes w4-callout{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}18%{opacity:1;transform:translate(-50%,-4px) scale(1.05)}80%{opacity:1;transform:translate(-50%,-8px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px) scale(.96)}}
+.w4 .list{position:absolute;top:calc(var(--top) + clamp(50px,8vh,57px));left:var(--edge);margin:0;padding:5px 10px;display:flex;gap:clamp(7px,1.4vw,18px);list-style:none;color:var(--cream);background:var(--deep);border-radius:14px;border:2px solid #ffe0a978;font-size:clamp(11px,2.05vh,16px);box-shadow:0 4px 12px #140b0655}
+.w4 .list li{display:flex;align-items:center;gap:.28em;white-space:nowrap;transition:color .2s}
+.w4 .list i{font:900 1.13em/1 sans-serif;display:grid;place-items:center;border-radius:50%;width:1.24em;height:1.24em;color:#fff4d2;background:#654336;border:1px solid #fff4d277;transition:background .2s,color .2s,transform .2s}
 .w4 .list li:first-child{color:#ffe484}
 .w4 .list .got{color:#b6efb0}
-.w4 .list .got i{background:#a8f77e;color:#163d25}
+.w4 .list .got i{background:#8ff279;color:#153d24;border-color:#d8ffbe}
+.w4 .list .got.fresh{animation:w4-pop-got .42s cubic-bezier(.22,1.4,.36,1)}
 .w4 .walkway{position:absolute;left:0;right:0;top:63%;bottom:0;cursor:ew-resize;touch-action:none;--x:calc(100% - var(--private-x));--y:calc(100% - var(--private-y));clip-path:polygon(0 0,100% 0,100% var(--y),var(--x) var(--y),var(--x) 100%,0 100%)}
-.w4 .actor{position:absolute;height:31%;aspect-ratio:.76;transform:translate(-50%,-100%);pointer-events:none;z-index:2}
-.w4 .actor:before{content:"";position:absolute;bottom:-3%;height:10%;width:95%;left:2.5%;border-radius:50%;background:radial-gradient(ellipse,#26110bbf 0 20%,#26110b66 50%,transparent 72%)}
-.w4 .pose{position:absolute;inset:0 0 -2%;transform-origin:50% 98%}
-.w4 .pose img{position:absolute;width:100%;height:100%;object-fit:contain;filter:drop-shadow(1px 2px 2px #2b1c1333)}
-.w4 .basket{position:absolute;left:29%;bottom:13%;width:61%;aspect-ratio:1}
+.w4 .actor{position:absolute;height:33.5%;aspect-ratio:.92;transform:translate(-50%,-100%);pointer-events:none;z-index:3}
+.w4 .actor:before{content:"";position:absolute;bottom:-2%;height:9.5%;width:56%;left:22%;border-radius:50%;background:radial-gradient(ellipse,#1f0d07cc 0 28%,#1f0d0766 58%,transparent 78%);transition:transform .14s ease-out,opacity .14s ease-out}
+.w4 .actor.airborne:before{transform:scale(.72,.78);opacity:.62}
+.w4 .pose{position:absolute;inset:0;transform-origin:50% 98%;will-change:transform}
+.w4 .pose img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 3px 3px #23110844)}
+.w4 .basket{position:absolute;left:29%;bottom:13%;width:52%;aspect-ratio:1}
 .w4 .basket .medallion{font-size:clamp(9px,1.6vh,13px)}
+.w4 .callout{position:absolute;left:50%;bottom:110%;padding:.24em .68em;border-radius:14px;background:var(--cream);color:var(--ink);border:2.5px solid var(--ink);box-shadow:0 3px #854328,0 6px 12px #1a0b0555;font:400 clamp(12px,2.2vh,17px)/1.05 Lilita,sans-serif;white-space:nowrap;pointer-events:none;z-index:7}
+.w4 .callout.bad{background:#ffe5dc;color:#8e2212;border-color:#7c1e10}
+.w4 .callout:after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink)}
 .w4 button.catch,.w4 button.stall{position:absolute;transform:translate(-50%,-50%);background:none;box-shadow:none!important;touch-action:none}
-.w4 button.catch{width:clamp(49px,12.9vh,96px);aspect-ratio:1;z-index:5}
-.w4 button.stall{width:clamp(44px,10vh,80px);aspect-ratio:1;z-index:1;border:2px dashed #fff4d2a1}
-.w4 button.stall.active{border:3px solid #ffe577;background:radial-gradient(#ffd95933,#ffea7d66);filter:drop-shadow(0 1px 2px #291308)}
-.w4 button.stall:not(.active){opacity:.6;cursor:ew-resize}
+.w4 button.catch{width:clamp(54px,13.8vh,104px);aspect-ratio:1;z-index:5}
+.w4 button.stall{width:clamp(48px,10.5vh,84px);aspect-ratio:1;z-index:1;border:none;opacity:0;transition:opacity .18s}
+.w4 button.stall:hover,.w4 button.stall:focus-visible{opacity:.65;background:radial-gradient(circle,#ffe88a44 0 42%,transparent 72%)}
+.w4 button.stall.active{opacity:1;background:radial-gradient(circle,#fff4ad66 0 22%,#ffcf4d30 50%,transparent 74%);filter:drop-shadow(0 0 12px #ffd44388)}
+.w4 button.stall.active.bad{background:radial-gradient(circle,#ffb39977 0 22%,#eb4b2833 50%,transparent 74%);filter:drop-shadow(0 0 12px #ff542e88)}
+.w4 button.stall.active:after{content:"";position:absolute;left:50%;top:50%;width:88%;height:88%;border-radius:50%;border:1.5px solid #fff3a688;animation:w4-stall-pulse .65s ease-out infinite}
+.w4 button.stall.active.bad:after{border-color:#ff866899}
 .w4 .catch.hazard .medallion{background:#fff2de;border-color:#a82717}
 .w4 .catch.hazard b{color:#ad2919}
-.w4 .catch.hazard:before{content:"¡Esquivá!";position:absolute;bottom:97%;padding:.18em .5em;border-radius:12px;background:#9b2514;border:2px solid #fff4d2;color:white;font-size:clamp(12px,2.25vh,18px)}
-.w4 .landing{position:absolute;top:84%;width:14%;height:4.4%;z-index:1;pointer-events:none;border:3px solid #fff6a6;transform:translate(-50%,-50%);border-radius:50%;background:#ffd44399;box-shadow:0 1px 4px #2a130d88}
-.w4 .landing.bad{background:#f14426cc;border-color:white}
-.w4 .landing:before{content:"↓";position:absolute;bottom:102%;left:50%;transform:translateX(-50%);font:900 clamp(17px,4vh,31px)/1 sans-serif;color:#fff6a6;-webkit-text-stroke:.16em #45251d;paint-order:stroke fill}
-.w4 .landing.bad:before{content:"×";color:#fff}
-.w4 .help{position:absolute;left:var(--edge);bottom:max(6px,env(safe-area-inset-bottom));max-width:calc(100% - var(--edge) - 172px);padding:.36em .74em;border-radius:16px;background:var(--deep);font-size:clamp(11px,2.2vh,18px)}
+.w4 .catch.hazard:before{content:"¡Esquivá!";position:absolute;bottom:98%;padding:.2em .58em;border-radius:12px;background:linear-gradient(#c6301b,#8f1e0e);border:2px solid #fff4d2;color:white;font-size:clamp(12px,2.25vh,18px);box-shadow:0 3px 6px #23090566;white-space:nowrap}
+.w4 .landing{position:absolute;top:84%;width:15%;height:5%;z-index:2;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#ffe46b66 0 42%,#ffc93340 68%,transparent 82%);border:2.5px solid #fff4a6cc;box-shadow:0 0 14px #ffd44366,inset 0 0 8px #fff5b066;transition:border-color .12s,background .12s,box-shadow .12s}
+.w4 .landing:after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;border-radius:50%;border:2px solid #fff3a4aa;animation:w4-ring .85s ease-out infinite}
+.w4 .landing.aligned{background:radial-gradient(ellipse,#68f5a677 0 46%,#24c97344 72%,transparent 86%);border-color:#c6ffdf;box-shadow:0 0 18px #42eb8faa,inset 0 0 10px #b9ffda88}
+.w4 .landing.aligned:after{border-color:#8cffbecc}
+.w4 .landing.bad{background:radial-gradient(ellipse,#ff5a366e 0 46%,#c2251044 74%,transparent 88%);border-color:#ffd0c2;box-shadow:0 0 16px #f1442688}
+.w4 .landing.bad:after{border-color:#ff8468cc}
+.w4 .landing.bad.danger{background:radial-gradient(ellipse,#ff3b17aa 0 54%,#a8140877 78%,transparent 92%);border-color:#fff;box-shadow:0 0 24px #ff3b17dd}
+.w4 .landing:before{content:"▼";position:absolute;bottom:118%;left:50%;transform:translateX(-50%);font:900 clamp(14px,3.1vh,24px)/1 sans-serif;color:#ffe978;-webkit-text-stroke:.16em #45251d;paint-order:stroke fill;filter:drop-shadow(0 2px 2px #1f0d0666);animation:w4-bob .55s ease-in-out infinite}
+.w4 .landing.aligned:before{content:"✓";color:#8effbd}
+.w4 .landing.bad:before{content:"✕";color:#ffdad0}
+.w4 .landing.bad.danger:before{content:"¡CORRETE!";font:400 clamp(12px,2.4vh,18px)/1 Lilita,sans-serif;color:#fff;background:#b52312;padding:.18em .5em;border-radius:10px;border:2px solid #fff4d2;-webkit-text-stroke:0;white-space:nowrap}
+.w4 .trap-flash{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;box-shadow:inset 0 0 60px 14px #d9301899}
+.w4 .help{position:absolute;left:var(--edge);bottom:max(6px,env(safe-area-inset-bottom));max-width:calc(100% - var(--edge) - 172px);padding:.36em .74em;border-radius:16px;background:var(--deep);border:1.5px solid #ffe0a944;font-size:clamp(11px,2.2vh,18px)}
 .w4 .help strong{color:#ffde73}
-@media(max-width:610px){.w4 .list{gap:5px;padding:4px}.w4 .help{font-size:10px}}
+@media(max-width:610px){.w4 .list{gap:5px;padding:4px 7px}.w4 .help{font-size:10px}}
 `
 const PRODUCTS = {
   carbon: ['bolsa_carbon_seco', '✦', 'Seco', 'Carbón seco'],
@@ -468,6 +492,7 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
   const landing = el('div', 'landing')
   const hero = el('div', 'actor')
   const poses = el('div', 'pose')
+  const trapFlash = el('div', 'trap-flash')
   const cepiFrames = ['idle', 'run1', 'run2', 'run3', 'run4', 'catch', 'cheer', 'dodge']
   const sprites = {}
   let animReady = false
@@ -500,16 +525,27 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
   })
   const goods = Object.entries(PRODUCTS).map(([key, info]) => {
     const b = button(`catch-${key}`, 'catch' + (key === 'mojado' ? ' hazard' : ''), info[3], () => {
-      if (playing() && current?.item === key) follow()
+      if (!playing() || current?.item !== key) return
+      if (key === 'mojado') dodgeCurrent()
+      else follow()
     })
     b.hidden = true
     b.append(prop(info))
     return b
   })
   const byId = new Map(Object.keys(PRODUCTS).map((k, i) => [k, goods[i]]))
-  surface.append(...stands, walk, landing, hero, ...goods)
+  surface.append(...stands, walk, landing, hero, ...goods, trapFlash)
 
   let game, current, flying, drag = null, direction = 1, pose = 'idle', actionPose = null, actionUntil = 0, runClock = 0
+  let stepDustAt = 0, listDoneCelebrated = false, activeCallout = null
+  const dust = []
+  const motes = Array.from({ length: 14 }, (_, i) => ({
+    x: ((i * 73 + 17) % 100) / 100,
+    y: .12 + ((i * 41 + 9) % 58) / 100,
+    r: 1.4 + (i % 3) * .85,
+    s: .006 + (i % 4) * .003,
+    p: i * 1.37,
+  }))
   const keys = new Set()
   const arrows = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }
   function resetInput() {
@@ -523,10 +559,54 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     keys.clear()
     if (targetDrop(game, current.id)) sound('ui')
   }
+  function dodgeCurrent() {
+    if (!current) return
+    keys.clear()
+    const safe = current.target > .5
+      ? Math.max(SIDEWALK.left, current.target - .24)
+      : Math.min(SIDEWALK.right, current.target + .24)
+    aim(game, safe)
+    sound('ui', false)
+  }
+  function callout(text, bad = false) {
+    if (activeCallout) activeCallout.remove()
+    const node = el('div', bad ? 'callout bad' : 'callout', text)
+    hero.append(node)
+    activeCallout = node
+    if (reduce) {
+      node.style.opacity = '1'
+      return
+    }
+    const a = node.animate?.([
+      { opacity: 0, transform: 'translate(-50%, 6px) scale(.82)' },
+      { opacity: 1, transform: 'translate(-50%, -4px) scale(1.04)', offset: .18 },
+      { opacity: 1, transform: 'translate(-50%, -7px) scale(1)', offset: .78 },
+      { opacity: 0, transform: 'translate(-50%, -16px) scale(.95)' },
+    ], { duration: 1150, easing: 'ease-out' })
+    if (a) a.onfinish = () => { if (activeCallout === node) activeCallout = null; node.remove() }
+    else node.remove()
+  }
+  function emitDust(x, dir, count = 3, color = '#f4dfba') {
+    if (reduce) return
+    for (let i = 0; i < count; i++) {
+      dust.push({
+        x: x - dir * (.018 + i * .005),
+        y: SIDEWALK.feet - .008 - i * .004,
+        vx: -dir * (.025 + Math.random() * .035),
+        vy: -.018 - Math.random() * .025,
+        r: 3.5 + Math.random() * 4.5,
+        age: 0,
+        life: .34 + Math.random() * .16,
+        color,
+      })
+    }
+  }
   function visit(i) {
     if (!playing()) return
-    if (current?.stall === i) follow()
-    else { keys.clear(); aim(game, STALLS[i].nx) }
+    if (current?.stall === i) {
+      if (current.item === 'mojado') dodgeCurrent()
+      else follow()
+    } else { keys.clear(); aim(game, STALLS[i].nx) }
   }
   function point(e) {
     const rect = board.getBoundingClientRect()
@@ -554,13 +634,19 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
       visit(Number(e.code.at(-1)) - 1)
     } else if (e.code === 'Space' && e.target?.tagName !== 'BUTTON') {
       e.preventDefault()
-      follow()
+      if (current?.item === 'mojado') dodgeCurrent()
+      else follow()
     }
   }
-  function updateList() {
+  function updateList(newlyFound = null) {
     for (const [id, { li, check }] of checks) {
       const found = game.found.has(id)
       li.classList.toggle('got', found)
+      li.classList.remove('fresh')
+      if (found && id === newlyFound) {
+        void li.offsetWidth
+        li.classList.add('fresh')
+      }
       check.textContent = found ? '✓' : '·'
     }
     streak.textContent = game.combo >= 2 ? `Racha ×${game.combo} · ` : ''
@@ -575,9 +661,15 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     actionPose = null
     actionUntil = 0
     runClock = 0
+    stepDustAt = 0
+    listDoneCelebrated = false
+    dust.length = 0
+    if (activeCallout) { activeCallout.remove(); activeCallout = null }
     landing.hidden = true
+    landing.classList.remove('aligned', 'bad', 'danger')
+    hero.classList.remove('airborne')
     for (const b of goods) b.hidden = true
-    for (const st of stands) st.classList.remove('active')
+    for (const st of stands) st.classList.remove('active', 'bad')
     updateList()
     return game
   }
@@ -586,40 +678,80 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     const good = type === 'new' || type === 'extra'
     if (good) {
       actionPose = game.combo >= 3 || type === 'new' ? 'cheer' : 'catch'
-      actionUntil = game.t + .42
+      actionUntil = game.t + .46
       sound('pick')
-      pop(`${PRODUCTS[event.item][2]} +${points}`, x, .52)
+      let hasCallout = false
+      if (type === 'new' && event.item === 'carbon') { callout('¡Carbón seco para Lale!'); hasCallout = true }
+      else if (game.found.size === 5 && !listDoneCelebrated) {
+        listDoneCelebrated = true
+        callout('¡Lista completa, che!')
+        hasCallout = true
+        spark(game.x - .05, .56, '#8ff279')
+        spark(game.x + .05, .56, '#ffd443')
+      } else if (game.combo === 3 || game.combo === 6) {
+        callout(`¡Racha ×${game.combo}!`)
+        hasCallout = true
+      }
+      pop(`${PRODUCTS[event.item][2]} +${points}`, x, hasCallout ? .67 : .58)
       impact(x, SIDEWALK.basket)
+      emitDust(game.x, direction, 4, '#ffe599')
       if (!animReady) animate(basket, [{ transform: 'scale(1.18,.80)' }, { transform: 'scale(.93,1.08)' }, { transform: 'none' }], 290)
-      else animate(poses, [{ transform: `scaleX(${direction}) scale(1.12,.90)` }, { transform: `scaleX(${direction}) scale(.95,1.08)` }, { transform: `scaleX(${direction})` }], 260)
+      else animate(poses, [
+        { transform: `translateY(0px) scaleX(${direction}) scale(1.12,.88)` },
+        { transform: `translateY(-14px) scaleX(${direction}) scale(.94,1.08)`, offset: .38 },
+        { transform: `translateY(2px) scaleX(${direction}) scale(1.05,.95)`, offset: .78 },
+        { transform: `translateY(0px) scaleX(${direction}) scale(1,1)` },
+      ], 340)
     } else if (type === 'trap') {
       actionPose = 'dodge'
-      actionUntil = game.t + .45
+      actionUntil = game.t + .52
       sound('splash', false)
       impact(x, SIDEWALK.basket, true)
-      pop(points ? '¡Mojado! −50' : '¡Mojado!', x, .54, true)
+      emitDust(game.x, -direction, 7, '#6b5344')
+      callout('¡Uhh, se mojó todo!', true)
+      animate(trapFlash, [{ opacity: .9 }, { opacity: 0 }], 320)
+      animate(poses, [
+        { transform: `translateX(0px) scaleX(${direction})` },
+        { transform: `translateX(${-direction * 10}px) scaleX(${direction}) rotate(${-direction * 6}deg)`, offset: .3 },
+        { transform: `translateX(0px) scaleX(${direction})` },
+      ], 320)
+      pop(points ? '¡Mojado! −50' : '¡Mojado!', x, .67, true)
     } else if (type === 'dodge') {
       actionPose = 'dodge'
-      actionUntil = game.t + .35
+      actionUntil = game.t + .36
       sound('ui', true)
-      pop('¡Bien ahí! +25', x, .66)
-    } else pop('¡Se escapó!', x, .65, true)
-    updateList()
+      emitDust(x, 0, 5, '#5b4b43')
+      pop('¡Esquivada! +25', x, .66)
+    } else {
+      pop('¡Se escapó!', x, .65, true)
+    }
+    updateList(type === 'new' ? event.item : null)
   }
   function update(dt) {
     const left = keys.has('ArrowLeft') || keys.has('KeyA')
     const right = keys.has('ArrowRight') || keys.has('KeyD')
     const before = game.x
     for (const event of step(game, dt, Number(right) - Number(left))) feedback(event)
-    const moving = Math.abs(before - game.x) > .00001
+    const dx = game.x - before
+    const moving = Math.abs(dx) > .00001
     if (moving) {
-      direction = Math.sign(game.x - before)
-      runClock += Math.min(dt, 0.05) * 11
+      direction = Math.sign(dx)
+      // Atar el ciclo de pasos a la distancia real para que los pies nunca patinen.
+      runClock += Math.abs(dx) * 14.5 + Math.min(dt, 0.05) * 2.5
       sound('step', false)
+      if (game.t - stepDustAt >= .13) {
+        stepDustAt = game.t
+        emitDust(game.x, direction, 2)
+      }
+    } else if (current && game.t >= actionUntil) {
+      // Cuando espera quieto, Cepi orienta el cuerpo hacia donde cae el producto.
+      const look = current.target - game.x
+      if (Math.abs(look) > .045) direction = Math.sign(look)
     }
     position(hero, game.x, SIDEWALK.feet)
     const runFrames = ['run1', 'run2', 'run3', 'run4']
-    const nextPose = game.t < actionUntil && actionPose
+    const inAction = game.t < actionUntil && actionPose
+    const nextPose = inAction
       ? actionPose
       : moving
         ? runFrames[Math.floor(runClock) % runFrames.length]
@@ -629,57 +761,138 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
       sprites[nextPose].hidden = false
       pose = nextPose
     }
-    const stride = moving && !reduce ? Math.sin(runClock * Math.PI * 0.5) : 0
-    const bob = moving && !reduce ? -Math.abs(stride) * 3.5 : (!reduce ? Math.sin(game.t * 3.2) * 1.2 : 0)
-    poses.style.transform = `translateY(${bob.toFixed(1)}px) scaleX(${direction}) rotate(${(stride * 2.2).toFixed(2)}deg)`
+    hero.classList.toggle('airborne', inAction && (actionPose === 'catch' || actionPose === 'cheer'))
+    if (!reduce) {
+      if (moving) {
+        const stride = Math.sin(runClock * Math.PI * 0.5)
+        const bob = -Math.abs(stride) * 4.5
+        const lean = direction * (3.2 + stride * 2.2)
+        poses.style.transform = `translateY(${bob.toFixed(1)}px) scaleX(${direction}) rotate(${lean.toFixed(2)}deg)`
+      } else if (!inAction) {
+        // Respiración orgánica Disney con conservación de volumen.
+        const breath = Math.sin(game.t * 3.4)
+        const sx = (1 + breath * .018) * direction
+        const sy = 1 - breath * .022
+        const sway = Math.sin(game.t * 1.7) * 1.1
+        poses.style.transform = `scale(${sx.toFixed(4)},${sy.toFixed(4)}) rotate(${sway.toFixed(2)}deg)`
+      } else {
+        poses.style.transform = `scaleX(${direction})`
+      }
+    } else {
+      poses.style.transform = `scaleX(${direction})`
+    }
     if (!animReady) basket.style.left = direction === 1 ? '29%' : '10%'
 
     const upcoming = game.drops[game.next]
     const d = upcoming && upcoming.start - game.t <= .40 ? upcoming : null
     if (d !== current) {
       if (flying) flying.hidden = true
-      if (current) stands[current.stall].classList.remove('active')
+      if (current) stands[current.stall].classList.remove('active', 'bad')
       current = d
       landing.hidden = !d
       flying = null
       if (d) {
+        const isBad = d.item === 'mojado'
         flying = byId.get(d.item)
         flying.hidden = false
         stands[d.stall].classList.add('active')
-        landing.classList.toggle('bad', d.item === 'mojado')
+        if (isBad) stands[d.stall].classList.add('bad')
+        landing.classList.toggle('bad', isBad)
+        landing.classList.remove('aligned', 'danger')
         landing.style.left = `${100 * d.target}%`
-        say(d.item === 'mojado' ? '¡Esquivá el carbón mojado!' : PRODUCTS[d.item][3])
+        say(isBad ? '¡Esquivá el carbón mojado!' : PRODUCTS[d.item][3])
         const from = STALLS[d.stall]
-        spark(from.nx, from.ny)
+        spark(from.nx, from.ny, isBad ? '#ff6a45' : '#ffdb62')
       }
     }
     if (!d) return
+    const isBad = d.item === 'mojado'
+    const dist = Math.abs(game.x - d.target)
+    landing.classList.toggle('aligned', !isBad && dist <= .083)
+    landing.classList.toggle('danger', isBad && dist <= .065)
     const { x, y, u } = flight(d, game.t)
     position(flying, reduce ? d.target : x, reduce ? .49 : y)
     if (!reduce) {
       const windup = Math.min(1, Math.max(0, (d.start - game.t) / .40))
-      const squash = .18 * Math.sin(Math.PI * windup)
-      flying.firstChild.style.transform = `rotate(${Math.sin(u * Math.PI) * (d.id % 2 ? 16 : -16)}deg) scale(${1 + squash},${1 - squash})`
+      const squash = .20 * Math.sin(Math.PI * windup)
+      const tilt = Math.sin(u * Math.PI) * (d.id % 2 ? 17 : -17)
+      const scalePop = windup > 0 ? .84 + .16 * (1 - windup) : 1 + .06 * Math.sin(u * Math.PI)
+      flying.firstChild.style.transform = `rotate(${tilt.toFixed(1)}deg) scale(${(scalePop * (1 + squash)).toFixed(3)},${(scalePop * (1 - squash)).toFixed(3)})`
     }
+  }
+  function backdropFx(ctx, w, h, dt) {
+    // 1) Motas doradas suaves de mañana de sábado (10:30)
+    const t = game?.t || 0
+    ctx.save()
+    for (const m of motes) {
+      const mx = ((m.x + t * m.s) % 1) * w
+      const my = (m.y + Math.sin(t * .9 + m.p) * .018) * h
+      ctx.globalAlpha = .16 + .12 * Math.sin(t * 1.4 + m.p)
+      ctx.fillStyle = '#fff3c4'
+      ctx.beginPath()
+      ctx.arc(mx, my, m.r, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    // 2) Sombra dinámica suave del producto proyectada sobre los adoquines
+    if (current && game && game.t >= current.start) {
+      const { x, u } = flight(current, game.t)
+      const sx = x * w
+      const sy = SIDEWALK.feet * h
+      const rx = w * (.028 + .046 * u)
+      const ry = h * (.011 + .018 * u)
+      ctx.save()
+      ctx.translate(sx, sy)
+      ctx.scale(1, ry / Math.max(1, rx))
+      const grad = ctx.createRadialGradient(0, 0, rx * .1, 0, 0, rx)
+      const rgb = current.item === 'mojado' ? '44,18,13' : '34,17,8'
+      grad.addColorStop(0, `rgba(${rgb},${(.18 + .42 * u).toFixed(2)})`)
+      grad.addColorStop(.58, `rgba(${rgb},${(.08 + .18 * u).toFixed(2)})`)
+      grad.addColorStop(1, `rgba(${rgb},0)`)
+      ctx.fillStyle = grad
+      ctx.beginPath()
+      ctx.arc(0, 0, rx, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.restore()
+    }
+    // 3) Polvo de pasos y salpicaduras en la vereda
+    for (let i = dust.length - 1; i >= 0; --i) {
+      const p = dust[i]
+      p.age += dt
+      if (p.age >= p.life) { dust.splice(i, 1); continue }
+      const k = 1 - p.age / p.life
+      ctx.globalAlpha = k * .52
+      ctx.fillStyle = p.color
+      ctx.beginPath()
+      ctx.arc((p.x + p.vx * p.age) * w, (p.y + p.vy * p.age) * h, p.r * (1.25 - .4 * k), 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.restore()
   }
   function trail(ctx, w, h) {
     if (!current || game.t < current.start) return
+    const isBad = current.item === 'mojado'
     ctx.lineCap = 'round'
-    ctx.strokeStyle = current.item === 'mojado' ? '#ff572b88' : '#ffe672aa'
-    ctx.lineWidth = Math.max(2, h * .009)
-    ctx.beginPath()
-    for (let i = 7; i >= 0; --i) {
-      const p = flight(current, game.t - i * .033)
-      if (i === 7) ctx.moveTo(p.x * w, p.y * h)
-      else ctx.lineTo(p.x * w, p.y * h)
+    for (let i = 7; i >= 1; --i) {
+      const a = flight(current, game.t - i * .028)
+      const b = flight(current, game.t - (i - 1) * .028)
+      const frac = (8 - i) / 7
+      ctx.strokeStyle = isBad
+        ? `rgba(255, 88, 44, ${(frac * .65).toFixed(2)})`
+        : `rgba(255, 232, 118, ${(frac * .72).toFixed(2)})`
+      ctx.lineWidth = Math.max(1.5, h * .012 * frac)
+      ctx.beginPath()
+      ctx.moveTo(a.x * w, a.y * h)
+      ctx.lineTo(b.x * w, b.y * h)
+      ctx.stroke()
     }
-    ctx.stroke()
   }
   function destroy() {
     for (const img of Object.values(sprites)) img.onload = img.onerror = null
+    dust.length = 0
+    if (activeCallout) { activeCallout.remove(); activeCallout = null }
   }
   return {
-    start, update, key, resetInput, destroy, trail,
+    start, update, key, resetInput, destroy, trail, backdropFx,
     portrait: cast.portrait('cepi'),
     endPortrait: s => cast.pose('cepi', s.result.stars > 1 ? 'celebrate' : 'talk'),
     instructions: [
