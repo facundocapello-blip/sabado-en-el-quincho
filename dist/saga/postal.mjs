@@ -215,7 +215,7 @@ function drawPerson(g, person, x, y, r, entry) {
   g.fill()
 
   g.save()
-  const inner = r - 5
+  const inner = r - 4
   g.beginPath()
   g.arc(x, y, inner, 0, TAU)
   g.clip()
@@ -224,10 +224,7 @@ function drawPerson(g, person, x, y, r, entry) {
   face.addColorStop(1, '#f1d296')
   g.fillStyle = face
   g.fillRect(x - r, y - r, r * 2, r * 2)
-  if (entry.status === 'ready') {
-    const size = inner * 2.04
-    g.drawImage(entry.img, x - size / 2, y - size / 2 + r * 0.04, size, size)
-  } else if (entry.status === 'missing') {
+  if (entry.status === 'missing') {
     g.globalAlpha = 0.28
     g.fillStyle = ELENCO[person.id].color
     g.fillRect(x - r, y - r, r * 2, r * 2)
@@ -239,22 +236,41 @@ function drawPerson(g, person, x, y, r, entry) {
   }
   g.restore()
 
+  // El círculo es el soporte, nunca una máscara de la cara o las orejas.
+  if (entry.status === 'ready') {
+    const im = entry.img
+    const scale = (inner * 1.85) / Math.max(im.naturalWidth, im.naturalHeight)
+    const w = im.naturalWidth * scale
+    const h = im.naturalHeight * scale
+    g.imageSmoothingQuality = 'high'
+    g.drawImage(im, x - w / 2, y - h / 2 - 3, w, h)
+  }
+
   g.font = '400 21px Lilita,sans-serif'
   const w = g.measureText(person.name).width + 22
   g.fillStyle = INK
-  roundRect(g, x - w / 2, y + r - 17, w, 28, 14)
+  roundRect(g, x - w / 2, y + r - 6, w, 27, 13)
   g.fill()
   g.fillStyle = CREAM
   g.textAlign = 'center'
-  g.fillText(person.name, x, y + r + 4)
+  g.fillText(person.name, x, y + r + 14)
 }
 
-function drawFamily(g, model, art) {
-  const r = 58
-  const spacing = 138
-  for (const [row, y] of [['atras', 246], ['adelante', 370]]) {
+/** Espacio fijo de impresión. Cada retrato reserva también su rótulo inferior. */
+export function postalLayout(model) {
+  const faces = []
+  for (const [row, y] of [['atras', 236], ['adelante', 372]]) {
     const people = model.cast.filter((p) => p.row === row)
-    people.forEach((p, i) => drawPerson(g, p, PHOTO_W / 2 + (i - (people.length - 1) / 2) * spacing, y, r, art.portraits.get(p.id)))
+    people.forEach((person, i) => faces.push({
+      person, x: PHOTO_W / 2 + (i - (people.length - 1) / 2) * 126, y, r: 54,
+    }))
+  }
+  return {
+    faces,
+    quotes: [{ x: 40, y: 236, w: 192, right: true }, { x: 1048, y: 236, w: 192, right: false }],
+    medals: model.medals.map((_, i) => ({
+      x: 40 + (i % 3) * 404, y: 466 + Math.floor(i / 3) * 110, w: 392, h: 98,
+    })),
   }
 }
 
@@ -347,10 +363,12 @@ function drawPostcard(g, model, art) {
   drawFrame(g)
   drawTitle(g, model)
   drawStamp(g, model)
-  drawFamily(g, model, art)
-  drawQuote(g, model.quotes[0], 68, 196, 210, true)
-  drawQuote(g, model.quotes[1], 1002, 222, 210, false)
-  model.medals.forEach((m, i) => drawMedal(g, m, 40 + (i % 3) * 404, 466 + Math.floor(i / 3) * 110, 392, 98))
+  const layout = postalLayout(model)
+  for (const { person, x, y, r } of layout.faces) {
+    drawPerson(g, person, x, y, r, art.portraits.get(person.id))
+  }
+  layout.quotes.forEach(({ x, y, w, right }, i) => drawQuote(g, model.quotes[i], x, y, w, right))
+  layout.medals.forEach(({ x, y, w, h }, i) => drawMedal(g, model.medals[i], x, y, w, h))
   g.restore()
 }
 
@@ -366,7 +384,15 @@ const CSS = `
 .pf{position:absolute;inset:0;overflow:hidden;background:#5a2a18;color:#fff4d2;font:900 clamp(14px,2.4vh,18px)/1.25 Nuni,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;isolation:isolate}
 .pf *{box-sizing:border-box}
 .pf-ambient{position:absolute;inset:-24px;background:url(${BACKDROP_URL}) center/cover no-repeat;filter:blur(18px) brightness(.62) saturate(1.15);transform:scale(1.06)}
-.pf-card{position:absolute;border-radius:10px;overflow:hidden;box-shadow:0 6px 0 #8d482a,0 22px 46px #1d0a04cc;animation:pfdrop .62s cubic-bezier(.2,1.1,.36,1) backwards}
+.pf-card{position:absolute;border-radius:10px;overflow:hidden;box-shadow:0 6px 0 #8d482a,0 22px 46px #1d0a04cc;opacity:0}
+.pf-card.is-developed{opacity:1}
+.pf-card.is-developed::after{content:"";position:absolute;inset:0;pointer-events:none;background:#fff4d2;opacity:0}
+@media(prefers-reduced-motion:no-preference){
+  .pf:not(.pf--rm) .pf-card.is-developed{animation:pfdrop .55s cubic-bezier(.18,.95,.35,1) backwards}
+  .pf:not(.pf--rm) .pf-card.is-developed::after{animation:pfexpose .58s ease-out both}
+  @keyframes pfexpose{0%{opacity:.12}14%{opacity:.76}100%{opacity:0}}
+}
+@media(prefers-reduced-motion:reduce){.pf-btn{transition:none}}
 .pf-photo{position:static;display:block;width:100%;height:100%}
 .pf-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .pf-side{position:absolute;display:flex;flex-direction:column;justify-content:center;gap:12px}
@@ -381,9 +407,9 @@ const CSS = `
 .pf-btn--gold{background:linear-gradient(180deg,#ffe46b 0%,#ffc933 100%);min-height:60px}
 .pf-icon{width:48px;height:48px;min-height:48px;padding:0;flex:none;border-radius:50%;display:grid;place-items:center}
 .pf-icon svg{width:25px;height:25px}
-.pf-status{min-height:2.5em;text-align:center;text-shadow:0 1px 4px #2a0f06}
+.pf-status{min-height:2.5em;text-align:center;text-shadow:0 1px 4px #000a}
 .pf-status.is-bad{color:#ffc9b5}
-@keyframes pfdrop{0%{opacity:0;transform:translateY(-34px) rotate(-5deg) scale(1.07)}100%{opacity:1;transform:none}}
+@keyframes pfdrop{0%{opacity:.6;transform:translateY(-12px) rotate(-1.2deg) scale(.98)}100%{opacity:1;transform:none}}
 @media (max-height:460px){
   .pf-side{gap:9px}
   .pf-btn{min-height:48px}
@@ -480,7 +506,7 @@ export function mountPostal({ container, audio, cast, summary, onReplay, onBack 
   )
   const fx = el('canvas', 'pf-fx', { 'aria-hidden': 'true' })
   const fxPen = fx.getContext('2d')
-  root.append(el('style', '', { text: CSS }), el('div', 'pf-ambient', { 'aria-hidden': 'true' }), card, fx, side)
+  root.append(el('style', '', { text: CSS }), el('div', 'pf-ambient', { 'aria-hidden': 'true' }), fx, card, side)
   container.append(root)
 
   // ---------- Layout: foto 16:9 a la izquierda, botones a la derecha y sobre «Privado» ----------
@@ -515,9 +541,12 @@ export function mountPostal({ container, audio, cast, summary, onReplay, onBack 
   // ---------- Composición ----------
   const fonts = ['400 40px Lilita', '900 20px Nuni'].map((f) => doc.fonts?.load?.(f).catch(() => {}))
   const composed = Promise.all([art.backdrop.done, ...[...art.portraits.values()].map((p) => p.done), ...fonts]).then(() => {
-    if (!destroyed) drawPostcard(pen, model, art)
+    if (destroyed) return
+    drawPostcard(pen, model, art)
+    card.classList.add('is-developed')
+    sfx('camera')
+    if (!reduce && model.totalStars > 0) burst()
   })
-  drawPostcard(pen, model, art)
 
   // ---------- Descarga ----------
   const openUrls = new Map() // url → timer que la libera
@@ -538,6 +567,7 @@ export function mountPostal({ container, audio, cast, summary, onReplay, onBack 
     setStatus('Armando la postal…')
     try {
       await composed
+      if (destroyed) return
       const blob = await new Promise((resolve) => photo.toBlob(resolve, 'image/png'))
       if (destroyed) return
       if (!blob) throw new Error('El navegador no generó el PNG')
@@ -549,8 +579,8 @@ export function mountPostal({ container, audio, cast, summary, onReplay, onBack 
       root.append(link)
       link.click()
       link.remove()
-      setStatus('¡Postal guardada en tus descargas!')
-      sfx('serveImpact')
+      setStatus('Descarga iniciada · PNG de 1280 × 720')
+      sfx('shine')
     } catch {
       if (!destroyed) setStatus('No se pudo guardar la postal. Probá de nuevo.', true)
     } finally {
@@ -574,8 +604,7 @@ export function mountPostal({ container, audio, cast, summary, onReplay, onBack 
     syncMute()
   }
   syncMute()
-  // El mapa no marca la Postal como capítulo activo y su atajo de M sigue escuchando:
-  // se atiende en captura y se corta ahí, o la misma tecla silenciaría dos veces.
+  // Consumir el atajo una sola vez, incluso si se usa sin el mapa.
   win.addEventListener('keydown', (e) => {
     if (e.metaKey || e.altKey || e.ctrlKey || e.repeat) return
     if (e.code !== 'KeyM' && e.code !== 'Escape') return
@@ -641,11 +670,7 @@ export function mountPostal({ container, audio, cast, summary, onReplay, onBack 
       fxPen.restore()
     }
   }
-  if (model.totalStars > 0) sfx('fanfare', Math.max(1, Math.round((model.totalStars / model.maxStars) * 3)))
-  if (!reduce) {
-    if (model.totalStars > 0) burst()
-    raf = win.requestAnimationFrame(tick)
-  }
+  if (!reduce) raf = win.requestAnimationFrame(tick)
   downloadBtn.focus()
 
   return {
