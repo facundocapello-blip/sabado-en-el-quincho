@@ -381,7 +381,7 @@ const ICON_MUTED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h
 const CSS = `
 @font-face{font-family:Lilita;src:url(${FONT_LILITA})}
 @font-face{font-family:Nuni;src:url(${FONT_NUNI});font-weight:900}
-.pf{position:absolute;inset:0;overflow:hidden;background:#5a2a18;color:#fff4d2;font:900 clamp(14px,2.4vh,18px)/1.25 Nuni,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;isolation:isolate}
+.pf{position:absolute;inset:0;overflow:hidden;overflow:clip;background:#5a2a18;color:#fff4d2;font:900 clamp(14px,2.4vh,18px)/1.25 Nuni,sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;isolation:isolate}
 .pf *{box-sizing:border-box}
 .pf-ambient{position:absolute;inset:-24px;background:url(${BACKDROP_URL}) center/cover no-repeat;filter:blur(18px) brightness(.62) saturate(1.15);transform:scale(1.06)}
 .pf-card{position:absolute;border-radius:10px;overflow:hidden;box-shadow:0 6px 0 #8d482a,0 22px 46px #1d0a04cc;opacity:0}
@@ -671,7 +671,7 @@ export function mountPostal({ container, audio, cast, summary, onReplay, onBack 
     }
   }
   if (!reduce) raf = win.requestAnimationFrame(tick)
-  downloadBtn.focus()
+  downloadBtn.focus({ preventScroll: true })
 
   return {
     destroy() {

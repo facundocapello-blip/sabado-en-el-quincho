@@ -41,6 +41,7 @@ const PENDING_VIGNETTES = Object.freeze({
 
 // HUD local: la ilustración queda libre, con señales junto al camino, debajo de cada diorama.
 const MAP_STYLE = `
+.saga-map,.saga-stage{overflow:clip}
 .saga-map .world-board{container-type:size}
 .saga-map .world-board::after{background:linear-gradient(180deg,#11291f91,transparent 22% 72%,#10291dd9)}
 .saga-map .map-top,.saga-map .map-footer{flex-wrap:nowrap;left:max(12px,var(--side))}
@@ -56,7 +57,7 @@ const MAP_STYLE = `
   --seal:clamp(32px,5cqw,60px);--label:clamp(13px,1.54cqw,22px);
   width:max-content;max-width:29cqw;min-height:44px;flex-direction:row;gap:0;isolation:isolate;
   padding:0;line-height:1;box-shadow:none!important;touch-action:manipulation;
-  filter:drop-shadow(0 3px 0 #49281f) drop-shadow(0 4px 3px #0004)
+  filter:drop-shadow(0 3px 0 #0009) drop-shadow(0 4px 3px #0004)
 }
 .saga-map .stop-index{
   display:grid;place-items:center;flex:none;z-index:1;
@@ -77,7 +78,8 @@ const MAP_STYLE = `
 .saga-map .is-done .stop-name small{color:var(--forest)}
 .saga-map .is-pending .stop-index{background:#644536}
 .saga-map .is-pending .stop-name{background:#ebddbf}
-.saga-map .map-pin:hover{transform:translate(-50%,-54%) scale(1.025)}
+.saga-map .world-pins .map-pin{transform:translate(-50%,-50%)}
+.saga-map .map-pin:not(:disabled):hover .stop-name{background:#ffe483}
 .saga-map .map-pin:active{transform:translate(-50%,-48%) scale(.97)}
 .saga-map button:focus-visible{outline:3px solid white;outline-offset:5px}
 .saga-map .map-footer{bottom:max(10px,env(safe-area-inset-bottom));right:max(178px,var(--side));gap:14px}
@@ -236,7 +238,6 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
       speaker: ch.leadId,
       pose: 'talk',
       line: ELENCO[ch.leadId]?.lines?.signature || ch.subtitle,
-      tag: 'En taller',
     }
     const person = ELENCO[v.speaker] || ELENCO[ch.leadId]
     const sceneBg = getBackdrop(ch.id)
