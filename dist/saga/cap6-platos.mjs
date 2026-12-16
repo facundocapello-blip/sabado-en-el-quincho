@@ -53,9 +53,9 @@ const PILE = Object.freeze([
   Object.freeze({ nx: 0.075, ny: 0.71, rot: 0.08 }),
 ])
 const RACK = Object.freeze([
-  Object.freeze({ nx: 0.8, ny: 0.61, rot: -0.08 }),
+  Object.freeze({ nx: 0.783, ny: 0.61, rot: -0.08 }),
   Object.freeze({ nx: 0.87, ny: 0.595, rot: 0.05 }),
-  Object.freeze({ nx: 0.94, ny: 0.61, rot: 0.1 }),
+  Object.freeze({ nx: 0.957, ny: 0.61, rot: 0.1 }),
   Object.freeze({ nx: 0.835, ny: 0.735, rot: 0.04 }),
   Object.freeze({ nx: 0.91, ny: 0.735, rot: -0.04 }),
 ])
@@ -80,7 +80,7 @@ const STAINS = Object.freeze({
 const CSS = `
 @font-face{font-family:Lilita;src:url(${FONT_LILITA})}
 @font-face{font-family:Nuni;src:url(${FONT_NUNI});font-weight:900}
-.c6{position:absolute;inset:0;overflow:hidden;background:#3a2416;color:#fff4d2;font:900 clamp(14px,2.5vh,20px)/1.2 Nuni,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;isolation:isolate}
+.c6{position:absolute;inset:0;overflow:hidden;overflow:clip;background:#3a2416;color:#fff4d2;font:900 clamp(14px,2.5vh,20px)/1.2 Nuni,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;isolation:isolate}
 .c6 *{box-sizing:border-box}
 .c6 [hidden]{display:none!important}
 .c6-ambient{position:absolute;inset:-24px;background:url(${BACKDROP_URL}) center/cover no-repeat;filter:blur(20px) brightness(.6) saturate(1.12);transform:scale(1.06)}
@@ -100,15 +100,16 @@ const CSS = `
 .c6-btn--gold{background:linear-gradient(180deg,#ffe46b 0%,#ffc933 100%)}
 .c6-icon{width:48px;height:48px;padding:0;flex:none;border-radius:50%}
 .c6-icon svg{width:25px;height:25px}
-.c6-title{flex:1;min-width:0;text-align:center;font:400 clamp(18px,4vh,30px)/1.15 Lilita,sans-serif;color:#fff4d2;-webkit-text-stroke:.13em #49281f;paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:drop-shadow(0 .07em #5b2817)}
+.c6-title{flex:1;min-width:0;text-align:center;font:400 clamp(18px,4vh,30px)/1.15 Lilita,sans-serif;color:#fff4d2;-webkit-text-stroke:.13em #49281f;paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:drop-shadow(0 .07em #0005)}
 .c6-title small{color:#ffd443;font-size:.64em;margin-right:.35em}
 .c6-clock{flex:none;min-width:4.6em;height:42px;border-radius:99px;background:#2a1711e8;border:2.5px solid #ffd44388;color:#fff4d2;display:inline-flex;align-items:center;justify-content:center;padding:0 .85em;font-size:.88em;box-shadow:0 4px 10px #0006;font-variant-numeric:tabular-nums}
 .c6-clock.is-low{background:#a62f1bf2;border-color:#ffe37c;animation:c6pulse .55s ease-in-out infinite alternate}
 
 .c6-cast-card{position:absolute;z-index:6;display:flex;align-items:center;gap:8px;padding:4px 11px 4px 4px;border-radius:99px;background:rgba(32,19,14,.84);border:2.5px solid #ffd44388;box-shadow:0 6px 16px rgba(0,0,0,.45);pointer-events:none;transform-origin:0 50%;transition:transform .24s cubic-bezier(.22,1.3,.36,1),opacity .2s,border-color .2s;max-width:min(290px,30vw)}
 .c6-cast-card.is-right{flex-direction:row-reverse;padding:4px 4px 4px 11px;text-align:right;transform-origin:100% 50%}
-.c6-cast-card.is-quiet{opacity:.86;transform:scale(.92)}
-.c6-cast-card.is-speaking{opacity:1;border-color:#ffd443;transform:scale(1.03);z-index:7}
+.c6-cast-card.is-quiet{display:none}
+.c6-cast-card.is-speaking{opacity:1;border-color:#ffd443;animation:c6speak .21s ease-out;z-index:7}
+@keyframes c6speak{from{opacity:.4;transform:translateY(-5px)}to{opacity:1;transform:none}}
 .c6-cast-card.is-alert{border-color:#ff724c;background:rgba(122,30,16,.92)}
 .c6-avatar{width:clamp(40px,6.8vh,54px);height:clamp(40px,6.8vh,54px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#f5dfb0 100%);border:2.5px solid #fff4d2;overflow:hidden;flex:none;display:grid;place-items:center;box-shadow:0 3px 8px #0006}
 .c6-avatar img{width:92%;height:92%;object-fit:contain;display:block}
@@ -117,8 +118,7 @@ const CSS = `
 .c6-cast-line{display:block;font-size:.76em;overflow-wrap:break-word}
 .c6-cepi,.c6-lale{left:max(12px,env(safe-area-inset-left))}
 .c6-facu,.c6-zelois{right:max(12px,env(safe-area-inset-right))}
-.c6-cepi,.c6-facu{top:68px}
-.c6-lale,.c6-zelois{top:146px}
+.c6-cast-card{top:72px}
 
 .c6-zone{position:absolute;z-index:4;background:transparent!important;border:0;box-shadow:none!important;border-radius:26px;padding:0;cursor:pointer}
 .c6-zone:active{transform:none}
@@ -130,17 +130,25 @@ const CSS = `
 .c6-meter-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(180deg,#bff1ff,#5fc4e8);transition:width .1s linear}
 .c6-meter.is-ready .c6-meter-fill{background:linear-gradient(180deg,#ffe98a,#ffc933)}
 .c6-pill{position:absolute;z-index:5;transform:translate(-50%,-50%);background:#26140ee8;border:2px solid #ffd44388;color:#ffd443;border-radius:99px;padding:.26em .8em;font:400 .84em/1.1 Lilita,sans-serif;pointer-events:none;box-shadow:0 4px 10px #0006;white-space:nowrap}
+.c6-rack{position:static;transform:none;display:inline-flex;align-items:center;height:42px;flex:none;color:#fff4d2;background:var(--forest,#153d34);border-color:#ffdf7f;pointer-events:none}
 .c6-rinse-tag{background:linear-gradient(180deg,#ffe46b,#ffc933);border-color:#49281f;color:#49281f;font-size:1.05em;animation:c6tag .5s ease-in-out infinite alternate}
 
 .c6-pops{position:absolute;inset:0;z-index:9;pointer-events:none}
-.c6-pop{position:absolute;transform:translate(-50%,-50%);font:400 clamp(17px,3.8vh,30px)/1 Lilita,sans-serif;color:#ffd443;-webkit-text-stroke:.13em #49281f;paint-order:stroke fill;white-space:nowrap;animation:c6pop .95s cubic-bezier(.16,1,.3,1) forwards;filter:drop-shadow(0 3px 4px #0007)}
-.c6-pop--bad{color:#ff9a7c}
-.c6-pop--good{color:#a8f77e}
-.c6-banner{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);font:400 clamp(30px,8.2vh,64px)/1 Lilita,sans-serif;color:#ffd443;-webkit-text-stroke:.12em #49281f;paint-order:stroke fill;white-space:nowrap;animation:c6banner 1.3s cubic-bezier(.2,1.2,.35,1) forwards;filter:drop-shadow(0 .08em #5b2817) drop-shadow(0 12px 24px #0008)}
+.c6-pop,.c6-banner{
+  position:absolute;left:50%;top:31%;transform:translate(-50%,-50%);
+  width:max-content;max-width:min(36vw,480px);text-align:center;text-wrap:balance;
+  font:400 clamp(18px,4.2vh,34px)/1.05 Lilita,sans-serif;color:#ffe382;
+  background:#321c13ed;border:2px solid #fff4d2;border-radius:16px;
+  padding:.28em .63em;box-shadow:0 4px 0 #0004;
+  animation:c6pop .93s ease-out forwards
+}
+.c6-pop--bad{color:#fff4d2;background:#993920}
+.c6-pop--good{color:#fff4d2;background:#174c3c}
+.c6-banner{font-size:clamp(21px,5vh,38px);background:#ffdf71;color:#49281f;border-color:#49281f;animation-duration:1.28s}
 
 .c6-overlay{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(38,20,10,.7);backdrop-filter:blur(3px);padding:64px 14px}
 .c6-card{background:#fff4d2;color:#49281f;border:4px solid #49281f;border-radius:24px;box-shadow:0 8px 0 #8d482a,0 18px 40px #0009;padding:clamp(14px,2.8vh,26px) clamp(16px,2.8vw,30px);width:min(660px,100%);max-height:100%;overflow:auto;display:grid;grid-template-columns:auto 1fr;gap:clamp(12px,2.2vw,24px);align-items:center;animation:c6in .3s cubic-bezier(.22,1.25,.36,1)}
-.c6-card>img{height:clamp(92px,30vh,210px);width:auto;max-width:26vw;object-fit:contain;filter:drop-shadow(0 8px 12px #49281f44)}
+.c6-card>img{height:clamp(92px,30vh,210px);width:auto;max-width:26vw;object-fit:contain;filter:drop-shadow(0 8px 12px #0003)}
 .c6-card h2{font:400 clamp(22px,5vh,38px)/1.05 Lilita,sans-serif;margin:0 0 .18em;color:#803e26}
 .c6-card p{margin:.24em 0;font-size:.9em}
 .c6-card ol{margin:.28em 0;padding-left:1.25em;font-size:.88em}
@@ -154,8 +162,11 @@ const CSS = `
 .c6-chip{display:inline-block;background:#49281f;color:#fff4d2;border-radius:99px;padding:.16em .65em;margin:.22em .25em 0 0;font-size:.78em}
 .c6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-@keyframes c6pop{0%{opacity:0;transform:translate(-50%,-25%) scale(.45)}18%{opacity:1;transform:translate(-50%,-68%) scale(1.14)}34%{transform:translate(-50%,-82%) scale(1)}100%{opacity:0;transform:translate(-50%,-185%) scale(.96)}}
-@keyframes c6banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-6deg)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1) rotate(-3deg)}35%{transform:translate(-50%,-50%) scale(1) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1) rotate(-3deg)}}
+@keyframes c6pop{
+  0%{opacity:.5;transform:translate(-50%,-30%) scale(.93)}
+  20%,78%{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  100%{opacity:0;transform:translate(-50%,-67%) scale(.98)}
+}
 @keyframes c6pulse{to{transform:scale(1.06)}}
 @keyframes c6tag{from{transform:translate(-50%,-50%) scale(1)}to{transform:translate(-50%,-50%) scale(1.1)}}
 @keyframes c6fade{0%{opacity:0}18%{opacity:1}78%{opacity:1}100%{opacity:0}}
@@ -165,8 +176,7 @@ const CSS = `
 @media (max-height:460px){
   .c6-hud{gap:7px;padding-top:max(6px,env(safe-area-inset-top))}
   .c6-clock{height:38px;font-size:.82em}
-  .c6-cepi,.c6-facu{top:58px}
-  .c6-lale,.c6-zelois{top:102px}
+  .c6-cast-card{top:63px}
   .c6-cast-card{padding:2px 9px 2px 2px;gap:6px;max-width:min(236px,29vw)}
   .c6-cast-card.is-right{padding:2px 2px 2px 9px}
   .c6-avatar{width:34px;height:34px}
@@ -177,6 +187,9 @@ const CSS = `
   .c6-pill{font-size:12px}
   .c6-rinse-tag{font-size:14px}
   .c6-overlay{padding:52px 12px 58px}
+}
+@media (prefers-reduced-motion:reduce){
+  .c6 *{animation:none!important;transition:none!important}
 }
 .c6--rm .c6-pop,.c6--rm .c6-banner{animation-name:c6fade}
 .c6--rm .c6-card,.c6--rm .c6-stars .on,.c6--rm .c6-clock.is-low,.c6--rm .c6-rinse-tag{animation:none}
@@ -195,7 +208,7 @@ const easeInOut = (t) => {
 const NAMES = { cepi: 'Cepi', facu: 'Facu', lale: 'Lale', zelois: 'Ze Lois' }
 const ENTER_TIME = 0.42
 const FLY_TIME = 0.6
-const SPLASH_EVERY = 0.2
+const SPLASH_EVERY = 0.105
 const SMALL = 0.44 // escala de las piezas apoyadas en la mesada
 
 export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) {
@@ -296,19 +309,19 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
 
   const pileTag = el('div', 'c6-pill', { 'aria-hidden': 'true' })
   const rackTag = el('div', 'c6-pill c6-rack', { 'aria-hidden': 'true' })
-  const rinseTag = el('div', 'c6-pill c6-rinse-tag', { 'aria-hidden': 'true', text: '¡Al chorro!' })
+  const rinseTag = el('div', 'c6-pill c6-rinse-tag', { 'aria-hidden': 'true', text: 'Tocá para enjuagar' })
   const pops = el('div', 'c6-pops', { 'aria-hidden': 'true' })
 
   const hud = el('div', 'c6-hud')
   const backBtn = el('button', 'c6-btn c6-icon', { type: 'button', 'data-act': 'back', 'aria-label': 'Volver al mapa del sábado', html: ICON_BACK })
   const clock = el('div', 'c6-clock', { 'aria-hidden': 'true' })
   const muteBtn = el('button', 'c6-btn c6-icon', { type: 'button', 'data-act': 'mute' })
-  hud.append(backBtn, el('div', 'c6-title', { html: '<small>15:30</small>¿Quién lava los platos?' }), clock, muteBtn)
+  hud.append(backBtn, el('div', 'c6-title', { html: '<small>15:30</small>¿Quién lava los platos?' }), rackTag, clock, muteBtn)
 
   const overlay = el('div', 'c6-overlay')
   const live = el('div', 'c6-sr', { 'aria-live': 'polite' })
 
-  board.append(makeImg(BACKDROP_URL, '', 'c6-bg'), el('div', 'c6-vignette'), canvas, scrubZone, rinseZone, meter, pileTag, rackTag, rinseTag, pops)
+  board.append(makeImg(BACKDROP_URL, '', 'c6-bg'), el('div', 'c6-vignette'), canvas, scrubZone, rinseZone, meter, pileTag, rinseTag, pops)
   stage.append(board, ...Object.values(cards).map((c) => c.card))
   root.append(el('style', '', { text: CSS }), el('div', 'c6-ambient', { 'aria-hidden': 'true' }), stage, hud, overlay, live)
   container.append(root)
@@ -357,6 +370,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
   const P = (a) => ({ x: a.nx * L.bw, y: a.ny * L.bh })
   const spongeRest = () => ({ x: L.bw * 0.465, y: L.bh * 0.66 })
   function layout() {
+    resetPointer()
     const r = container.getBoundingClientRect()
     const W = Math.max(320, Math.round(r.width || win.innerWidth))
     const H = Math.max(260, Math.round(r.height || win.innerHeight))
@@ -369,11 +383,11 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     canvas.height = Math.round(bh * dpr)
     layers.clear()
 
-    place(scrubZone, bw * 0.255, bh * 0.555, bw * 0.24, bh * 0.35)
-    place(rinseZone, bw * 0.505, bh * 0.6, bw * 0.24, bh * 0.29)
+    place(scrubZone, bw * 0.255, bh * 0.555, bw * 0.24, bh * 0.34)
+    // El cartel «Tocá para enjuagar» también tiene que responder al dedo.
+    place(rinseZone, bw * 0.505, bh * 0.58, bw * 0.24, bh * 0.41)
     place(meter, bw * 0.26, bh * 0.9, bw * 0.24, bh * 0.085)
     place(pileTag, bw * 0.14, bh * 0.94)
-    place(rackTag, bw * 0.87, bh * 0.5)
     place(rinseTag, bw * 0.62, bh * 0.935)
     Object.assign(sponge, spongeRest())
   }
@@ -460,7 +474,14 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
   function drawFoam(g, w, h) {
     g.save()
     g.globalCompositeOperation = 'source-atop'
-    for (let i = 0; i < 90; i++) softDot(g, rand() * w, rand() * h, w * (0.02 + rand() * 0.055), '244,250,255', 0.7)
+    g.fillStyle = 'rgba(151,222,244,.34)'
+    g.fillRect(0, 0, w, h)
+    for (let i = 0; i < 60; i++) {
+      const x = rand() * w, y = rand() * h
+      const r = Math.min(w, h) * (.028 + rand() * .078)
+      softDot(g, x, y, r, '239,251,255', .72)
+      if (i % 2) g.drawImage(bubbles[i % 3], x - r, y - r, r * 2, r * 2)
+    }
     g.restore()
   }
 
@@ -471,10 +492,14 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     const ready = pairReady(piece.prop)
     let w = Math.min(L.boxW, L.boxH)
     let h = w
+    // Ambos WebP del plato de 224 px llegan cortados por la derecha.
+    // Completar los 15 px del borde con el labio opuesto, sin estirar el dibujo.
+    const trim = (im) => piece.prop === 'plato' && im.naturalWidth === 224 ? 15 : 0
     if (ready) {
       const im = sprites.get(art.dirty).img
-      const k = Math.min(L.boxW / im.naturalWidth, L.boxH / im.naturalHeight)
-      w = im.naturalWidth * k
+      const sourceW = im.naturalWidth + trim(im)
+      const k = Math.min(L.boxW / sourceW, L.boxH / im.naturalHeight)
+      w = sourceW * k
       h = im.naturalHeight * k
     }
     const pw = w * dpr
@@ -485,8 +510,18 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
       return c
     }
     const base = (g, name) => {
-      if (ready) g.drawImage(sprites.get(name).img, 0, 0, pw, ph)
-      else drawFicha(g, pw, art.icon, art.label)
+      if (!ready) return drawFicha(g, pw, art.icon, art.label)
+      const im = sprites.get(name).img
+      const missing = trim(im)
+      const scale = pw / (im.naturalWidth + missing)
+      if (missing) {
+        g.save()
+        g.translate(pw, 0)
+        g.scale(-1, 1)
+        g.drawImage(im, 0, 0, missing + 2, im.naturalHeight, 0, 0, (missing + 2) * scale, ph)
+        g.restore()
+      }
+      g.drawImage(im, 0, 0, im.naturalWidth * scale, ph)
     }
     const stain = STAINS[piece.id]
     const set = {
@@ -558,20 +593,23 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     if (!reduce && hitstop <= 0) hitstop = sec
   }
   function floatText(cls, text, life) {
+    // Una sola línea de respuesta, fuera de la zona que toca el jugador.
+    for (const p of popList.splice(0)) p.node.remove()
     const n = el('div', cls, { text })
     pops.append(n)
     popList.push({ node: n, until: now + life })
     return n
   }
-  function pop(text, x, y, kind = '') {
-    place(floatText(`c6-pop${kind ? ` c6-pop--${kind}` : ''}`, text, 0.96), x, y)
+  function pop(text, kind = '') {
+    floatText(`c6-pop${kind ? ` c6-pop--${kind}` : ''}`, text, .96)
   }
   const banner = (text) => floatText('c6-banner', text, 1.32)
 
   function spawn(kind, x, y, count, spread = 24) {
-    const n = reduce ? Math.ceil(count * 0.25) : count
+    if (reduce) return
+    const n = count
     const unit = L.bh / 720
-    for (let i = 0; i < n && particles.length < 220; i++) {
+    for (let i = 0; i < n && particles.length < 82; i++) {
       const a = -Math.PI / 2 + (rand() - 0.5) * (kind === 'star' ? TAU : 1.8)
       const speed = { bubble: 24 + rand() * 60, drop: 90 + rand() * 170, star: 80 + rand() * 190 }[kind] * unit
       const life = { bubble: 0.8 + rand() * 1.2, drop: 0.3 + rand() * 0.3, star: 0.5 + rand() * 0.45 }[kind]
@@ -592,6 +630,9 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
 
   function say(who, text) {
     live.textContent = `${NAMES[who]}: ${text}`
+    // Sólo un interlocutor por lado, incluso al encadenar piezas rápido.
+    const sameSide = ['cepi', 'lale'].includes(who) ? ['cepi', 'lale'] : ['facu', 'zelois']
+    for (const id of sameSide) if (id !== who) hush(cards[id])
     const c = cards[who]
     c.lineEl.textContent = `«${text}»`
     c.until = now + 2.4 + text.length * 0.032
@@ -611,15 +652,15 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     if (!views.has(id)) views.set(id, { inAt: -9, rinseAt: -9, rinseFrom: null, cleanAt: -9, landed: false, nudgeAt: -9, touched: false, dragX: 0 })
     return views.get(id)
   }
-  function waterSound(bright) {
+  function scrubSound(removed) {
     if (now < nextSplash) return
     nextSplash = now + SPLASH_EVERY
-    sfx('splash', bright)
+    if (typeof audio?.scrub === 'function') sfx('scrub', .55 + removed * .04)
+    else sfx('splash', false)
   }
   function flush() {
     const left = P(LEFT)
     const right = P(RIGHT)
-    const over = L.boxH * 0.42
     for (const e of drainEvents(game)) {
       const v = e.id ? view(e.id) : null
       switch (e.type) {
@@ -638,15 +679,15 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
         case 'burst': {
           v.touched = true
           const set = pieceLayers(game.pieces.find((p) => p.id === e.id))
-          const x = left.x + (e.x * set.w) / 2
-          const y = left.y + (e.y * set.h) / 2
+          const x = left.x + (clamp(e.x, -1, 1) * set.w) / 2
+          const y = left.y + (clamp(e.y, -1, 1) * set.h) / 2
           if (e.type === 'burst') Object.assign(sponge, { burstAt: now, bx: x, by: y })
-          if (rand() < e.removed * 0.25) spawn('bubble', x, y, e.type === 'burst' ? 5 : 2, L.bw * 0.07)
-          waterSound(rand() < 0.5)
+          if (rand() < e.removed * .13) spawn('bubble', x, y, e.type === 'burst' ? 4 : 1, L.bw * 0.07)
+          scrubSound(e.removed)
           break
         }
         case 'ready':
-          pop('¡Espumado!', left.x, left.y - over, 'good')
+          pop('¡Espumado!', 'good')
           live.textContent = 'Pieza espumada: ahora al chorro, en la bacha derecha'
           spawn('bubble', left.x, left.y, 16, L.boxW * 0.8)
           addTrauma(0.1)
@@ -654,26 +695,27 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
           break
         case 'early':
           v.nudgeAt = now
-          pop('Falta esponja', left.x, left.y - over, 'bad')
+          pop('Falta esponja', 'bad')
           sfx('ui', false)
           break
         case 'rinse':
           v.rinseAt = now
           v.rinseFrom = { x: left.x + v.dragX, y: left.y }
-          sfx('splash', true)
+          sfx(typeof audio?.rinse === 'function' ? 'rinse' : 'splash', true)
+          resetPointer()
           break
         case 'clean':
           v.cleanAt = now
           hitStop(e.boss ? 0.05 : 0.04)
           addTrauma(e.boss ? 0.42 : 0.2)
           spawn('star', right.x, right.y, e.boss ? 34 : 14, L.boxW * 0.6)
-          pop(e.boss ? '¡Brilla la tabla!' : '¡Impecable!', right.x, right.y - over, 'good')
+          pop(e.boss ? '¡Brilla la tabla!' : '¡Impecable!', 'good')
           if (e.boss) sfx('fanfare', 3)
           break
         case 'finish':
           mode = 'ending'
           endAt = now
-          pointer.id = null
+          resetPointer()
           if (e.result.flags.cocinaImpecable) banner('¡Cocina impecable!')
           else {
             banner('¡Se fue la hora!')
@@ -706,10 +748,11 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
 
   function showIntro() {
     const list = el('ol')
+    const touch = Boolean(win.matchMedia?.('(pointer: coarse)').matches)
     list.append(
-      el('li', '', { text: 'Frotá la mugre arrastrando la esponja (o Espacio).' }),
-      el('li', '', { text: 'Cuando quede espumada, tocá la bacha derecha para enjuagar (o Enter).' }),
-      el('li', '', { text: 'Son cinco piezas en 40 segundos. La última es brava: la tabla del asado.' }),
+      el('li', '', { text: touch ? 'Frotá la pieza con el dedo.' : 'Frotá con el mouse o apretá Espacio.' }),
+      el('li', '', { text: touch ? 'Con espuma, arrastrala a la derecha o tocá la otra bacha.' : 'Cuando haga espuma, enjuagá a la derecha o con Enter.' }),
+      el('li', '', { text: 'Cinco piezas en 40 segundos. ¡Guardá fuerza para la tabla!' }),
     )
     const start = button('start', '¡A la bacha!', true, startPlay)
     showCard(cast.pose('cepi', 'talk'), [
@@ -719,7 +762,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
       list,
       actionRow(start),
     ])
-    start.focus()
+    start.focus({ preventScroll: true })
   }
 
   function showSummary(res) {
@@ -754,9 +797,11 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
       chips,
       actionRow(seguir, button('again', 'Otra tanda', false, startPlay)),
     ])
-    seguir.focus()
+    seguir.focus({ preventScroll: true })
   }
 
+  // Al reentrar en la bacha el foco no debe desplazar el HUD hacia el margen
+  // del fondo difuminado, que sobresale del viewport.
   function startPlay() {
     if (reported) return
     sfx('unlock')
@@ -768,14 +813,15 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     particles.length = 0
     layers.clear()
     views.clear()
-    pointer.id = null
+    resetPointer()
+    nextSplash = 0
     for (const p of popList.splice(0)) p.node.remove()
     Object.values(cards).forEach(hush)
     overlay.hidden = true
     overlay.replaceChildren()
     flush()
     syncDom()
-    scrubZone.focus()
+    scrubZone.focus({ preventScroll: true })
   }
 
   // ---------- Acciones del jugador ----------
@@ -791,6 +837,15 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     flush()
   }
 
+  function resetPointer() {
+    const id = pointer.id
+    pointer.id = null
+    pointer.inside = false
+    const piece = game && currentPiece(game)
+    if (piece?.state === 'espumado') view(piece.id).dragX = 0
+    if (id !== null && scrubZone.hasPointerCapture?.(id)) scrubZone.releasePointerCapture(id)
+  }
+
   function track(e) {
     const r = board.getBoundingClientRect()
     pointer.x = e.clientX - r.left
@@ -798,7 +853,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     pointer.inside = true
   }
   scrubZone.addEventListener('pointerdown', (e) => {
-    if (!playing() || e.button > 0 || pointer.id !== null) return
+    if (!playing() || e.button > 0 || pointer.id !== null || currentPiece(game)?.state === 'enjuague') return
     e.preventDefault()
     track(e)
     Object.assign(pointer, { id: e.pointerId, lx: pointer.x, ly: pointer.y, travel: 0 })
@@ -809,6 +864,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     track(e)
     if (pointer.id === null) return
     const piece = currentPiece(game)
+    if (!piece || piece.state === 'enjuague') return
     const set = pieceLayers(piece)
     const c = P(LEFT)
     const local = (x, y) => [((x - c.x) * 2) / set.w, ((y - c.y) * 2) / set.h]
@@ -818,22 +874,24 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
       // La pieza espumada acompaña al dedo hasta el chorro
       const v = view(piece.id)
       v.dragX = clamp(v.dragX + pointer.x - pointer.lx, 0, (RIGHT.nx - LEFT.nx) * L.bw)
-      if (pointer.x > L.bw * 0.53) rinse(game)
+      if (pointer.x > L.bw * .53 && pointer.x < L.bw * .78 &&
+          pointer.y > L.bh * .53 && pointer.y < L.bh * .99) rinse(game)
     }
     pointer.lx = pointer.x
     pointer.ly = pointer.y
     flush()
   }, { signal })
-  const release = (e) => {
+  scrubZone.addEventListener('pointerup', (e) => {
     if (e.pointerId !== pointer.id) return
-    pointer.id = null
-    if (e.pointerType === 'touch') pointer.inside = false
-    const piece = playing() ? currentPiece(game) : null
-    if (piece?.state === 'espumado') view(piece.id).dragX = 0
-    else if (piece?.state === 'bacha' && pointer.travel < 6) pop('¡Arrastrá la esponja!', pointer.x, pointer.y - 20)
+    if (playing() && currentPiece(game)?.state === 'bacha' && pointer.travel < 6) pop('¡Arrastrá la esponja!')
+    resetPointer()
+  }, { signal })
+  for (const name of ['pointercancel', 'lostpointercapture']) {
+    scrubZone.addEventListener(name, (e) => {
+      if (e.pointerId === pointer.id) resetPointer()
+    }, { signal })
   }
-  scrubZone.addEventListener('pointerup', release, { signal })
-  scrubZone.addEventListener('pointercancel', release, { signal })
+  win.addEventListener('blur', resetPointer, { signal })
   scrubZone.addEventListener('pointerleave', () => { if (pointer.id === null) pointer.inside = false }, { signal })
   // detail 0 = activación desde lector de pantalla, sin puntero
   scrubZone.addEventListener('click', (e) => { if (!e.detail) doBurst() }, { signal })
@@ -872,10 +930,13 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
   doc.addEventListener('visibilitychange', () => {
     paused = Boolean(doc.hidden)
     lastTs = null
-    pointer.id = null
+    resetPointer()
   }, { signal })
 
   // ---------- Sincronización DOM ----------
+  const setText = (node, value) => {
+    if (node.textContent !== value) node.textContent = value
+  }
   function syncDom() {
     const piece = mode === 'play' ? currentPiece(game) : null
     const ready = piece?.state === 'espumado'
@@ -889,15 +950,15 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
       meterFill.style.width = `${Math.min(100, pct / LAVADO.readyAt)}%`
       meter.setAttribute('aria-valuenow', String(pct))
       meter.classList.toggle('is-ready', ready)
-      meterLabel.textContent = ready ? '¡Lista para enjuagar!' : piece.name
+      setText(meterLabel, ready ? '¡Lista!' : piece.name)
     }
     if (game) {
       const pending = game.pieces.filter((p) => p.state === 'pila').length
       const done = game.pieces.filter((p) => p.state === 'limpio').length
-      pileTag.textContent = pending ? `Faltan ${pending}` : '¡Es la última!'
-      rackTag.textContent = `Escurridor ${done}/${PIEZAS.length}`
+      setText(pileTag, pending ? `En espera: ${pending}` : '¡La última!')
+      setText(rackTag, `Escurridor ${done}/${PIEZAS.length}`)
       const rem = Math.ceil(timeRemaining(game))
-      clock.textContent = `${rem} s`
+      setText(clock, `${rem} s`)
       clock.classList.toggle('is-low', mode === 'play' && rem <= 8)
     } else clock.textContent = `${LAVADO.duration} s`
 
@@ -958,6 +1019,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
       const v = view(piece.id)
       const set = pieceLayers(piece)
       const to = P(RACK[i])
+      const rackScale = i < 3 ? .36 : .4
       const u = reduce ? 1 : clamp((now - v.cleanAt) / FLY_TIME, 0, 1)
       if (u < 1) {
         // Anticipación (se agacha), arco parabólico y estela dorada
@@ -966,21 +1028,21 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
         const k = easeInOut((u - 0.12) / 0.88)
         const x = lerp(from.x, to.x, k)
         const y = lerp(from.y, to.y, k) - Math.sin(k * Math.PI) * L.bh * 0.24
-        const sc = lerp(1, SMALL, k)
+        const sc = lerp(1, rackScale, k)
         if (rand() < 0.55) spawn('star', x, y, 1, 10)
-        drawAt(set.clean, set, x, y, sc * (1 + dip), sc * (1 - dip), lerp(0, RACK[i].rot + (piece.boss ? TAU : 0), k))
+        drawAt(set.clean, set, x, y, sc * (1 + dip), sc * (1 - dip), lerp(0, RACK[i].rot, k) - Math.sin(k * Math.PI) * .14)
         return
       }
       if (!v.landed) {
         v.landed = true
         spawn('star', to.x, to.y, piece.boss ? 18 : 7, 30)
-        sfx('pick')
+        sfx(typeof audio?.shine === 'function' ? 'shine' : 'pick')
       }
       const age = now - v.cleanAt - FLY_TIME
       const squash = age < 0.26 && !reduce ? Math.sin((age / 0.26) * Math.PI) * 0.16 : 0
-      const h = set.h * SMALL
-      shadow(to.x, to.y + h * 0.47, set.w * SMALL * 0.46, h * 0.12, 0.36)
-      drawAt(set.clean, set, to.x, to.y + h * squash * 0.5, SMALL * (1 + squash), SMALL * (1 - squash), RACK[i].rot)
+      const h = set.h * rackScale
+      shadow(to.x, to.y + h * 0.47, set.w * rackScale * 0.46, h * 0.12, 0.36)
+      drawAt(set.clean, set, to.x, to.y + h * squash * 0.5, rackScale * (1 + squash), rackScale * (1 - squash), RACK[i].rot)
       const phase = (now * 0.5 + i * 0.37) % 1
       const glint = reduce ? 0.6 : Math.sin(clamp(phase / 0.35, 0, 1) * Math.PI)
       if (glint > 0.02) sparkle(to.x + set.w * 0.12, to.y - set.h * 0.13, set.w * 0.11 * glint, set.w * 0.016, phase * 0.8, `rgba(255,240,180,${0.9 * glint})`)
@@ -1013,7 +1075,8 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
       ctx.stroke()
     }
     const flow = reduce ? 0 : Math.sin(now * 38) * 1.5
-    strand(0, 22, 'rgba(150,214,240,.5)')
+    strand(0, 25, 'rgba(19,99,143,.63)')
+    strand(0, 20, 'rgba(96,202,240,.88)')
     strand(0, 14, 'rgba(214,242,255,.72)')
     strand(-3 + flow, 4, 'rgba(255,255,255,.95)')
     strand(4 - flow, 2.5, 'rgba(255,255,255,.8)')
@@ -1026,12 +1089,12 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     const move = reduce ? 1 : easeOut(u / 0.34)
     const x = lerp(v.rinseFrom.x, right.x, move)
     const y = lerp(v.rinseFrom.y, right.y, move) - Math.sin(move * Math.PI) * L.bh * 0.09
-    const wash = clamp((u - 0.3) / 0.6, 0, 1)
+    const wash = clamp((u - .2) / .68, 0, 1)
     const wobble = reduce || wash <= 0 ? 0 : Math.sin(now * 46) * 0.012
     drawAt(set.clean, set, x, y, 1, 1, wobble)
     drawAt(set.foam, set, x, y, 1, 1, wobble, 1 - wash)
     if (wash > 0) {
-      const hit = { x: right.x, y: right.y - set.h * 0.2 }
+      const hit = { x, y: y - set.h * .2 }
       ctx.save()
       ctx.globalCompositeOperation = 'lighter'
       softDot(ctx, x, y, set.w * 0.8, '255,210,90', 0.28 * wash, 0.3)
@@ -1039,7 +1102,6 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
       drawStream(clamp(wash * 6, 0, 1) * clamp((1 - u) * 12, 0, 1), hit)
       if (rand() < 0.7) spawn('drop', hit.x, hit.y, 2, set.w * 0.3)
       if (rand() < 0.2) spawn('star', x, y, 1, set.w * 0.7)
-      waterSound(true)
     }
     drawSuds(right.x, right.y + set.h * 0.42, set.w * 0.8)
   }
@@ -1059,7 +1121,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     const left = P(LEFT)
     const from = P(PILE[0])
     const age = now - v.inAt
-    const inU = reduce ? 1 : clamp(age / ENTER_TIME, 0, 1)
+    const inU = reduce || v.touched ? 1 : clamp(age / ENTER_TIME, 0, 1)
     const k = easeInOut(inU)
     const landing = (age - ENTER_TIME) / 0.24
     const squash = !reduce && landing > 0 && landing < 1 ? Math.sin(landing * Math.PI) * 0.12 : 0
@@ -1091,25 +1153,30 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
   }
 
   function drawSponge(v, set, ready) {
-    const size = L.bw * 0.092
+    const size = L.bw * (pointer.id !== null ? .077 : .092)
     let target = spongeRest()
     let rot = -0.16
     const burst = now - sponge.burstAt
-    if (burst < 0.24) {
+    if (ready) {
+      target = { x: L.bw * .454, y: L.bh * .632 }
+    } else if (burst < 0.24) {
       const w = reduce ? 0 : Math.sin(burst * 70) * set.w * 0.12
       target = { x: sponge.bx + w, y: sponge.by + w * 0.35 }
     } else if (pointer.id !== null || pointer.inside) {
-      target = { x: pointer.x, y: pointer.y }
+      target = {
+        x: clamp(pointer.x, .263 * L.bw, .492 * L.bw),
+        y: clamp(pointer.y, .575 * L.bh, .835 * L.bh),
+      }
     } else if (!v.touched && !ready && !reduce) {
       // Invitación: la esponja muestra el gesto hasta que el jugador frota
       const left = P(LEFT)
       target = { x: left.x + Math.sin(now * 3.4) * set.w * 0.3, y: left.y + Math.sin(now * 1.7) * set.h * 0.16 }
     }
-    const follow = pointer.id !== null ? 0.85 : 0.3
+    const follow = pointer.id !== null || reduce ? 1 : .36
     const dx = target.x - sponge.x
     sponge.x += dx * follow
     sponge.y += (target.y - sponge.y) * follow
-    rot += clamp(dx / L.bw, -0.1, 0.1) * 3
+    if (!reduce) rot += clamp(dx / L.bw, -0.1, 0.1) * 2.3
     ctx.save()
     ctx.translate(sponge.x, sponge.y)
     shadow(size * 0.04, size * 0.34, size * 0.42, size * 0.14, 0.32)
@@ -1161,7 +1228,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     raf = win.requestAnimationFrame(tick)
     const dt = lastTs === null ? 0.016 : clamp((ts - lastTs) / 1000, 0, 0.05)
     lastTs = ts
-    if (paused) return
+    if (paused || mode === 'intro' || mode === 'done') return
     now += dt
     trauma = Math.max(0, trauma - dt * 2.4)
     for (let i = popList.length - 1; i >= 0; i--) {
@@ -1204,6 +1271,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     destroy() {
       if (destroyed) return
       destroyed = true
+      resetPointer()
       ac.abort()
       ro?.disconnect()
       win.cancelAnimationFrame(raf)
