@@ -58,9 +58,10 @@ const SEAT = Object.freeze({ ema: 0.34, valen: 0.66 })
 const CHAIR = Object.freeze({ top: 0.37, tray: 0.655, base: 0.905, width: 0.245 })
 const HEAD_NY = 0.48
 const MOUTH_NY = 0.535
-const SHARE = Object.freeze({ nx: 0.5, ny: 0.56 })
-const TOY_NY = 0.735
-const LUISA = Object.freeze({ nx: 0.14, ny: 0.56 })
+const TRAY_CUP_OFFSET_NY = -0.045
+const SHARE = Object.freeze({ nx: 0.5, ny: 0.255 })
+const TOY_NY = 0.73
+const LUISA = Object.freeze({ nx: 0.125, ny: 0.565 })
 
 // Lamparitas reales de la guirnalda del fondo (px sobre 1280×720)
 const BULBS = Object.freeze([
@@ -107,16 +108,18 @@ const CSS = `
 
 /* Tarjetas-reacción del elenco */
 .c4-cast-card{position:absolute;z-index:7;display:flex;align-items:center;gap:8px;padding:4px 11px 4px 4px;border-radius:30px;background:rgba(32,19,14,.86);border:2.5px solid #ffd44388;box-shadow:0 6px 16px rgba(0,0,0,.45);pointer-events:none;transition:transform .24s cubic-bezier(.22,1.3,.36,1),opacity .2s,border-color .2s,background .2s}
-.c4-cast-card.is-quiet{opacity:.86;transform:scale(.94)}
-.c4-cast-card.is-speaking{opacity:1;border-color:#ffd443;transform:scale(1.03)}
-.c4-cast-card.is-alert{border-color:#ff724c;background:rgba(132,28,14,.95);transform:scale(1.1)}
+.c4-cast-card.is-quiet{opacity:.88;transform:translate3d(var(--jx,0px),0,0) scale(.94)}
+.c4-cast-card.is-speaking{opacity:1;border-color:#ffd443;transform:translate3d(var(--jx,0px),0,0) scale(1.03)}
+.c4-cast-card.is-alert{border-color:#ff724c;background:rgba(132,28,14,.95);transform:translate3d(var(--jx,0px),0,0) scale(1.08)}
 .c4-avatar{width:clamp(40px,7.2vh,58px);height:clamp(40px,7.2vh,58px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#f5dfb0 100%);border:2.5px solid #fff4d2;overflow:hidden;flex:none;display:grid;place-items:center;box-shadow:0 3px 8px #0006}
 .c4-avatar img{width:94%;height:94%;object-fit:contain;display:block}
+.c4-kichi .c4-avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;transform:scale(1.12);transform-origin:50% 22%}
+.c4-kichi.is-mood-pop .c4-avatar{animation:c4moodpop .34s cubic-bezier(.22,1.4,.36,1)}
 .c4-cast-copy{min-width:0;line-height:1.15}
 .c4-cast-name{display:block;font:400 .78em/1 Lilita,sans-serif;color:#ffd443;letter-spacing:.02em}
 .c4-cast-line{display:block;font-size:.76em;white-space:normal;overflow-wrap:break-word}
-.c4-mery{left:max(12px,env(safe-area-inset-left));bottom:16px;max-width:min(250px,23vw);transform-origin:0 100%}
-.c4-kichi{right:max(12px,env(safe-area-inset-right));top:68px;width:min(312px,33vw);border-radius:24px;transform-origin:100% 0;padding:6px 12px 6px 6px}
+.c4-mery{left:max(12px,env(safe-area-inset-left));bottom:16px;max-width:min(242px,22.5vw);transform-origin:0 100%}
+.c4-kichi{right:max(12px,env(safe-area-inset-right));top:68px;width:min(312px,33vw);border-radius:24px;transform-origin:100% 0;padding:6px 12px 6px 6px;will-change:transform}
 .c4-kichi .c4-cast-copy{flex:1}
 .c4-kichi .c4-avatar{transition:box-shadow .2s,border-color .2s}
 .c4-kichi[data-zone=fruncido] .c4-avatar{border-color:#ffb020;box-shadow:0 0 0 3px #ffb02066}
@@ -131,9 +134,9 @@ const CSS = `
 
 /* Mellis: personaje Pixar 3D integrado de una sola pieza en su sillita (6 cuadros animados) */
 .c4-seat{position:absolute;z-index:2;pointer-events:none}
-.c4-shadow{position:absolute;z-index:0;border-radius:50%;background:radial-gradient(closest-side,rgba(34,14,6,.64),rgba(34,14,6,.34) 55%,rgba(34,14,6,0));pointer-events:none}
+.c4-shadow{position:absolute;z-index:0;border-radius:50%;background:radial-gradient(closest-side,rgba(28,11,4,.72),rgba(34,14,6,.44) 50%,rgba(34,14,6,.16) 76%,rgba(34,14,6,0));filter:blur(2px);pointer-events:none}
 .c4-girl-rig{position:absolute;inset:0;transform-origin:50% 94%;will-change:transform}
-.c4-girl-rig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;opacity:0;filter:drop-shadow(0 8px 10px #2a120848);transition:opacity .055s linear}
+.c4-girl-rig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;opacity:0;filter:drop-shadow(0 9px 11px rgba(32,14,6,.36));transition:opacity .045s linear}
 .c4-girl-rig img.on{opacity:1}
 .c4-chair-ficha{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;border-radius:28%;background:linear-gradient(180deg,#fff9e4,#fff4d2 55%,#f1d9a0);border:5px solid #49281f;box-shadow:inset 0 0 0 4px #ffd443,0 7px 0 #8d482a,0 14px 18px #2a120866;color:#49281f;font:400 clamp(11px,2.2vh,16px)/1 Lilita,sans-serif}
 .c4-chair-ficha b{font:400 4.2em/.95 Lilita,sans-serif;color:#c9496d}
@@ -165,17 +168,18 @@ const CSS = `
 .c4-need-in{display:block;width:100%;height:100%;border-radius:50%;background:#fff9e6;overflow:hidden;padding:3px}
 .c4-need .c4-ficha{border:0;background:none;box-shadow:none}
 .c4-toy{position:absolute;z-index:5;pointer-events:none}
-.c4-share{position:absolute;z-index:9;flex-direction:column;gap:.18em;padding:.35em .5em;border-radius:22px;font-size:clamp(17px,3.5vh,27px);line-height:1.02;text-align:center;box-shadow:none!important;border:4px solid #49281f;transition:none}
-.c4-share .c4-key{font-size:.5em}
-.c4-share-ring{position:absolute;left:8px;right:8px;bottom:5px;height:6px;border-radius:99px;background:#49281f33;overflow:hidden}
+.c4-share{position:absolute;z-index:9;flex-direction:column;gap:.12em;padding:.24em .48em .62em;border-radius:20px;font-size:clamp(14px,2.7vh,21px);line-height:1.04;text-align:center;box-shadow:none!important;border:4px solid #49281f;transition:none}
+.c4-share .c4-key{font-size:.52em}
+.c4-share-ring{position:absolute;left:10px;right:10px;bottom:6px;height:6px;border-radius:99px;background:#49281f33;overflow:hidden}
 .c4-share-ring i{display:block;height:100%;background:#c93118;border-radius:99px}
 
 /* Luisa asomándose por la izquierda */
 .c4-luisa{z-index:7;border-radius:50%}
-.c4-luisa-face{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#ffe1e8);border:4px solid #fff4d2;box-shadow:0 0 0 4px #49281f,0 10px 18px #0008;overflow:hidden;display:block}
+.c4-luisa-face{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9f2,#ffd9e3);border:3.5px solid #fff4d2;box-shadow:0 0 0 3.5px #49281f,0 10px 18px #0007;overflow:hidden;display:block}
 .c4-luisa-face img{width:100%;height:100%;object-fit:contain;display:block}
-.c4-tag{position:absolute;left:50%;bottom:-13px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#ff6a3d,#c93118);color:#fff4d2;border:2.5px solid #fff4d2;border-radius:99px;padding:.22em .65em;font:400 clamp(13px,2.4vh,18px)/1 Lilita,sans-serif;box-shadow:0 4px 10px #0007;display:inline-flex;align-items:center;gap:.35em}
-.c4-luisa-say{position:absolute;left:-6px;bottom:calc(100% + 12px);width:max-content;background:#fff4d2;color:#49281f;border:2.5px solid #49281f;border-radius:14px;padding:.3em .6em;font:900 clamp(11px,2vh,15px)/1.15 Nuni,sans-serif;box-shadow:0 4px 10px #0006;pointer-events:none;text-align:left}
+.c4-tag{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#ff6a3d,#c93118);color:#fff4d2;border:2.5px solid #fff4d2;border-radius:99px;padding:.2em .62em;font:400 clamp(12px,2.2vh,17px)/1 Lilita,sans-serif;box-shadow:0 4px 10px #0007;display:inline-flex;align-items:center;gap:.32em}
+.c4-luisa-say{position:absolute;z-index:8;background:#fff8e2;color:#49281f;border:2.5px solid #49281f;border-radius:14px;padding:.28em .56em;font:900 clamp(10.5px,1.85vh,14px)/1.16 Nuni,sans-serif;box-shadow:0 5px 12px #0006;pointer-events:none;text-align:left;overflow-wrap:break-word;transition:opacity .16s ease}
+.c4-luisa-say::after{content:'';position:absolute;left:22px;bottom:-8px;width:11px;height:11px;background:#fff8e2;border-right:2.5px solid #49281f;border-bottom:2.5px solid #49281f;transform:rotate(45deg);z-index:-1}
 
 /* Popups y banners */
 .c4-pops{position:absolute;inset:0;z-index:10;pointer-events:none}
@@ -210,14 +214,16 @@ const CSS = `
 @keyframes c4fade{0%{opacity:0}18%{opacity:1}78%{opacity:1}100%{opacity:0}}
 @keyframes c4in{0%{opacity:0;transform:translateY(16px) scale(.94)}100%{opacity:1;transform:none}}
 @keyframes c4star{0%{opacity:0;transform:scale(.2) rotate(-25deg)}70%{transform:scale(1.22)}100%{opacity:1;transform:none}}
+@keyframes c4moodpop{0%{transform:scale(.82)}55%{transform:scale(1.16)}100%{transform:scale(1)}}
 
-@media (pointer:coarse){.c4-key{display:none}.c4-plate{padding-left:10px}}
+@media (pointer:coarse){.c4-key,.c4-hint-key{display:none}.c4-plate{padding-left:10px}}
 @media (max-height:460px){
   .c4-hud{gap:7px;padding-top:max(6px,env(safe-area-inset-top))}
   .c4-clock{height:38px;font-size:.86em}
   .c4-tally{top:60px;gap:4px}
   .c4-count{font-size:11.5px}
   .c4-cast-card{padding:3px 9px 3px 3px;gap:6px}
+  .c4-mery{bottom:10px;max-width:min(205px,24vw)}
   .c4-kichi{top:58px;width:min(232px,30vw);padding:4px 10px 4px 4px;border-radius:20px}
   .c4-avatar{width:36px;height:36px}
   .c4-cast-name,.c4-cast-line,.c4-mood-state{font-size:11px}
@@ -225,20 +231,22 @@ const CSS = `
   .c4-ficha{border-width:3px;box-shadow:inset 0 0 0 2px #ffd443,0 3px 0 #8d482a,0 6px 10px #0006}
   .c4-chair-ficha{border-width:3.5px;box-shadow:inset 0 0 0 3px #ffd443,0 4px 0 #8d482a,0 8px 12px #2a120866}
   .c4-need{padding:4px}
-  .c4-share{border-width:3px;border-radius:18px}
+  .c4-share{border-width:3px;border-radius:16px;font-size:clamp(12.5px,3.2vh,16px);padding:.2em .42em .62em}
+  .c4-share-ring{bottom:5px;height:5px}
   .c4-share .c4-key{display:none}
-  .c4-overlay{padding:54px 12px 12px}
+  .c4-luisa-say{padding:.22em .46em;font-size:10.5px;border-width:2px;border-radius:11px}
+  .c4-overlay{padding:54px 12px 58px}
   .c4-card{width:min(600px,calc(100% - 100px));padding:10px 18px}
   .c4-card p,.c4-card ul{font-size:12.5px}
   .c4-actions{margin-top:.4em}
   .c4-actions .c4-btn{min-height:46px}
 }
 .c4--rm .c4-pop,.c4--rm .c4-banner{animation-name:c4fade}
-.c4--rm .c4-card,.c4--rm .c4-stars .on,.c4--rm .c4-clock.is-low{animation:none}
+.c4--rm .c4-card,.c4--rm .c4-stars .on,.c4--rm .c4-clock.is-low,.c4--rm .c4-kichi.is-mood-pop .c4-avatar{animation:none}
 .c4--rm .c4-cast-card,.c4--rm .c4-btn{transition:none}
 @media (prefers-reduced-motion:reduce){
   .c4-pop,.c4-banner{animation-name:c4fade}
-  .c4-card,.c4-stars .on,.c4-clock.is-low{animation:none}
+  .c4-card,.c4-stars .on,.c4-clock.is-low,.c4-kichi.is-mood-pop .c4-avatar{animation:none}
   .c4-cast-card,.c4-btn{transition:none}
 }
 `
@@ -430,16 +438,17 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
   luisaFace.append(makeImg(portrait('mami'), ''))
   const luisaTag = el('span', 'c4-tag', { 'aria-hidden': 'true' })
   luisaTag.append(el('span', '', { text: '¡Frenala!' }), el('span', 'c4-key', { text: 'Espacio' }))
-  const luisaSay = el('span', 'c4-luisa-say', { 'aria-hidden': 'true' })
-  luisaBtn.append(luisaFace, luisaTag, luisaSay)
+  luisaBtn.append(luisaFace, luisaTag)
   luisaBtn.hidden = true
+  const luisaSay = el('span', 'c4-luisa-say', { 'aria-hidden': 'true' })
+  luisaSay.hidden = true
   const forkBtn = el('button', 'c4-hit c4-fork', { type: 'button', 'data-act': 'carne', 'aria-label': 'Apartar el tenedor con carne' })
   const forkProp = makeProp('tenedor_carne')
   forkBtn.append(forkProp)
   forkBtn.hidden = true
 
   const pops = el('div', 'c4-pops', { 'aria-hidden': 'true' })
-  board.append(toy, luisaBtn, forkBtn, shareBtn, pops)
+  board.append(toy, luisaBtn, luisaSay, forkBtn, shareBtn, pops)
 
   function makeCastCard(id, cls, defaultLine) {
     const card = el('div', `c4-cast-card ${cls} is-quiet`, { 'aria-hidden': 'true' })
@@ -559,7 +568,8 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     canvas.height = Math.round(bh * dpr)
 
     const prop = Math.max(58, bh * 0.145)
-    L = { W, H, bw, bh, bx, by, prop, hitProp: Math.max(68, prop * 1.15), luisa: clamp(bh * 0.2, 76, 150) }
+    const luisaSz = clamp(bh * 0.155, 68, 112)
+    L = { W, H, bw, bh, bx, by, prop, hitProp: Math.max(68, prop * 1.15), luisa: luisaSz }
 
     for (const id of TWINS) {
       const v = twins[id]
@@ -570,7 +580,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       const fw = bw * 0.145
       const fTop = bh * (CHAIR.tray - 0.03 - CHAIR.top)
       place(v.ficha, (cw - fw) / 2, fTop, fw, ch - fTop - 6)
-      place(v.shadow, cx - bw * 0.105, bh * (CHAIR.base - 0.036), bw * 0.21, bh * 0.078)
+      place(v.shadow, cx - bw * 0.112, bh * (CHAIR.base - 0.04), bw * 0.224, bh * 0.086)
       v.plate.style.left = `${Math.round(cx)}px`
       v.plate.style.top = `${Math.round(bh * 0.948)}px`
       const hw = Math.max(110, bw * 0.21)
@@ -580,10 +590,15 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       const ns = clamp(bh * 0.15, 60, 108)
       place(v.need, hw / 2 + v.dir * bw * 0.092 - ns / 2, bh * 0.39 - hTop - ns / 2, ns, ns)
     }
-    const sw = clamp(bw * 0.16, 128, 208)
-    const sh = clamp(bh * 0.155, 66, 112)
+    const sw = clamp(bw * 0.175, 134, 210)
+    const sh = clamp(bh * 0.14, 58, 94)
     place(shareBtn, bw * SHARE.nx - sw / 2, bh * SHARE.ny - sh / 2, sw, sh)
-    luisaSay.style.maxWidth = `${Math.round(bw * 0.235)}px`
+    const emaLeft = Math.round(bw * (SEAT.ema - CHAIR.width / 2))
+    const sayLeft = Math.max(6, Math.round(bw * 0.01))
+    const sayMaxW = Math.max(116, Math.min(Math.round(bw * 0.205), emaLeft - sayLeft - 8))
+    luisaSay.style.left = `${sayLeft}px`
+    luisaSay.style.bottom = `${Math.round(bh - (LUISA.ny * bh - luisaSz / 2) + 10)}px`
+    luisaSay.style.maxWidth = `${sayMaxW}px`
   }
   layout()
 
@@ -604,10 +619,32 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
   }
   function pop(text, nx, ny, kind = '') {
     const n = el('div', `c4-pop${kind.split(' ').filter(Boolean).map((k) => ` c4-pop--${k}`).join('')}`, { text })
-    n.style.left = `${Math.round(L.bw * nx)}px`
-    n.style.top = `${Math.round(L.bh * ny)}px`
+    const padX = Math.min(Math.round(L.bw * 0.13), 108)
+    const minY = Math.max(Math.round(L.bh * 0.16), L.bh < 460 ? 74 : 92)
+    const maxY = Math.round(L.bh - 66)
+    let px = clamp(Math.round(L.bw * nx), padX, L.bw - padX)
+    let py = clamp(Math.round(L.bh * ny), minY, maxY)
+    // Evitar la tarjeta de Kichi (arriba-derecha) y los contadores (arriba-izquierda)
+    const kichiBandY = L.bh < 460 ? Math.round(L.bh * 0.35) : Math.round(L.bh * 0.25)
+    if (py < kichiBandY && px > L.bw * 0.62) px = Math.min(px, Math.round(L.bw * 0.61))
+    if (py < kichiBandY && px < L.bw * 0.24) px = Math.max(px, Math.round(L.bw * 0.25))
+    // Escalonar popups cercanos para que nunca se apilen encima
+    const stepY = L.bh < 460 ? 22 : 30
+    for (const prev of popList) {
+      if (prev.x !== undefined && Math.abs(prev.x - px) < 110 && Math.abs(prev.y - py) < stepY) {
+        py = clamp(py - stepY, minY, maxY)
+      }
+    }
+    n.style.left = `${px}px`
+    n.style.top = `${py}px`
     pops.append(n)
-    popList.push({ node: n, until: now + 0.96 })
+    popList.push({ node: n, until: now + 0.96, x: px, y: py })
+  }
+  const twinPopY = () => (L.bh < 460 ? 0.305 : 0.285)
+  const twinPopX = (id) => (id === 'valen' && L.bh < 460 ? 0.615 : SEAT[id])
+  function visualVasoPos(id, u) {
+    const p = vasoArc(id, u)
+    return { nx: p.nx, ny: p.ny + TRAY_CUP_OFFSET_NY * (1 - clamp(u, 0, 1)) }
   }
   function banner(text) {
     const n = el('div', 'c4-banner', { text })
@@ -675,23 +712,25 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           break
         case 'hambre-miss':
           spawn('tear', nx, HEAD_NY, 12)
-          pop('¡Buaaa!', nx, 0.4, 'bad')
+          pop('¡Buaaa!', twinPopX(e.twin), twinPopY(), 'bad')
           addTrauma(0.2)
           sfx('lose')
           break
         case 'vaso-in':
           v.needAt = now
-          pop('¡Ojo el vaso!', nx, 0.42)
+          pop('¡Ojo el vaso!', twinPopX(e.twin), twinPopY())
           announce(`Se tambalea el vaso de ${NAMES[e.twin]}`)
           sfx('ui', false)
           break
-        case 'vaso-vuela':
-          spawn('drop', nx, 0.6, 10)
-          ring(nx, 0.63, '255,244,210')
+        case 'vaso-vuela': {
+          const vp0 = visualVasoPos(e.twin, 0)
+          spawn('drop', vp0.nx, vp0.ny, 10)
+          ring(vp0.nx, vp0.ny, '255,244,210')
           sfx('splash', true)
           break
+        }
         case 'vaso-ok': {
-          const p = vasoArc(e.twin, e.p)
+          const p = visualVasoPos(e.twin, e.p)
           v.from = p
           const top = e.grade === 'perfecto'
           triggerHitStop(0.04)
@@ -699,7 +738,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           spawn('star', p.nx, p.ny, top ? 14 : 7)
           spawn('drop', p.nx, p.ny, 5)
           ring(p.nx, p.ny, '255,222,82', 0.11)
-          pop(top ? '¡Atajadón!' : '¡Lo agarraste!', p.nx, p.ny - 0.06, top ? 'good big' : 'good')
+          pop(top ? '¡Atajadón!' : '¡Lo agarraste!', p.nx, Math.min(twinPopY(), p.ny - 0.06), top ? 'good big' : 'good')
           sfx('pick')
           break
         }
@@ -710,13 +749,13 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           ring(p.nx, p.ny + 0.02, '190,232,255', 0.12)
           addTrauma(0.42)
           triggerHitStop(0.04)
-          pop('¡Splash!', p.nx, p.ny - 0.08, 'bad big')
+          pop('¡Splash!', p.nx, p.ny - 0.1, 'bad big')
           sfx('splash', false)
           sfx('kick')
           break
         }
         case 'pelea-in':
-          pop(LINES.valenPelea, 0.5, 0.42)
+          pop(LINES.valenPelea, 0.5, 0.19)
           announce('Se pelean por el peluche. ¡Hay que compartir!')
           addTrauma(0.16)
           sfx('ui', false)
@@ -732,7 +771,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           break
         case 'pelea-miss':
           for (const id of TWINS) spawn('tear', SEAT[id], HEAD_NY, 12)
-          pop('¡Se armó!', 0.5, 0.45, 'bad big')
+          pop('¡Se armó!', 0.5, 0.25, 'bad big')
           addTrauma(0.4)
           sfx('lose')
           break
@@ -749,7 +788,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           addTrauma(0.26)
           spawn('star', p.nx, p.ny, 12)
           ring(p.nx, p.ny, '255,222,82', 0.12)
-          pop(e.grade === 'perfecto' ? '¡Epa, Luisa!' : '¡Por un pelito!', Math.max(0.2, p.nx), p.ny + 0.15, 'good big')
+          pop(e.grade === 'perfecto' ? '¡Epa, Luisa!' : '¡Por un pelito!', clamp(p.nx, 0.22, 0.72), Math.min(0.78, p.ny + 0.1), 'good big')
           sfx('kick')
           break
         }
@@ -757,17 +796,17 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           Object.assign(luisa, { exitAt: now, kind: 'miss', twin: e.twin, p: 1 })
           triggerHitStop(0.045)
           addTrauma(0.6)
-          pop('¡Le dio carne!', nx, 0.4, 'bad big')
+          pop('¡Le dio carne!', twinPopX(e.twin), twinPopY(), 'bad big')
           sfx('lose')
           break
         case 'humor':
           if (e.up) addTrauma(e.zone === 'cabron' ? 0.4 : 0.15)
           break
         case 'combo':
-          pop(`¡Racha x${e.combo}!`, 0.5, 0.3, 'good')
+          pop(`¡Racha x${e.combo}!`, 0.5, 0.2, 'good')
           break
         case 'de-mas':
-          pop('¡Ji, ji!', nx, 0.43)
+          pop('¡Ji, ji!', twinPopX(e.twin), twinPopY())
           sfx('ui', false)
           break
         case 'finish': {
@@ -803,14 +842,14 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
         addTrauma(0.14)
         spawn('pure', SEAT[id], MOUTH_NY, 8)
         if (top) spawn('star', SEAT[id], MOUTH_NY, 8)
-        pop(top ? '¡Ñam, ñam!' : '¡Ñam!', SEAT[id], 0.4, top ? 'good big' : 'good')
+        pop(top ? '¡Ñam, ñam!' : '¡Ñam!', twinPopX(id), twinPopY(), top ? 'good big' : 'good')
         sfx('pick')
       }
       if (tw.state === 'beso' && !v.kissed && tw.age >= KISS_AT) {
         v.kissed = true
         fiesta = 1
-        spawn('heart', SEAT[id], 0.43, v.grade === 'perfecto' ? 14 : 9)
-        pop('¡Mua!', SEAT[id], 0.34, 'good big')
+        spawn('heart', SEAT[id], 0.365, v.grade === 'perfecto' ? 14 : 9)
+        pop('¡Mua!', twinPopX(id), twinPopY() - 0.02, 'good big')
         if (id === 'ema') {
           triggerHitStop(0.04)
           sfx('kiss')
@@ -837,8 +876,8 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     )
     const list = el('ul')
     list.append(
-      el('li', '', { text: 'Tocá a Ema o a Valen (teclas 1 y 2) para darles la cucharada avioncito y atajar el vasito en el aire.' }),
-      el('li', '', { text: 'Si se pelean por el peluche: «¡Hay que compartir!» (Espacio) y tiran un beso al techo.' }),
+      el('li', '', { html: 'Tocá a Ema o a Valen <span class="c4-hint-key">(teclas 1 y 2)</span> para darles la cucharada avioncito y atajar el vasito en el aire.' }),
+      el('li', '', { html: 'Si se pelean por el peluche: «¡Hay que compartir!» <span class="c4-hint-key">(Espacio)</span> y tiran un beso al techo.' }),
       el('li', '', { text: 'Si Luisa asoma con carne, ¡frenala! Kichi es el más cabrón de todos.' }),
     )
     body.append(list)
@@ -1035,34 +1074,51 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       a.sx = 1 + m * Math.abs(tug) * 0.032
       a.sy = 2 - a.sx
     } else if (st === 'comiendo') {
-      if (age < SPOON_FLIGHT) {
-        const k = easeInOut(age / SPOON_FLIGHT)
+      if (age < 0.1) {
+        // Anticipación cortita antes de inclinarse a recibir el avioncito
+        const k = easeOutCubic(age / 0.1)
         a.pose = 'hungry'
-        a.rot = v.dir * 3.2 * k
-        a.sy = 1 + 0.04 * k
-        a.sx = 1 - 0.025 * k
+        a.sy = 1 - 0.055 * k * (m || 0.35)
+        a.sx = 2 - a.sy
+      } else if (age < SPOON_FLIGHT) {
+        const k = easeInOut((age - 0.1) / (SPOON_FLIGHT - 0.1))
+        a.pose = 'hungry'
+        a.rot = v.dir * 3.6 * k
+        a.y = -0.008 * k * m
+        a.sy = 1 + 0.048 * k
+        a.sx = 1 - 0.028 * k
       } else {
-        const u = (age - SPOON_FLIGHT) / (RULES.comiendo - SPOON_FLIGHT)
+        const u = clamp((age - SPOON_FLIGHT) / (RULES.comiendo - SPOON_FLIGHT), 0, 1)
+        const impact = Math.max(0, 1 - u / 0.22)
         const chew = Math.cos(u * Math.PI * 4) * (1 - u)
         a.pose = 'happy'
-        a.sy = 1 - 0.075 * chew * (m || 0.35)
+        a.y = -0.01 * Math.sin(clamp(u / 0.35, 0, 1) * Math.PI) * m
+        a.sy = 1 - (0.095 * impact + 0.065 * chew) * (m || 0.35)
         a.sx = 2 - a.sy
       }
     } else if (st === 'beso') {
-      // Anticipación cortita → pose real mirando al techo tirando beso → aplauso
-      if (age < 0.16) {
-        const k = easeOutCubic(age / 0.16)
+      // Asimetría sutil entre hermanas (0.06 s): anticipación → beso al techo → aplauso final
+      const bAge = Math.max(0, age - (id === 'valen' && !reduce ? 0.06 : 0))
+      if (bAge < 0.16) {
+        const k = easeOutCubic(bAge / 0.16)
         a.pose = 'blink'
-        a.sy = 1 - 0.075 * k
-        a.sx = 1 + 0.055 * k
+        a.sy = 1 - 0.08 * k
+        a.sx = 1 + 0.06 * k
+      } else if (age > RULES.beso - 0.26) {
+        const u = clamp((age - (RULES.beso - 0.26)) / 0.26, 0, 1)
+        const clap = Math.sin(u * Math.PI)
+        a.pose = 'happy'
+        a.y = -0.012 * clap * m
+        a.sy = 1 + 0.045 * clap * (m || 0.35)
+        a.sx = 2 - a.sy
       } else {
-        const up = easeOutBack((age - 0.16) / 0.24) * (1 - easeInOut((age - 1.32) / 0.28))
+        const up = easeOutBack((bAge - 0.16) / 0.24) * (1 - easeInOut((age - 1.24) / 0.24))
         const mua = age > KISS_AT ? Math.max(0, 1 - (age - KISS_AT) / 0.32) : 0
         a.pose = 'kiss'
-        a.y = -0.018 * up
-        a.rot = -v.dir * 3.2 * up
-        a.sy = lerp(0.94, 1, clamp((age - 0.16) / 0.12, 0, 1)) + 0.06 * up + 0.045 * mua * m
-        a.sx = 1 + 0.035 * mua * m
+        a.y = -0.02 * up
+        a.rot = -v.dir * 3.4 * up
+        a.sy = lerp(0.93, 1, clamp((bAge - 0.16) / 0.12, 0, 1)) + 0.062 * up + 0.048 * mua * m
+        a.sx = 1 + 0.036 * mua * m
       }
     } else if (st === 'lloriquea') {
       const k = 1 - clamp(age / RULES.lloriqueo, 0, 1)
@@ -1144,20 +1200,23 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       v.need.style.transform = `scale(${Math.max(0.01, inn + beat).toFixed(3)})`
     }
 
-    // Cucharada avioncito
+    // Cucharada avioncito (orientada según tangente real de vuelo)
     const flying = tw?.state === 'comiendo' && tw.age < SPOON_FLIGHT
     v.spoon.hidden = !flying
     if (flying) {
       const u = tw.age / SPOON_FLIGHT
       const p = spoonPath(id, u)
-      const q = spoonPath(id, Math.min(1, u + 0.04))
-      const bank = clamp((q.nx - p.nx) * 500, -28, 28)
+      const q = spoonPath(id, Math.min(1, u + 0.035))
+      const dx = (q.nx - p.nx) * L.bw
+      const dy = (q.ny - p.ny) * L.bh
+      const heading = Math.hypot(dx, dy) > 0.5 ? (Math.atan2(dy, dx) * 180) / Math.PI + 55 : 0
+      const bank = clamp(heading * 0.42, -40, 40)
       const sz = L.prop * lerp(1.25, 0.85, u)
       place(v.spoon, p.nx * L.bw - sz / 2, p.ny * L.bh - sz / 2, sz, sz)
       v.spoonProp.style.transform = `rotate(${bank.toFixed(1)}deg) scale(${(1 - 0.06 * Math.sin(u * Math.PI)).toFixed(3)},${(1 + 0.1 * Math.sin(u * Math.PI)).toFixed(3)})`
     }
 
-    // Vaso: tambalea (anticipación) → vuela (arco) → atajado (vuelve) o splash
+    // Vaso: apoya arriba de la bandeja (tambalea) → vuela (arco) → atajado (vuelve) o splash
     let vp = null
     let rot = 0
     let sx = 1
@@ -1165,7 +1224,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     const live4 = playing && (tw.state === 'tambalea' || tw.state === 'vuela')
     if (playing && tw.state === 'tambalea') {
       const u = tw.age / RULES.vasoWobble
-      vp = vasoArc(id, 0)
+      vp = visualVasoPos(id, 0)
       rot = -v.dir * 16 * easeInOut(u) + (reduce ? 0 : Math.sin(now * 34) * 7 * u)
       sy = 1 - 0.14 * easeInOut(u)
       sx = 2 - sy
@@ -1174,7 +1233,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       sy *= inn
     } else if (playing && tw.state === 'vuela') {
       const u = urgency(game, id)
-      vp = vasoArc(id, u)
+      vp = visualVasoPos(id, u)
       rot = reduce ? 0 : v.dir * (-16 + u * 400)
       const speed = Math.abs(u - 0.41) * 1.7
       sy = 1 + clamp(speed, 0, 1) * 0.16
@@ -1182,7 +1241,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     } else if (tw?.state === 'atajado' && v.from) {
       const u = clamp(tw.age / RULES.atajado, 0, 1)
       const e = easeInOut(u)
-      const home = vasoArc(id, 0)
+      const home = visualVasoPos(id, 0)
       vp = { nx: lerp(v.from.nx, home.nx, e), ny: lerp(v.from.ny, home.ny, e) - Math.sin(u * Math.PI) * 0.06 }
       const snap = Math.max(0, 1 - u / 0.3)
       sx = (1 + 0.3 * snap) * (u > 0.8 ? (1 - u) / 0.2 : 1)
@@ -1214,14 +1273,17 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     luisaBtn.disabled = !on
     forkBtn.disabled = !on
     luisaTag.hidden = !on
-    luisaSay.hidden = !on && luisa.kind === 'miss'
+    const showSay = on || (exiting && luisa.kind === 'ok' && out < 0.28)
+    luisaSay.hidden = !showSay
     if (!on && !exiting) return
     const s = L.luisa
-    // Entra sigilosa (se asoma, frena, avanza) y sale de golpe
-    const inn = on ? easeOutBack(c.age / 0.5) : 1 - easeInOut((out - 0.3) / 0.45)
-    const sneak = on && !reduce ? Math.sin(now * 5) * 0.006 : 0
-    const x = lerp(-0.12, LUISA.nx, inn) + sneak
+    // Entra sigilosa (se asoma, frena, avanza) y sale de golpe sin dejar restos en el borde
+    const inn = on ? easeOutBack(c.age / 0.5) : 1 - easeInOut((out - 0.25) / 0.45)
+    const sneak = on && !reduce ? Math.sin(now * 5) * 0.005 : 0
+    const x = lerp(-0.14, LUISA.nx, inn) + sneak
     place(luisaBtn, x * L.bw - s / 2, LUISA.ny * L.bh - s / 2, s, s)
+    luisaBtn.style.opacity = exiting ? `${clamp(1 - (out - 0.35) / 0.35, 0, 1).toFixed(2)}` : ''
+    luisaSay.style.opacity = on ? `${clamp(c.age / 0.22, 0, 1).toFixed(2)}` : `${clamp(1 - out / 0.28, 0, 1).toFixed(2)}`
     luisaFace.style.transform = `rotate(${(on && !reduce ? Math.sin(now * 5) * 4 : luisa.kind === 'ok' ? -10 : 5).toFixed(1)}deg)`
 
     const hs = L.hitProp
@@ -1231,9 +1293,11 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     if (on) {
       const u = c.progress
       p = carnePath(c.twin, u)
+      const q = carnePath(c.twin, Math.min(1, u + 0.04))
       // Amaga hacia atrás antes de salir
-      p.nx -= Math.sin(clamp(c.age / 0.5, 0, 1) * Math.PI) * 0.03
-      rot = reduce ? 0 : Math.sin(now * 7) * 6
+      p.nx -= Math.sin(clamp(c.age / 0.5, 0, 1) * Math.PI) * 0.028
+      const dirAng = (Math.atan2((q.ny - p.ny) * L.bh, (q.nx - p.nx) * L.bw) * 180) / Math.PI + 52
+      rot = clamp(dirAng * 0.65, -36, 52) + (reduce ? 0 : Math.sin(now * 7) * 5)
       k = easeOutBack(c.age / 0.35)
     } else if (luisa.kind === 'ok') {
       // Rebota en arco de vuelta a Luisa
@@ -1291,12 +1355,18 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       kc.defaultLine = KICHI_IDLE[zone]
       if (kc.avImg && KICHI_MOOD_URL[zone]) kc.avImg.src = KICHI_MOOD_URL[zone]
       if (!kc.until) kc.lineEl.textContent = kc.defaultLine
+      kc.moodPopUntil = now + 0.36
+      kc.card.classList.add('is-mood-pop')
+    }
+    if (kc.moodPopUntil && now >= kc.moodPopUntil) {
+      kc.moodPopUntil = 0
+      kc.card.classList.remove('is-mood-pop')
     }
     moodNeedle.style.left = `${clamp(dispHumor, 2, 98).toFixed(1)}%`
     if (zone === 'cabron' && playing && !reduce) {
-      kc.card.style.marginRight = `${(Math.sin(now * 38) * 2.5).toFixed(1)}px`
+      kc.card.style.setProperty?.('--jx', `${(Math.sin(now * 38) * 2.5).toFixed(1)}px`)
     } else {
-      kc.card.style.marginRight = ''
+      kc.card.style.setProperty?.('--jx', '0px')
     }
 
     for (const c of Object.values(cards)) {
@@ -1387,18 +1457,27 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       }
       if (tw.state === 'vuela') {
         const u = urgency(game, id)
-        // Estela del vaso + anillo que se cierra donde va a caer
+        // Estela del vaso + halo dorado en la ventana de ¡Atajadón! + anillo donde va a caer
         ctx.lineCap = 'round'
         for (let i = 0; i < 9; i++) {
           const a = u - i * 0.022
           if (a <= 0.01) break
-          const p = vasoArc(id, a)
-          const q = vasoArc(id, Math.max(0, a - 0.022))
+          const p = visualVasoPos(id, a)
+          const q = visualVasoPos(id, Math.max(0, a - 0.022))
           ctx.strokeStyle = `rgba(206,238,255,${0.5 * (1 - i / 9)})`
           ctx.lineWidth = (17 - i * 1.6) * u0
           ctx.beginPath()
           ctx.moveTo(p.nx * bw, p.ny * bh)
           ctx.lineTo(q.nx * bw, q.ny * bh)
+          ctx.stroke()
+        }
+        if (u >= 0.18 && u <= 0.86) {
+          const cur = visualVasoPos(id, u)
+          const pulse = reduce ? 0 : Math.sin(now * 16) * 4 * u0
+          ctx.strokeStyle = 'rgba(255,222,82,.85)'
+          ctx.lineWidth = 3.5 * u0
+          ctx.beginPath()
+          ctx.arc(cur.nx * bw, cur.ny * bh, Math.max(4, L.prop * 0.56 + pulse), 0, TAU)
           ctx.stroke()
         }
         const f = vasoArc(id, 1)
@@ -1410,9 +1489,16 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
         ctx.stroke()
       }
     }
-    // Recorrido que le falta al tenedor
+    // Recorrido que le falta al tenedor + halo de alerta táctil sobre el tenedor
     if (game.carne.active) {
       const c = game.carne
+      const fp = carnePath(c.twin, c.progress)
+      const pulse = reduce ? 0 : Math.sin(now * 14) * 5 * u0
+      ctx.strokeStyle = 'rgba(255,98,58,.88)'
+      ctx.lineWidth = 3.5 * u0
+      ctx.beginPath()
+      ctx.arc(fp.nx * bw, fp.ny * bh, Math.max(4, L.prop * 0.52 + pulse), 0, TAU)
+      ctx.stroke()
       for (let i = 0; i <= 16; i++) {
         const q = i / 16
         if (q < c.progress + 0.05) continue
@@ -1424,21 +1510,21 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
         ctx.fill()
       }
     }
-    // Líneas de tironeo del peluche
+    // Líneas de tironeo pegadas al peluche (sin invadir las sillitas)
     if (game.pelea.active && !reduce) {
       const tug = Math.sin(now * 6.4)
-      ctx.strokeStyle = 'rgba(255,244,210,.8)'
-      ctx.lineWidth = 4 * u0
+      ctx.strokeStyle = 'rgba(255,244,210,.85)'
+      ctx.lineWidth = 3.5 * u0
       ctx.lineCap = 'round'
       for (const d of [-1, 1]) {
         const k = Math.max(0, tug * d)
         if (k < 0.25) continue
         for (let i = -1; i <= 1; i++) {
-          const x = (0.5 + d * 0.07) * bw
-          const y = (TOY_NY + i * 0.035) * bh
+          const x = (0.5 + tug * 0.028 + d * 0.048) * bw
+          const y = (TOY_NY + i * 0.026) * bh
           ctx.beginPath()
           ctx.moveTo(x, y)
-          ctx.lineTo(x + d * bw * 0.022 * k, y + i * 4 * u0)
+          ctx.lineTo(x + d * bw * 0.016 * k, y + i * 3 * u0)
           ctx.stroke()
         }
       }
@@ -1552,7 +1638,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       dispHumor = lerp(dispHumor, game.humor, clamp(rawDt * 8, 0, 1))
       for (const id of TWINS) {
         if (game.twins[id].state === 'vuela' && rand() < rawDt * 26) {
-          const p = vasoArc(id, urgency(game, id))
+          const p = visualVasoPos(id, urgency(game, id))
           spawn('drop', p.nx, p.ny, 1)
         }
       }

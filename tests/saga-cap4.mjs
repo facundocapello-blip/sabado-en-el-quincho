@@ -710,3 +710,37 @@ test('el cargador del mapa reconoce el capítulo y runChapterMount lo monta y li
   assert.equal(dom.listeners.size, 0)
   assert.throws(() => mountChapter({}), /falta container/)
 })
+
+test('regresión AAA: compartir arriba de sillitas, globo de Luisa sin pisar a Ema, popups sobre cabezas y Kichi sin marginRight', () => {
+  for (const size of [SAFE_HUD_MARGINS.desktop, SAFE_HUD_MARGINS.mobileLandscape]) {
+    const { dom, handle } = mountFake({}, { width: size.width, height: size.height })
+    dom.fire(dom.byAct('start'), 'click')
+    const board = dom.byCls('c4-board').style
+    const emaSeat = dom.byCls('c4-seat--ema').style
+    const share = dom.byAct('share').style
+    const luisaSay = dom.byCls('c4-luisa-say').style
+    // 1) Botón «¡Hay que compartir!» completamente por encima de las sillitas (0 solape)
+    assert.ok(px(share.top) + px(share.height) <= px(emaSeat.top), `share pisa sillita en ${size.width}×${size.height}`)
+    // 2) Globo de Luisa acotado estrictamente a la izquierda de Ema
+    assert.ok(px(luisaSay.left) >= 6, `luisaSay pegado al borde en ${size.width}×${size.height}`)
+    assert.ok(px(luisaSay.left) + px(luisaSay.maxWidth) <= px(emaSeat.left), `luisaSay pisa a Ema en ${size.width}×${size.height}`)
+    // 3) Popups de mellis sobre la cabeza y acotados dentro del tablero
+    let sawTwinPop = false
+    framesUntil(dom, () => dom.byCls('c4-kichi').attrs['data-zone'] === 'cabron', () => {
+      for (const pop of dom.all((n) => n._cls.has('c4-pop'))) {
+        const top = px(pop.style.top)
+        const left = px(pop.style.left)
+        assert.ok(left > 0 && left < px(board.width), `popup fuera horizontal: ${pop.textContent}`)
+        assert.ok(top > 0 && top < px(board.height), `popup fuera vertical: ${pop.textContent}`)
+        if (/Ojo el vaso|Buaaa|Le dio carne/.test(pop.textContent)) {
+          sawTwinPop = true
+          assert.ok(top < px(emaSeat.top), `popup sobre rostro (${pop.textContent} top=${top} >= seatTop=${emaSeat.top})`)
+        }
+      }
+    })
+    assert.equal(sawTwinPop, true)
+    // 4) Kichi en modo ¡CABRÓN! nunca muta marginRight (evita layout thrash)
+    assert.equal(dom.byCls('c4-kichi').style.marginRight || '', '')
+    handle.destroy()
+  }
+})

@@ -145,7 +145,7 @@ export function carnePath(twin, p) {
   const u = clamp(Number(p) || 0, 0, 1)
   const a = { x: 0.2, y: 0.6 }
   const b = twin === 'valen' ? { x: 0.6, y: 0.64 } : { x: 0.295, y: 0.63 }
-  const c = twin === 'valen' ? { x: 0.42, y: 0.98 } : { x: 0.24, y: 0.69 }
+  const c = twin === 'valen' ? { x: 0.43, y: 0.85 } : { x: 0.24, y: 0.69 }
   const k = 1 - u
   return {
     nx: k * k * a.x + 2 * k * u * c.x + u * u * b.x,
