@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { createAudio } from '../dist/audio.mjs'
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -90,4 +91,86 @@ test('computeCap5Result calcula estrellas, medalla y flags de sesión', () => {
   assert.equal(slowBoth.stars, 3)
   assert.equal(slowBoth.flags.ambasRutas, true)
   assert.match(slowBoth.medal, /dos rutas/i)
+})
+
+test('audio: conserva la API de los seis capítulos, incluso sin Web Audio', () => {
+  const audio = createAudio()
+  const legacy = 'unlock pick kick serveImpact kichiGoal loisBark lose step ui sizzle splash kiss fanfare setMuted toggleMute isMuted suspend resume'
+  for (const key of (legacy + ' scrub rinse shine mapClick camera ambience destroy').split(' ')) {
+    assert.equal(typeof audio[key], 'function', key)
+    assert.doesNotThrow(() => audio[key]())
+  }
+})
+
+test('audio: gesto WebKit, cooldown en t=0, corte real al mutear, interrupción y teardown', () => {
+  const original = globalThis.window
+  const created = []
+  const param = () => ({
+    setValueAtTime() {}, setTargetAtTime() {}, linearRampToValueAtTime() {},
+    exponentialRampToValueAtTime() {}, cancelScheduledValues() {},
+  })
+  const unit = () => ({
+    connect() {}, disconnect() { this.disconnected = true },
+    gain: param(), frequency: param(), Q: param(), playbackRate: param(),
+    start() { created.push(this) }, stop(t) { this.stopAt = t },
+  })
+  let ctx
+  class FakeContext {
+    constructor() {
+      ctx = this
+      this.state = 'suspended'
+      this.currentTime = 0
+      this.sampleRate = 8000
+    }
+    createGain = unit
+    createBufferSource = unit
+    createOscillator = unit
+    createBiquadFilter = unit
+    createBuffer(_, n) { return { getChannelData: () => new Float32Array(n) } }
+    resume() { this.state = 'running'; return Promise.resolve() }
+    suspend() { this.state = 'suspended'; return Promise.resolve() }
+    close() { this.state = 'closed'; return Promise.resolve() }
+  }
+  globalThis.window = { webkitAudioContext: FakeContext }
+  try {
+    const audio = createAudio()
+    assert.equal(ctx, undefined)
+    audio.unlock()
+    assert.equal(ctx.state, 'running')
+    const start = created.length
+    audio.scrub()
+    const one = created.length
+    assert.ok(one > start)
+    for (let i = 0; i < 200; i++) audio.scrub()
+    assert.equal(created.length, one)
+    ctx.currentTime = .35
+    audio.scrub()
+    assert.ok(created.length > one)
+    const count = created.length
+    assert.equal(audio.toggleMute(), true)
+    audio.mapClick(); audio.camera(); audio.shine(); audio.rinse()
+    assert.equal(created.length, count)
+    assert.ok(created.every(n => n.disconnected || n.stopAt <= ctx.currentTime + .04))
+    assert.equal(audio.toggleMute(), false)
+    ctx.state = 'interrupted'
+    audio.unlock()
+    assert.equal(ctx.state, 'running')
+    for (const key of ['mapClick', 'camera', 'rinse', 'shine']) {
+      const before = created.length
+      audio[key]()
+      assert.ok(created.length > before, key)
+    }
+    audio.suspend()
+    assert.equal(ctx.state, 'suspended')
+    audio.resume()
+    assert.equal(ctx.state, 'running')
+    audio.destroy()
+    assert.equal(ctx.state, 'closed')
+    const end = created.length
+    audio.unlock(); audio.ui()
+    assert.equal(created.length, end)
+  } finally {
+    if (original === undefined) delete globalThis.window
+    else globalThis.window = original
+  }
 })
