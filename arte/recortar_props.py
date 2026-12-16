@@ -171,8 +171,10 @@ def main() -> None:
             y0, y1 = int(round(r * ch)), int(round((r + 1) * ch))
             cell = bgr[y0:y1, x0:x1]
             name = args.names[idx]
-            metal_hint = args.keep_metal or any(k in name for k in ("pinza", "tenedor", "cubierto", "vaso"))
-            multi_hint = args.keep_multi or any(k in name for k in ("vaso", "espuma", "hielo"))
+            metal_hint = args.keep_metal or any(
+                k in name for k in ("pinza", "tenedor", "cubierto", "vaso", "plato", "hielo", "esponja", "frasco", "botella")
+            )
+            multi_hint = args.keep_multi or any(k in name for k in ("vaso", "espuma", "hielo", "botella", "mojado"))
             im = extract_prop_rgba(cell, max_dim=args.max_dim, keep_metal=metal_hint, keep_multi=multi_hint)
             out_path = args.out_dir / f"{name}.webp"
             im.save(out_path, format="WEBP", quality=88, method=4)
