@@ -11,6 +11,8 @@ export const furniture=[
   [-6.7,-1.38,.69,.61],[-7.83,3.95,.68,.62],[7.73,3.9,.66,.75],
   [-8,-3.94,.52,.62],[7.76,-4,.59,.67]
 ]
+// El pie llega a la pelota un instante después de apretar: anticipación visible.
+export const KICK_HIT=.09
 export function blocked(x,z,r=.39){
   return Math.abs(x)>8.6-r||Math.abs(z)>4.92-r||furniture.some(([cx,cz,w,d])=>
     Math.max(0,Math.abs(cx-x)-w)**2 + Math.max(0,Math.abs(cz-z)-d)**2 < r*r)
@@ -20,7 +22,8 @@ export function fresh(round=0){
   return {phase:'walk',round,p:{...start,yaw:0,walk:0,speed:0},reason:'',route:'',
     dog:{...onWest?west:east,yaw:onWest?1.45:0,walk:0,speed:0},onWest,following:false,
     ball:{...ball,y:.29},kickTime:-1,kichiTriggered:false,cheer:0,kichi:{...seat,raise:0},
-    elapsed:0,time:0,winTime:0}
+    elapsed:0,time:0,winTime:0,loseTime:0,
+    esquives:0,esquive:'',roceLois:Infinity,roceKichi:Infinity}
 }
 export function intent(s){
   if(s.phase==='won'||s.phase==='lost')return 'again'
@@ -33,7 +36,10 @@ export function act(s){
   const action=intent(s)
   if(action==='again') Object.assign(s,fresh(s.round+Number(s.phase==='won')))
   if(action==='pick'){s.phase='carry';s.p.yaw=0}
-  if(action==='kick'){s.kickTime=0;s.onWest=!s.onWest;s.following=false}
+  if(action==='kick'){
+    if(s.following)zafar(s,'lois')
+    s.kickTime=0;s.p.yaw=Math.atan2(ball.x-s.p.x,ball.z-s.p.z);s.onWest=!s.onWest;s.following=false
+  }
   if(action==='serve'){s.phase='won'; s.p.yaw=Math.PI;s.winTime=s.time;s.p.speed=0}
   return action
 }
@@ -53,12 +59,13 @@ function approach(d,target,speed,dt){
   const n=Math.max(speed*dt,dist(d,target))
   advance(d,(target.x-d.x)/n,(target.z-d.z)/n,speed,dt,.29)
 }
-function lose(s,reason){s.phase='lost';s.reason=reason;s.p.speed=0;s.dog.speed=0}
+function zafar(s,quien){s.esquives++;s.esquive=quien;s.roceLois=s.roceKichi=Infinity}
+function lose(s,reason){s.phase='lost';s.loseTime=s.time;s.reason=reason;s.p.speed=0;s.dog.speed=0}
 function updateLois(s,dt){
   const d=s.dog,p=s.p,b=s.ball
   if(s.kickTime>=0){
     s.kickTime+=dt
-    const f=clamp(s.kickTime/1.42),end=s.onWest?west:east
+    const f=clamp((s.kickTime-KICK_HIT)/(1.42-KICK_HIT)),end=s.onWest?west:east
     b.x=ball.x+(end.x-ball.x)*f;b.z=ball.z+(end.z-ball.z)*f
     b.y=.29+Math.abs(Math.sin(f*Math.PI*3))*(1-f)*.87
   }
@@ -66,6 +73,9 @@ function updateLois(s,dt){
     if(s.onWest?p.z< -1.35&&p.x<1.25:p.z>-.78&&p.x>3.65)s.following=true
     if(s.onWest?p.z>-.1||p.x>3.3:p.z< -1.65||p.x<1.95)s.following=false
   }
+  // Esquive justo: Lois te tuvo cerca y la dejaste atrás sin perder la tabla.
+  if(s.following)s.roceLois=Math.min(s.roceLois,dist(p,d))
+  else{if(s.roceLois<1.6)zafar(s,'lois');s.roceLois=Infinity}
   const t=s.following?p:s.onWest?west:east
   // Reach the outside corner first so Lois cannot cut through the tabletop.
   const corner={x:4.85,z:-2.55}
@@ -82,7 +92,13 @@ function updateKichi(s,dt){
   k.raise=clamp(t*2.8)*clamp((3.12-t)*2.9)
   const f=clamp((t-.36)*1.5)*clamp((2.93-t)*1.6)
   k.x=seat.x+1.42*f;k.z=seat.z-1.1*f
-  if(f>.25&&dist(k,s.p)<.92)lose(s,'kichi')
+  if(f>.25){
+    s.roceKichi=Math.min(s.roceKichi,dist(k,s.p))
+    if(s.roceKichi<.92)lose(s,'kichi')
+  }else if(t>1&&s.roceKichi<Infinity){
+    if(s.roceKichi<1.4)zafar(s,'kichi')
+    s.roceKichi=Infinity
+  }
 }
 export function step(s,x,z,dt){
   if(!(dt>0))return

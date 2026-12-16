@@ -1,4 +1,4 @@
-import { fresh, step, act, intent, spots } from './reglas.mjs'
+import { fresh, step, act, intent, spots, KICK_HIT } from './reglas.mjs'
 import { createAudio } from './audio.mjs'
 import { createCastHelper } from './saga/elenco.mjs'
 import { computeStars } from './saga/contrato.mjs'
@@ -6,6 +6,11 @@ import { computeStars } from './saga/contrato.mjs'
 function formatSeconds(sec) {
   return sec.toFixed(1).replace('.', ',') + ' s'
 }
+
+// Cuánto se ve el remate en escena antes de la tarjeta (se puede saltear tocando).
+const CELEBRATION = 1.75
+const MISHAP = 1.15
+const SKIPPABLE = 0.86
 
 export function computeCap5Result(state, completedRoutes) {
   const bothDone = completedRoutes.has('atajo') && completedRoutes.has('tele')
@@ -39,9 +44,10 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   wrap.className = 'cap5-root'
   wrap.innerHTML = `
 <canvas id="mundo" aria-label="El quincho en 3D. Llevá la tabla de la parrilla a la mesa."></canvas>
+<div class="cap5-luz" aria-hidden="true"></div>
 <main id="hud" hidden>
   <h1>Sábado <span>en el quincho</span></h1>
-  <div id="task" role="status"><img class="task-avatar" alt="Facu"><span id="objective"></span></div>
+  <div id="task" role="status"><img class="task-avatar" alt="Facu"><span id="objective"></span><span id="clock" aria-hidden="true"></span></div>
   <div id="top-controls">
     <button id="back-map" aria-label="Volver al Mapa del Sábado" title="Volver al Mapa"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="mute" aria-label="Silenciar sonido" aria-pressed="false" title="Sonido (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4Z" fill="currentColor"/><path class="on" d="M16.6 8.4a5.3 5.3 0 0 1 0 7.2M19.1 5.9a8.8 8.8 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="off" d="M16.5 9.2 21.5 14.8M21.5 9.2 16.5 14.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
@@ -112,6 +118,9 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   let lastPointerAct = 0
   let serveSoundPlayed = false
   let lastStepMark = 0
+  let skipOutro = false
+  let esquivesSeen = 0
+  let goodUntil = 0
 
   if (navigator.maxTouchPoints || matchMedia('(pointer:coarse)').matches) hud.classList.add('touch')
 
@@ -153,9 +162,21 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     }
     stats.hidden = false
   }
+  // Segundos que faltan de remate; 0 = ya corresponde mostrar la tarjeta.
+  function outro() {
+    if (state.phase !== 'won' && state.phase !== 'lost') return 0
+    const won = state.phase === 'won'
+    const since = state.time - (won ? state.winTime : state.loseTime)
+    if (skipOutro && since >= SKIPPABLE) return 0
+    return Math.max(0, (won ? CELEBRATION : MISHAP) - since)
+  }
   function action() {
     audio.unlock()
-    if (!ready || destroyed || portrait.matches || (state.phase === 'won' && state.time - state.winTime < 0.86)) return
+    if (!ready || destroyed || portrait.matches) return
+    if (outro() > 0) {
+      skipOutro = true
+      return
+    }
     if (paused) {
       pause()
       return
@@ -166,8 +187,6 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
       notify(state.onWest ? 'Lois está en la tele. ¡Atajo libre!' : 'Pateá para despejar el atajo')
     }
     if (any === 'kick') {
-      audio.kick()
-      if (!reduced.matches) hitStop = 0.045
       notify(state.onWest ? '¡Atajo libre!' : '¡Pasá por la tele!')
     }
     if (any === 'serve') {
@@ -181,6 +200,8 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
       hitStop = 0
       serveSoundPlayed = false
       lastStepMark = 0
+      skipOutro = false
+      goodUntil = 0
     }
     if (!any) {
       audio.ui(false)
@@ -322,7 +343,8 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   function sync() {
     if (destroyed) return
     const { phase, reason, route } = state
-    const mode = phase === 'won' && state.time - state.winTime < 0.86 ? '' : paused ? 'pause' : phase === 'won' || phase === 'lost' ? phase : ''
+    const ending = outro() > 0
+    const mode = ending ? '' : paused ? 'pause' : phase === 'won' || phase === 'lost' ? phase : ''
     if (dialog !== mode) {
       dialog = mode
       modal.hidden = !mode
@@ -366,8 +388,11 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
         else stats.hidden = true
       }
     }
-    if (phase === 'won') hud.hidden = true
-    if (mode || phase === 'won') return
+    const over = phase === 'won' || phase === 'lost'
+    if (over) hud.hidden = true
+    if (mode || over) return
+    hud.classList.toggle('jugando', state.elapsed > 0.6)
+    set(q('#clock'), state.elapsed > 0 ? Math.floor(state.elapsed) + ' s' : '')
     const verb = intent(state)
     if (verb && !lastVerb) {
       button.classList.remove('pop')
@@ -385,21 +410,30 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     const point = phase === 'walk' ? spots.pick : spots.serve
     const pos = scene.project(point.x, 1.42 + 0.09 * Math.sin(state.time * 4), phase === 'walk' ? -4.05 : 0.83)
     const marker = q('#marker')
-    marker.style.left = pos.x + 'px'
-    marker.style.top = pos.y + 'px'
+    // Si el destino quedó fuera de cuadro, la flecha se queda en el borde y apunta hacia allá.
+    const mx = Math.min(innerWidth - 44, Math.max(44, pos.x))
+    const my = Math.min(innerHeight - 70, Math.max(innerHeight * 0.17 + 24, pos.y))
+    const off = Math.hypot(pos.x - mx, pos.y - my) > 12
+    marker.style.left = mx + 'px'
+    marker.style.top = my + 'px'
+    marker.style.rotate = off ? Math.atan2(pos.y - my, pos.x - mx) - Math.PI / 2 + 'rad' : ''
     const kichiWarn = state.kichiTriggered && state.cheer < 2.95
-    const info = kichiWarn
+    const good = state.time < goodUntil
+    const info = good
+      ? toast
+      : kichiWarn
       ? state.cheer < 0.45
         ? '¡Gol en la tele! ¡Ojo con Kichi!'
         : '¡Ojo con Kichi!'
-      : state.time < until
-        ? toast
-        : state.following
-          ? '¡Lois te sigue!'
+      : state.following
+        ? '¡Lois te sigue!'
+        : state.time < until
+          ? toast
           : ''
     const notice = q('#notice')
     notice.hidden = !info
-    notice.classList.toggle('warn', Boolean(kichiWarn || state.following))
+    notice.classList.toggle('warn', !good && Boolean(kichiWarn || state.following))
+    notice.classList.toggle('good', good)
     set(notice, info)
   }
 
@@ -408,24 +442,38 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     const stepDt = Math.min(dt, 0.1)
     if (hitStop > 0) {
       hitStop = Math.max(0, hitStop - stepDt)
-      scene.paint(state)
+      scene.paint(state, stepDt)
       sync()
       return
     }
     const prevPhase = state.phase
     const prevKichi = state.kichiTriggered
     const prevFollow = state.following
+    const prevKick = state.kickTime
     const has = (a, b) => Number(keys.has(a) || keys.has(b))
     const x = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') + stickInput.x
     const y = has('KeyS', 'ArrowDown') - has('KeyW', 'ArrowUp') + stickInput.y
     const { cos, sin } = scene
     if (Math.hypot(x, y) > 0.12) step(state, x * cos + y * sin, y * cos - x * sin, stepDt)
     else step(state, 0, 0, stepDt)
+    if (prevKick < KICK_HIT && state.kickTime >= KICK_HIT) {
+      audio.kick()
+      if (!reduced.matches) hitStop = 0.05
+    }
+    if (state.esquives !== esquivesSeen) {
+      if (state.esquives > esquivesSeen && state.phase === 'carry') {
+        notify(state.esquive === 'lois' ? '¡Dejaste pagando a Lois!' : '¡Le zafaste a Kichi!', 1.5)
+        goodUntil = until
+        audio.ui(true)
+        if (!reduced.matches) hitStop = 0.06
+      }
+      esquivesSeen = state.esquives
+    }
     if (!prevKichi && state.kichiTriggered) audio.kichiGoal()
     if (!prevFollow && state.following) audio.loisBark()
     if (prevPhase === 'carry' && state.phase === 'lost') {
       audio.lose(state.reason)
-      if (!reduced.matches) hitStop = 0.055
+      if (!reduced.matches) hitStop = 0.09
     }
     if (state.phase === 'won' && !serveSoundPlayed && state.time - state.winTime >= 0.44) {
       serveSoundPlayed = true
@@ -438,7 +486,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
         audio.step(state.phase === 'carry')
       }
     }
-    scene.paint(state)
+    scene.paint(state, stepDt)
     sync()
   }
 

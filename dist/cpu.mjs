@@ -6,7 +6,24 @@ const tilt=Math.atan2(19.3-.62,20),down=S(tilt),up=C(tilt)
 const linear=Array.from({length:256},(_,i)=>((i/255+.055)/1.055)**2.4)
 const gamma=Uint8ClampedArray.from({length:4096},(_,i)=>
   255*(i<7?12.92*i/2048:1.055*(i/2048)**(1/2.4)-.055))
+// Paleta del elenco de la saga sobre los mismos GLB: Lois canela con pecho blanco
+// y pañuelo rojo, Kichi de pelo oscuro con la celeste y blanca. null = no tocar.
+export function tenir(id,part,r,g,b){
+  const hi=Math.max(r,g,b),lo=Math.min(r,g,b)
+  if(hi<.06)return null
+  if(id==='kichi')return part==='Head'&&lo/hi>.6&&b/hi>.78?[.075*hi+.012,.042*hi+.007,.026*hi+.005]:null
+  if(id!=='lois')return null
+  const gr=g/hi,br=b/hi
+  if(part==='Head'&&gr>.88&&br>.6&&br<.76)return [.7*hi,.4*hi,.23*hi]
+  if(gr>.55&&gr<.76&&br<.4)return [.52*hi,.225*hi,.085*hi]
+  if(gr>.2&&gr<.55&&br<.17&&hi>.2)return [.4*hi+.03,.155*hi+.012,.055*hi+.006]
+  return null
+}
 const asset=path=>new URL(path,import.meta.url)
+function repaint(id,part,c){
+  for(let i=0;i<c.length;i+=3){const q=tenir(id,part,c[i],c[i+1],c[i+2]);if(q)c.set(q,i)}
+  return c
+}
 function mesh(name,origin,v,n,c,t){
   return {name,origin,v,n,c,t,screen:new Float32Array(v.length*2)}
 }
@@ -28,7 +45,7 @@ async function load(id){
     if(node.name==='Grip')parts.grip=node.translation
     if(node.mesh===undefined)continue
     const p=json.meshes[node.mesh].primitives[0],a=p.attributes
-    parts.push(mesh(node.name,node.translation,attr(a.POSITION),attr(a.NORMAL),attr(a.COLOR_0),attr(p.indices)))
+    parts.push(mesh(node.name,node.translation,attr(a.POSITION),attr(a.NORMAL),repaint(id,node.name,attr(a.COLOR_0)),attr(p.indices)))
   }
   return parts
 }
