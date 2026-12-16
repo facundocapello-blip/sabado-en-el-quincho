@@ -3,30 +3,28 @@
 ## Continuidad
 
 - Fecha: 2026-12-15
-- Herramienta: Antigravity (integrando W3 de Astra 6.3 + cierre de Opus 5.5)
+- Herramienta: Antigravity
 - Rama de trabajo: `saga/w1-mapa-y-cap5`
 - Publicado: https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
-- Commit base: `5f8b8ed`
+- Commit base: `e6ca44e`
 - Sin commitear: nada
 - En curso: nada
 - **Worktrees paralelos:**
-  - `C:\Users\fcapello\work\proyectos\Sabado-w2-mellis` → rama `saga/w2-cap4-mellis` (**Opus 5.5**, pendiente entrega Cap. 4)
-  - `C:\Users\fcapello\work\proyectos\Sabado-w3-asado` → rama `saga/w3-cap2-asado` (**Astra 6.3**, **COMPLETADO e integrado** en `saga/w1-mapa-y-cap5`)
+  - `C:\Users\fcapello\work\proyectos\Sabado-w2-mellis` → rama `saga/w2-cap4-mellis` (pendiente para Cap. 4 con estándar AAA)
+  - `C:\Users\fcapello\work\proyectos\Sabado-w3-asado` → rama `saga/w3-cap2-asado` (**W3 completado e integrado**)
 - **Qué se hizo:**
-  - **W0 completado** (`saga/w0-base-y-sprites`, `5873926` + `0957d9e`): 40 sprites Pixar `.webp` (`<= 29.4 KB`), `arte/recortar_elenco.py`, `dist/saga/contrato.mjs`, `dist/saga/elenco.mjs` (11 personajes + canon familiar), 4 cues nuevos en `dist/audio.mjs`, `tests/saga-contrato.mjs` y `docs/DELEGACION-PROMPTS.md`.
-  - **W1 + 7/7 Fondos AAA Pixar 3D completados** (`saga/w1-mapa-y-cap5`, `566b776` + `dfec00e` + `b5fb791`):
-    - **7/7 escenarios Pixar 3D AAA** optimizados a `1280×720` `.webp` (`103–230 KB`): `mapa-overworld.webp`, `cap1-almacen.webp`, `cap2-parrilla.webp`, `cap3-mesa.webp`, `cap4-sillitas.webp`, `cap6-bacha.webp` y `postal-atardecer.webp` + `dist/saga/fondos.mjs`.
-    - Overworld ilustrado AAA en `dist/saga/mapa.mjs` + `dist/estilo.css`, y puente limpio de Cap. 5 3D (`dist/juego.mjs`, `dist/escena.mjs`, `dist/cpu.mjs`).
-  - **W3 integrado (Cap. 2 «Aplauso para el asador», Astra 6.3 + escenario AAA `cap2-parrilla.webp`):**
-    - Merge limpio de `saga/w3-cap2-asado` (`dist/saga/cap2-reglas.mjs`, `dist/saga/cap2-asado.mjs`, `tests/saga-cap2.mjs`): fase fuego (10 s) + 4 cortes a punto (35 s) con Lale, Ze Lois, Cepi y Lois; conectado con el fondo Pixar AAA `cap2-parrilla.webp`.
-    - Ya se puede jugar **Cap. 2 (2.5D)** y **Cap. 5 (3D)** directamente desde el Mapa Overworld AAA.
+  - **Vertical Slice AAA · Cap. 2 «Aplauso para el asador» (`e6ca44e`):**
+    - Se creó el recortador reproducible `arte/recortar_props.py` y se extrajeron **11 props Pixar 3D transparentes** (`dist/saga/props/cap2/*.webp`, `5.5–26.7 KB` c/u, sin sombras grises): `chorizo`, `vacio`, `tira` y `provoleta` en crudo y dorado a punto, más `abanico`, `pinzas` y `lois_peek`.
+    - Se reescribió completamente `dist/saga/cap2-asado.mjs` sobre `cap2-parrilla.webp` en lienzo 16:9 bloqueado al pixel (**0 parrilla de Paint, 0 cuerpos flotantes**): brasas aditivas vivas sobre los carbones reales, abanico criollo animado con ráfagas de viento, 4 cortes Pixar con cross-fade crudo→dorado, volteo en arco parabólico con pinzas + squash/stretch + hit-stop (`45 ms`) + trauma micro-shake, servido volando hasta apilarse sobre la **tabla de madera real a la izquierda**, tarjetas-reacción del elenco (Lale, Ze Lois, Cepi) estilo *Overcooked/Mario Party*, Lois asomándose con `lois_peek.webp` y atajos de teclado (`1–4`, `Espacio`, `M`, `Esc`).
+  - **Hitos previos consolidados en esta rama:** `W0` (40 sprites Pixar + contrato + elenco + audio), `W1` (Mapa Overworld AAA + puente Cap. 5 3D + 7/7 fondos Pixar AAA `.webp`), `W3` (`cap2-reglas.mjs` determinístico).
 - **Pruebas reales:**
-  - `node --test tests/rutas.mjs tests/saga-contrato.mjs tests/saga-mapa.mjs tests/saga-cap2.mjs` → **45/45 pasaron** (verificado abajo).
-  - QA en navegador local (`http://127.0.0.1:4177`, **0 errores de consola / WebGL**) verificando Mapa Overworld AAA con Cap. 2 y Cap. 5 activos, entrada a Cap. 2 con fondo `cap2-parrilla.webp`, vuelta limpia al Mapa y compatibilidad `1280×720` y `844×390`.
+  - `node --test tests/rutas.mjs tests/saga-contrato.mjs tests/saga-mapa.mjs tests/saga-cap2.mjs` → **46/46 pasaron** (`0` fallos).
+  - QA visual cuadro a cuadro en navegador local (`http://127.0.0.1:4177`, **0 errores de consola / pageerror**, `11/11` props HTTP 200) en `1280×720` y `844×390`: Fase 1 brasas/abanico, Fase 2 cortes sobre hierros reales, chorizo servido sobre la tabla real (`Tabla · 1/4`), Lois asomándose con `¡Tocalo!` legible y sin solapamiento, esquina «Privado» `165×56 px` despejada (`0` invasiones).
 - **Errores pendientes:**
-  - Falta implementar/integrar `W2` (Cap. 4 Las Mellis), `W4` (Cap. 1 Compras + Cap. 3 Mesa), `W5` (Cap. 6 Platos + Postal Final) y `W6` (fotos de Mami/Luisa, Mery y Martu + QA final en celular físico).
+  - Esperando puntuación y feedback de Facundo sobre el **Vertical Slice AAA de Cap. 2** para decidir si replicamos exactamente este estándar AAA en Cap. 4, Cap. 1, Cap. 3, Cap. 6 y Postal Final.
+  - Faltan fotos de Mami (Luisa), Mery y Martu para completar 11/11 retratos Pixar en `W6`, y prueba en celular físico real.
 - **Decisiones cerradas:**
   - Conservar `entrega-1` (`cd93606`) y `main` intactas como rollback limpio de V1.
-  - Estética oficial: «Diorama Pixar 3D · Party Game Criollo» (7 fondos AAA `.webp` `1280×720` + sprites Pixar 3D transparentes + Cap. 5 PlayCanvas 3D).
+  - Regla de arte AAA: cero muebles ni comida dibujados con rectángulos/elipses de Canvas sobre fondos Pixar 3D; todo prop protagonista es sprite Pixar 3D `.webp` anclado al pixel del escenario + efectos de luz/humo/chispas + animaciones Disney.
   - Ninguna foto real en el repositorio; no publicar ni hacer push sin autorización explícita de Facundo.
-- **Próxima tarea:** definir cómo cerramos `W2` (Cap. 4 Las Mellis — ver respuesta de Opus o ejecutarlo acá) y avanzar con `W4` / `W5`.
+- **Próxima tarea:** evaluación de Cap. 2 AAA por Facundo en `http://127.0.0.1:4177/`; tras su visto bueno, documentar el estándar AAA y aplicarlo a Cap. 4 (Las Mellis) y el resto de capítulos.
