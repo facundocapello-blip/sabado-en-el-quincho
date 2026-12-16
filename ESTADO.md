@@ -6,8 +6,8 @@
 - Herramienta: Antigravity
 - Rama de trabajo: `saga/w1-mapa-y-cap5`
 - Publicado: https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
-- Commit base: `bd5c8e4`
-- Sin commitear: nada
+- Commit base: `5ca4c67`
+- Sin commitear: nada (carpeta `Capellos Game/` sin rastrear conservada intacta)
 - En curso: nada
 - **Worktrees paralelos en disco:**
   - `C:\Users\fcapello\work\proyectos\Sabado-w6-polish-audio` → rama `saga/w6-polish-y-juice` (pendiente de correr si se usa Opus 5.5)
@@ -15,20 +15,29 @@
   - Worktrees ya integrados y listos para podar al cierre: `Sabado-w2-mellis` (W2), `Sabado-w4-cap1-cap3` (W4), `Sabado-w5-cap6-postal` (W5).
 - **Qué se hizo:**
   - **Campaña completa 6/6 + Postal Final integrada en `saga/w1-mapa-y-cap5`** con 60 props y cuadros animados Pixar `.webp` y 7/7 fondos Pixar AAA.
-  - **Auditoría visual AAA nivel por nivel en Chrome real (`1280×720` y `844×390`, `0` console errors):**
-    - **Cap. 1 «¡Falta el carbón!» (`91f5881`):** Cepi proporcionado en sus 8 frames (`aspect-ratio: .92`, pies anclados al adoquín), respiración Disney + orientación hacia el producto, corrida atada a distancia real con polvareda, sin círculos punteados wireframe, diana reactiva (verde `✓` al alinear / roja `¡CORRETE!` en peligro), sombra radial dinámica sobre los adoquines, tocar carbón mojado ahora esquiva en vez de atraer, y `0` solapes entre callout y toast en `844×390`.
-    - **Cap. 2 «Aplauso para el asador» (`e6ca44e`):** aprobado por Facundo como vara visual AAA de referencia.
-    - **Cap. 3 «Poner la mesa» (`bd5c8e4`):** Ze Lois vivo y animado en escena junto a la cabecera derecha (`pose1..4` con halo gris bajo zapatos limpiado, respira, señala, alterna poses al preguntar `"¿Comiste, Luisa?"` y salta con corazones al responder), platos/fuentes más grandes (`10.4%`/`9.6%`) con sombra de contacto y vasos de fila delantera desplazados sin pisar la ensaladera, bug de texto `"Vaso"` tapado en la bandeja corregido, sin tildes verdes fijos ensuciando el mantel, y `0` solapes en `844×390` (`97 px` libres en esquina Privado).
+  - **Cierre integral QA AAA del Cap. 1 «¡Falta el carbón!» (`635a9a8`, `5ca4c67`):** resueltos y validados en Chromium real (`1280×720` y `844×390` táctil, `0` console errors, `0` network errors) los 8 hallazgos P1 y P2 de la auditoría externa:
+    - **P1.1:** interrupción limpia de `cheer`/`catch`/`dodge` al correr (deslizamiento máximo bajó de ~394–422 px a `1–2 px`), cancelación de WAAPI al cambiar dirección y ciclo de pasos acoplado a distancia real.
+    - **P1.2:** aviso `◀ ¡CORRETE!` / `¡CORRETE! ▶` elevado a capa frontal (`z-index: 8`) con posicionamiento anti-solape direccional, manteniendo la diana roja en los adoquines (`0` solapes con Cepi).
+    - **P1.3:** posicionamiento inteligente de toasts de puntaje estrictamente en banda superior sobre la gorra con barrido de trayectoria completa (`0` cruces sobre rostro/cabeza en reposo y corriendo).
+    - **P1.4:** coordinación en tiempo real de globos, productos entrantes, peligro y toasts en espacio de tablero (`0` invasiones producto/globo ni globo/toast en ambas resoluciones).
+    - **P1.5:** hitbox sincronizada 1:1 con tamaño, rotación y escala de los 6 productos con margen táctil (`-5` a `-9 px` de holgura interna; toque en base/borde del pan verificado).
+    - **P2.1:** eliminada la auto-esquiva al tocar `mojado` / Espacio / puesto activo; ahora tocar todo a ciegas suma 5 bolsas mojadas (`830 pts`, 2★) frente a jugar esquivando (`1.575 pts`, 0 mojadas, 3★).
+    - **P2.2:** reconstruidos `cepi_run3.webp` (canasta hacia adelante + zancada opuesta) y `cepi_run4.webp` (impulso/rodilla alta) con registro uniforme de pivote/cabeza `276×336` en `run1..4` y limpieza del hueco gris en `run2`.
+    - **P2.3:** en `prefers-reduced-motion: reduce`, globos acotados al borde del tablero (`753 <= 769 px`) con duración finita automática y limpieza en reinicio/salida/fin.
+  - **Cap. 2 «Aplauso para el asador» (`e6ca44e`):** aprobado por Facundo como vara visual AAA de referencia (verificada continuidad desde Cap. 1).
+  - **Cap. 3 «Poner la mesa» (`bd5c8e4`):** Ze Lois vivo y animado en escena junto a la cabecera derecha; smoke check sin regresiones tras cambios en `mountStage`.
   - **Reconstrucción AAA previa de Cap. 4 (`2d2d111`):** Ema y Valen con 6 cuadros Pixar sentadas en sillita + Kichi en 3 humores (`calmo`, `fruncido`, `cabron`) — listo para ser el próximo capítulo auditado en vivo.
 - **Pruebas reales:**
-  - `node --test tests/rutas.mjs tests/saga-contrato.mjs tests/saga-mapa.mjs tests/saga-cap1-3.mjs tests/saga-cap2.mjs tests/saga-cap4.mjs tests/saga-cap6.mjs` → **132/132 pasaron** (`0` fallos).
+  - `node --test tests/rutas.mjs tests/saga-contrato.mjs tests/saga-mapa.mjs tests/saga-cap1-3.mjs tests/saga-cap2.mjs tests/saga-cap4.mjs tests/saga-cap6.mjs` → **134/134 pasaron** (`0` fallos, incluyendo 2 nuevas pruebas de regresión P1.1–P2.3).
+  - QA real en Chromium (`1280×720` y `844×390` táctil, 3 rondas completas de 40 s + pruebas dirigidas + `prefers-reduced-motion: reduce`): `0` errores de consola, `0` fallos de red, `0` solapes rostro/globo/peligro, `16/16` sprites cargados.
 - **Errores pendientes:**
   - Auditar visualmente uno por uno en navegador (`1280×720` y `844×390`): **Cap. 4 (Mellis)** → **Cap. 5 (3D)** → **Cap. 6 (Platos) + Postal + Mapa**.
-  - Cruzar el reporte externo de solo lectura de Astra 6.3 sobre Cap. 1 cuando Facundo lo comparta.
-  - Sumar fotos de Mami (Luisa), Mery y Martu para completar 11/11 retratos Pixar, retirar worktrees antiguos y probar en celular físico real.
+  - Probar en celular físico real (hasta ahora validado en móvil emulado `844×390` táctil).
+  - Sumar fotos de Mami (Luisa), Mery y Martu para completar 11/11 retratos Pixar y retirar worktrees antiguos.
 - **Decisiones cerradas:**
   - Conservar `entrega-1` (`cd93606`) y `main` intactas como rollback limpio de V1.
   - Auditar y pulir **un nivel por vez** en navegador real (`1280×720` y `844×390`) antes de avanzar al siguiente, al nivel de Cap. 2.
   - Prohibido pegar sprites estáticos parados cortados detrás de muebles; todos los personajes en escena deben estar vivos y animados.
+  - En Cap. 1, esquivar el carbón mojado es siempre una decisión activa (vereda/teclado/otro puesto), nunca auto-esquiva por tocar el producto.
   - Ninguna foto real en el repositorio; no publicar ni hacer push sin autorización explícita de Facundo.
-- **Próxima tarea:** iniciar la auditoría exhaustiva en navegador (`1280×720` y `844×390`) de **Capítulo 4 («¡Quilombo con las mellis!»)** (y aplicar cualquier ajuste puntual del reporte de Astra sobre Cap. 1 si Facundo lo trae).
+- **Próxima tarea:** iniciar la auditoría exhaustiva en navegador (`1280×720` y `844×390`) de **Capítulo 4 («¡Quilombo con las mellis!»)**.
