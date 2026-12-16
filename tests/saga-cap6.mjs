@@ -361,7 +361,7 @@ function makeAudioSpy() {
   const calls = []
   let muted = false
   const spy = { calls, count: (name) => calls.filter((c) => c[0] === name).length, isMuted: () => muted }
-  for (const name of ['unlock', 'ui', 'pick', 'kick', 'splash', 'kiss', 'fanfare', 'lose', 'serveImpact']) spy[name] = (...args) => calls.push([name, ...args])
+  for (const name of ['unlock', 'ui', 'pick', 'kick', 'splash', 'kiss', 'fanfare', 'lose', 'serveImpact', 'camera', 'shine', 'scrub', 'rinse']) spy[name] = (...args) => calls.push([name, ...args])
   spy.toggleMute = () => { muted = !muted; calls.push(['toggleMute']); return muted }
   return spy
 }
@@ -476,7 +476,7 @@ test('cap6 vista: solo limpia arrastrando con el dedo apoyado, y suena el agua',
   g.drag()
   g.dom.frames(0.1)
   assert.ok(g.clean() > 20, `limpio=${g.clean()}`)
-  assert.ok(g.audio.count('splash') >= 1)
+  assert.ok(g.audio.count('scrub') >= 1)
   g.handle.destroy()
 })
 
@@ -495,6 +495,9 @@ test('cap6 vista: al quedar espumado, tocar la bacha derecha o arrastrar hasta a
     }
     g.dom.frames(LAVADO.rinseTime + 0.3)
     assert.match(g.dom.byCls('c6-rack').textContent, /1\/5/, how)
+    assert.equal(g.audio.count('rinse'), 1)
+    g.dom.frames(.65)
+    assert.equal(g.audio.count('shine'), 1)
     g.handle.destroy()
   }
 })
@@ -669,6 +672,8 @@ test('postal vista: compone en un canvas real de 1280×720 con fondo, retratos, 
   for (const id of createCastHelper().listReady()) assert.ok(srcs.some((s) => s.includes(`personajes/${id}/retrato`)), `falta ${id}`)
   g.settleImages()
   await g.flushAsync()
+  assert.equal(g.audio.count('camera'), 1)
+  assert.ok(g.dom.byCls('pf-card').classList.contains('is-developed'))
   const all = g.texts().join(' ') // las citas van en dos renglones
   for (const txt of ['12/18', '¿Comiste, Luisa?', '¡Hay que compartir!', 'Compras impecables', 'Cocina impecable', 'Ze Lois']) assert.ok(all.includes(txt), `la postal no dice ${txt}`)
   assert.match(photo.attrs['aria-label'], /12 de 18 estrellas/)
@@ -686,7 +691,7 @@ test('postal vista: descarga el PNG con el nombre pactado y libera la URL', asyn
   assert.equal(link.download, 'sabado-en-el-quincho-postal.png')
   assert.match(link.href, /^blob:/)
   assert.equal(g.urls.blob.type, 'image/png')
-  assert.match(g.dom.byCls('pf-status').textContent, /guardada/i)
+  assert.match(g.dom.byCls('pf-status').textContent, /descarga iniciada/i)
   assertClean(g)
   assert.equal(g.urls.open.size, 0, 'quedó una URL de blob sin liberar')
 })
@@ -748,3 +753,58 @@ for (const [width, height] of [[1280, 720], [844, 390]]) {
     g.handle.destroy()
   })
 }
+
+test('postal: los once retratos con rótulos quedan fuera de las frases, las puntas y las seis medallas', async () => {
+  const { buildPostalModel, postalLayout } = await loadPostal()
+  const model = buildPostalModel(fullSession().summary(), Object.keys(ELENCO))
+  const { faces, quotes, medals } = postalLayout(model)
+  const rects = [
+    ...faces.map(({ x, y, r }) => [x - r - 3, y - r - 3, x + r + 3, y + r + 21]),
+    ...quotes.map(({ x, y, w, right }) => [x - (right ? 0 : 24), y, x + w + (right ? 24 : 0), y + 110]),
+    ...medals.map(({ x, y, w, h }) => [x - 2, y - 2, x + w + 2, y + h + 2]),
+    [40, 40, 662, 170], [980, 32, 1236, 211],
+  ]
+  assert.equal(rects.length, 11 + 2 + 6 + 2)
+  rects.forEach(([l, t, r, b], i) => {
+    assert.ok(l > 20 && r < 1260 && t > 20 && b < 700, 'fuera de marco: ' + i)
+    rects.slice(0, i).forEach(([x0, y0, x1, y1], j) => {
+      assert.ok(l > x1 || r < x0 || t > y1 || b < y0, 'cruce: ' + i + ' con ' + j)
+    })
+  })
+})
+
+test('cap6: un dedo capturado no frota desde fuera ni recorre la pantalla infinita', async () => {
+  const { createLavado, scrub, cleanRatio, currentPiece } = await import('../dist/saga/cap6-reglas.mjs')
+  const state = createLavado()
+  assert.equal(scrub(state, NaN, 0, 0, 0), null)
+  assert.equal(scrub(state, -1e6, 1.7, 1e6, 1.7), null)
+  assert.equal(cleanRatio(currentPiece(state)), 0)
+  assert.ok(scrub(state, -1e6, 0, 1e6, 0))
+  const ratio = cleanRatio(currentPiece(state))
+  assert.ok(ratio > .1 && ratio < .6)
+})
+
+test('cap6: al perder la captura, cancelar o sacar el foco no queda frotando ni enjuaga en el aire', async (t) => {
+  for (const how of ['pointercancel', 'lostpointercapture', 'blur']) {
+    const g = await mountCap6(t)
+    g.dom.fire(g.dom.byAct('start'), 'click')
+    g.dom.frames(.6)
+    const zone = g.dom.byAct('scrub')
+    g.dom.fire(zone, 'pointerdown', g.at(.3, .7))
+    g.dom.fire(how === 'blur' ? g.dom.win : zone, how)
+    g.dom.fire(zone, 'pointermove', g.at(.46, .7))
+    g.dom.frames(.1)
+    assert.equal(g.clean(), 0, how)
+    g.drag(5)
+    g.dom.fire(zone, 'pointerdown', g.at(.38, .74))
+    g.dom.fire(zone, 'pointermove', g.at(.62, .14))
+    g.dom.frames(.1)
+    assert.equal(g.audio.count('rinse'), 0, how)
+    g.dom.fire(zone, 'pointerup')
+    g.dom.fire(g.dom.byAct('rinse'), 'pointerdown')
+    g.dom.frames(1.5)
+    assert.equal(g.audio.count('rinse'), 1, how)
+    assert.equal(g.audio.count('shine'), 1, how)
+    g.handle.destroy()
+  }
+})

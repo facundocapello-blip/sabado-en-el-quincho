@@ -149,8 +149,30 @@ function settle(s, piece) {
 export function scrub(s, x0, y0, x1, y1) {
   const p = currentPiece(s)
   if (!p || p.state !== 'bacha') return null
+  // Un puntero capturado puede salir muy lejos de la bacha. Muestrear
+  // sólo la parte que toca la pieza, sin convertir el borde en suciedad gratis.
+  if (![x0, x1, y0, y1].every(Number.isFinite)) return null
+  const dx = x1 - x0, dy = y1 - y0
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return null
+  const limit = 1 + LAVADO.spongeRadius
+  let enter = 0, exit = 1
+  for (const [from, delta] of [[x0, dx], [y0, dy]]) {
+    if (!delta) {
+      if (Math.abs(from) > limit) return null
+      continue
+    }
+    const a = (-limit - from) / delta
+    const b = (limit - from) / delta
+    enter = Math.max(enter, Math.min(a, b))
+    exit = Math.min(exit, Math.max(a, b))
+    if (exit <= enter) return null
+  }
+  x1 = clamp(x0 + dx * exit, -limit, limit)
+  y1 = clamp(y0 + dy * exit, -limit, limit)
+  x0 = clamp(x0 + dx * enter, -limit, limit)
+  y0 = clamp(y0 + dy * enter, -limit, limit)
   const len = Math.hypot(x1 - x0, y1 - y0)
-  if (!Number.isFinite(len) || len <= 0) return null
+  if (len <= 0) return null
   const n = Math.max(1, Math.ceil(len / LAVADO.strokeStep))
   const amount = ((len / n) * LAVADO.spongePower) / p.toughness
   let removed = 0
