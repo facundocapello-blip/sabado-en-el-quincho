@@ -561,3 +561,190 @@ test('cap6 vista: con movimiento reducido no sacude la cámara', async (t) => {
   }
   g.handle.destroy()
 })
+
+// ---------------------------------------------------------------------------
+// Postal Final (postal.mjs)
+// ---------------------------------------------------------------------------
+const loadPostal = () => import('../dist/saga/postal.mjs')
+
+function fullSession() {
+  const session = createSession()
+  const medals = ['Compras impecables', 'Aplauso para el asador', 'Mesa de domingo', 'Beso al techo', 'Tabla intacta', 'Cocina impecable']
+  CHAPTERS.forEach((ch, i) => session.recordFinish(ch.id, { stars: (i % 3) + 1, medal: medals[i], elapsed: 30, flags: {} }))
+  return session
+}
+
+test('postal: el modelo de un sábado completo trae estrellas, seis medallas y las citas canónicas', async () => {
+  const { buildPostalModel } = await loadPostal()
+  const m = buildPostalModel(fullSession().summary(), createCastHelper().listReady())
+  assert.equal(m.starsText, '12/18')
+  assert.equal(m.medals.length, 6)
+  assert.deepEqual(m.medals.map((x) => x.number), [1, 2, 3, 4, 5, 6])
+  assert.deepEqual(m.medals[1], { id: 'cap2', number: 2, time: '11:45', title: 'Aplauso para el asador', completed: true, stars: 2, medal: 'Aplauso para el asador' })
+  assert.deepEqual(m.quotes.map((q) => q.text), ['«¿Comiste, Luisa?»', '«¡Hay que compartir!»'])
+  assert.equal(m.quotes[0].who, 'Ze Lois')
+  assert.equal(m.fileName, 'sabado-en-el-quincho-postal.png')
+  assert.equal(m.headline, '¡Qué sábado, familia!')
+})
+
+test('postal: sacada antes de tiempo muestra los capítulos que faltan sin inventar medallas', async () => {
+  const { buildPostalModel } = await loadPostal()
+  const session = createSession()
+  session.recordFinish('cap6', { stars: 3, medal: 'Cocina impecable' })
+  const m = buildPostalModel(session.summary(), ['cepi'])
+  assert.equal(m.starsText, '3/18')
+  assert.equal(m.headline, 'Vamos 1 de 6')
+  assert.deepEqual(m.medals.filter((x) => x.completed).map((x) => x.id), ['cap6'])
+  assert.deepEqual(m.medals[0], { id: 'cap1', number: 1, time: '10:30', title: '¡Falta el carbón!', completed: false, stars: 0, medal: 'Falta jugar' })
+})
+
+test('postal: las 18 estrellas tienen su propio titular y una sesión vacía no rompe', async () => {
+  const { buildPostalModel } = await loadPostal()
+  const s = createSession()
+  for (const ch of CHAPTERS) s.recordFinish(ch.id, { stars: 3, medal: 'x' })
+  assert.equal(buildPostalModel(s.summary(), []).headline, '¡Sábado perfecto!')
+  for (const empty of [undefined, null, {}, createSession().summary()]) {
+    const m = buildPostalModel(empty)
+    assert.equal(m.starsText, '0/18')
+    assert.equal(m.medals.length, 6)
+    assert.equal(m.headline, 'El sábado recién arranca')
+    assert.deepEqual(m.cast, [])
+  }
+})
+
+test('postal: la familia sale en orden de foto, sin repetidos ni desconocidos, y no modifica la sesión', async () => {
+  const { buildPostalModel } = await loadPostal()
+  const summary = fullSession().summary()
+  const before = JSON.stringify(summary)
+  const m = buildPostalModel(summary, ['valen', 'zelois', 'nadie', 'facu', 'zelois', 'mami'])
+  assert.deepEqual(m.cast.map((c) => [c.id, c.name, c.row]), [
+    ['zelois', 'Ze Lois', 'atras'],
+    ['mami', 'Luisa', 'atras'],
+    ['facu', 'Facu', 'adelante'],
+    ['valen', 'Valen', 'adelante'],
+  ])
+  const all = buildPostalModel(summary, Object.keys(ELENCO)).cast
+  assert.equal(all.length, 11, 'todo el elenco tiene lugar en la foto')
+  assert.equal(JSON.stringify(summary), before)
+})
+
+async function mountPostalFake(t, { summary = fullSession().summary(), ...domOpts } = {}) {
+  const { mountPostal } = await loadPostal()
+  const dom = makeFakeDom(domOpts)
+  useWindow(t, dom.win)
+  const prev = { create: URL.createObjectURL, revoke: URL.revokeObjectURL }
+  const urls = { open: new Set() }
+  URL.createObjectURL = (blob) => { const u = `blob:test/${urls.open.size}`; urls.open.add(u); urls.blob = blob; return u }
+  URL.revokeObjectURL = (u) => urls.open.delete(u)
+  t.after(() => { URL.createObjectURL = prev.create; URL.revokeObjectURL = prev.revoke })
+  const audio = makeAudioSpy()
+  const calls = []
+  const handle = mountPostal({
+    container: dom.container,
+    audio,
+    cast: createCastHelper(),
+    summary,
+    onReplay: () => calls.push('replay'),
+    onBack: () => calls.push('back'),
+  })
+  const images = () => dom.created.filter((n) => n.tagName === 'IMG')
+  const settleImages = (type = 'load') => {
+    for (const im of images()) {
+      if (type === 'load') Object.assign(im, { naturalWidth: 256, naturalHeight: 256 })
+      dom.fire(im, type)
+    }
+  }
+  const flushAsync = () => new Promise((r) => setImmediate(r))
+  const texts = () => dom.draws.filter((d) => d[0] === 'fillText').map((d) => d[1])
+  return { dom, audio, calls, handle, urls, images, settleImages, flushAsync, texts }
+}
+
+test('postal vista: compone en un canvas real de 1280×720 con fondo, retratos, medallas y citas', async (t) => {
+  const g = await mountPostalFake(t)
+  const photo = g.dom.byCls('pf-photo')
+  assert.equal(photo.tagName, 'CANVAS')
+  assert.deepEqual([photo.width, photo.height], [1280, 720])
+  const srcs = g.images().map((n) => n.attrs.src)
+  assert.ok(srcs.some((s) => /postal-atardecer\.webp/.test(s)))
+  for (const id of createCastHelper().listReady()) assert.ok(srcs.some((s) => s.includes(`personajes/${id}/retrato`)), `falta ${id}`)
+  g.settleImages()
+  await g.flushAsync()
+  const all = g.texts().join(' ') // las citas van en dos renglones
+  for (const txt of ['12/18', '¿Comiste, Luisa?', '¡Hay que compartir!', 'Compras impecables', 'Cocina impecable', 'Ze Lois']) assert.ok(all.includes(txt), `la postal no dice ${txt}`)
+  assert.match(photo.attrs['aria-label'], /12 de 18 estrellas/)
+  assertClean(g)
+})
+
+test('postal vista: descarga el PNG con el nombre pactado y libera la URL', async (t) => {
+  const g = await mountPostalFake(t)
+  g.dom.fire(g.dom.byAct('download'), 'click')
+  await g.flushAsync()
+  assert.equal(g.dom.created.clicks, undefined, 'espera a tener todos los retratos')
+  g.settleImages()
+  await g.flushAsync()
+  const link = g.dom.created.clicks[0]
+  assert.equal(link.download, 'sabado-en-el-quincho-postal.png')
+  assert.match(link.href, /^blob:/)
+  assert.equal(g.urls.blob.type, 'image/png')
+  assert.match(g.dom.byCls('pf-status').textContent, /guardada/i)
+  assertClean(g)
+  assert.equal(g.urls.open.size, 0, 'quedó una URL de blob sin liberar')
+})
+
+test('postal vista: si un retrato no carga, la postal sale igual con su inicial', async (t) => {
+  const g = await mountPostalFake(t)
+  g.settleImages('error')
+  await g.flushAsync()
+  assert.ok(g.texts().includes('ZE'))
+  g.dom.fire(g.dom.byAct('download'), 'click')
+  await g.flushAsync()
+  assert.equal(g.dom.created.clicks.length, 1)
+  g.handle.destroy()
+})
+
+test('postal vista: si el navegador no puede exportar, avisa y deja reintentar', async (t) => {
+  const g = await mountPostalFake(t)
+  g.settleImages()
+  g.dom.byCls('pf-photo').toBlob = (cb) => cb(null)
+  g.dom.fire(g.dom.byAct('download'), 'click')
+  await g.flushAsync()
+  assert.equal(g.dom.created.clicks, undefined)
+  assert.match(g.dom.byCls('pf-status').textContent, /Probá de nuevo/)
+  assert.equal(g.dom.byAct('download').disabled, false)
+  g.handle.destroy()
+})
+
+test('postal vista: volver, jugar otro sábado y Esc llaman al mapa', async (t) => {
+  const g = await mountPostalFake(t)
+  g.dom.fire(g.dom.byAct('back'), 'click')
+  g.dom.fire(g.dom.byAct('replay'), 'click')
+  g.dom.fire(g.dom.win, 'keydown', { code: 'Escape' })
+  assert.deepEqual(g.calls, ['back', 'replay', 'back'])
+  g.handle.destroy()
+})
+
+test('postal vista: M silencia una sola vez aunque el mapa también escuche esa tecla', async (t) => {
+  // mapa.mjs no marca capítulo activo en la Postal, así que su propio atajo de M sigue vivo.
+  const g = await mountPostalFake(t)
+  let stopped = 0
+  const own = [...g.dom.listeners].filter((l) => l.node === g.dom.win && l.type === 'keydown')
+  assert.ok(own.every((l) => l.capture), 'tiene que llegar antes que el atajo del mapa')
+  g.dom.fire(g.dom.win, 'keydown', { code: 'KeyM', stopImmediatePropagation: () => { stopped++ } })
+  assert.equal(g.audio.count('toggleMute'), 1)
+  assert.equal(stopped, 1)
+  g.handle.destroy()
+})
+
+for (const [width, height] of [[1280, 720], [844, 390]]) {
+  test(`postal vista: en ${width}×${height} la foto mantiene 16:9 y los botones esquivan Privado`, async (t) => {
+    const g = await mountPostalFake(t, { width, height })
+    const card = g.dom.byCls('pf-card').style
+    const side = g.dom.byCls('pf-side').style
+    assert.ok(Math.abs(px(card.width) / px(card.height) - 16 / 9) < 0.02)
+    assert.ok(px(card.left) >= 0 && px(card.top) >= 0 && px(card.top) + px(card.height) <= height)
+    assert.ok(px(side.left) >= px(card.left) + px(card.width), 'los botones pisan la foto')
+    assert.ok(px(side.left) + px(side.width) <= width)
+    assert.ok(px(side.top) + px(side.height) <= height - PRIVADO.height, 'los botones pisan Privado')
+    g.handle.destroy()
+  })
+}
