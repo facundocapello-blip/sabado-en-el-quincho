@@ -281,3 +281,131 @@ for (const id of ['cap1', 'cap3']) {
     assert.equal(container.children.length, 0)
   })
 }
+
+import fs from 'node:fs'
+import path from 'node:path'
+
+function richFixture({ reduce = false } = {}) {
+  const win = new EventTarget()
+  const doc = new EventTarget()
+  const actions = new Map(), frames = new Map(), byClass = new Map(), timers = new Map()
+  let now = 0, nextFrame = 0, nextTimer = 0
+  doc.defaultView = win
+  win.performance = { now: () => now }
+  win.matchMedia = () => ({ matches: reduce })
+  win.requestAnimationFrame = fn => { frames.set(++nextFrame, fn); return nextFrame }
+  win.cancelAnimationFrame = id => frames.delete(id)
+  win.setTimeout = (fn, ms) => { const id = ++nextTimer; timers.set(id, { fn, at: now + ms }); return id }
+  win.clearTimeout = id => timers.delete(id)
+  class Node extends EventTarget {
+    constructor(tag) {
+      super()
+      this.ownerDocument = doc
+      this.style = { setProperty(k, v) { this[k] = v } }
+      this._cls = new Set()
+      this.classList = {
+        add: (...c) => c.forEach(x => this._cls.add(x)),
+        remove: (...c) => c.forEach(x => this._cls.delete(x)),
+        toggle: (x, f) => { const on = f === undefined ? !this._cls.has(x) : Boolean(f); if (on) this._cls.add(x); else this._cls.delete(x); return on },
+        contains: x => this._cls.has(x),
+      }
+      this.children = []
+      this.tagName = tag.toUpperCase()
+      this.hidden = false
+    }
+    set className(v) {
+      this._cls = new Set(String(v || '').split(/\s+/).filter(Boolean))
+      for (const c of this._cls) {
+        if (!byClass.has(c)) byClass.set(c, [])
+        byClass.get(c).push(this)
+      }
+    }
+    get className() { return [...this._cls].join(' ') }
+    setAttribute(k, v) { if (k === 'data-act') actions.set(v, this) }
+    getBoundingClientRect() { return { left: 0, top: 0, right: 1280, bottom: 720, width: 1280, height: 720 } }
+    getContext() { return null }
+    append(...kids) { for (const k of kids) { this.children.push(k); k.parent = this } }
+    get firstChild() { return this.children[0] }
+    replaceChildren() { this.children = [] }
+    remove() { if (this.parent) this.parent.children = this.parent.children.filter(k => k !== this) }
+    focus() {}
+  }
+  doc.createElement = tag => new Node(tag)
+  function advance(ms, stepMs = 20) {
+    let rem = ms
+    while (rem > 0) {
+      const dt = Math.min(stepMs, rem)
+      now += dt
+      rem -= dt
+      for (const [id, t] of [...timers]) {
+        if (now >= t.at) { timers.delete(id); t.fn() }
+      }
+      const cbs = [...frames.values()]
+      frames.clear()
+      for (const cb of cbs) cb(now)
+    }
+  }
+  const click = name => actions.get(name).dispatchEvent(new Event('click'))
+  return { container: new Node('main'), actions, byClass, advance, click, win }
+}
+
+test('Compras regresión P1.1/P1.2/P1.3/P2.1: sin patinaje, ¡CORRETE! en primer plano, toast fuera de rostro y mojado sin auto-esquiva', async () => {
+  const chapter = await loadChapterModule(getChapterMeta('cap1').modulePath)
+  const { container, actions, byClass, advance, click, win } = richFixture({ reduce: false })
+  const ui = chapter.module.mountChapter({ container })
+  click('start')
+
+  // 1) Atrapar el primer carbón seco y salir corriendo de inmediato hacia el pan (P1.1)
+  advance(500)
+  click('catch-carbon')
+  advance(1900) // carbón aterriza en ~2.37s -> festejo + toast + globo
+  const toasts = byClass.get('toast') || []
+  assert.ok(toasts.length >= 1, 'Debe aparecer toast de puntaje')
+  // P1.3: todo toast nace en la banda superior segura (top <= 45%, encima de la gorra)
+  for (const t of toasts) {
+    const topPct = parseFloat(t.style.top)
+    assert.ok(topPct <= 45, `Toast demasiado bajo (${topPct}%), podría cruzar la cara`)
+  }
+  click('catch-pan')
+  advance(180)
+  const visiblePose = (byClass.get('pose')[0].children).find(img => !img.hidden)?.src || ''
+  assert.match(visiblePose, /cepi_run[1-4]\.webp$/, `Cepi no debe patinar congelado al correr: ${visiblePose}`)
+
+  // 2) Esperar a que caiga el pan y llegue el primer carbón mojado -> verificar ¡CORRETE! y P2.1
+  advance(2300) // pan aterriza ~4.49s, mojado aparece encima de Cepi
+  const danger = byClass.get('danger-badge')[0]
+  assert.equal(danger.hidden, false, 'El aviso ¡CORRETE! debe estar visible cuando Cepi está en peligro')
+  assert.match(danger.textContent, /¡CORRETE!/)
+
+  // P2.1: tocar catch-mojado o apretar Espacio NO esquiva automáticamente (Cepi se queda en el blanco y recibe trampa)
+  click('catch-mojado')
+  win.dispatchEvent(Object.assign(new Event('keydown'), { code: 'Space', preventDefault() {} }))
+  advance(2100)
+  const stat = byClass.get('stat')[0].textContent
+  assert.match(stat, /2\/5/, 'Debe seguir con 2/5 después del impacto')
+  const badCallouts = (byClass.get('callout') || []).filter(c => c.classList.contains('bad'))
+  assert.ok(badCallouts.length >= 1, 'Tocar carbón mojado no debe auto-esquivar: debe activar el impacto de trampa')
+  ui.destroy()
+})
+
+test('Compras regresión P2.2/P2.3: ciclo run1..run4 alternado y globo finito en movimiento reducido', async () => {
+  // P2.2: verificar que los 4 cuadros de corrida existen, son WebP válidos y run1 !== run3
+  const dir = path.resolve('dist/saga/props/cap1')
+  const bufs = [1, 2, 3, 4].map(i => fs.readFileSync(path.join(dir, `cepi_run${i}.webp`)))
+  for (const b of bufs) assert.equal(b.subarray(0, 4).toString('ascii'), 'RIFF')
+  assert.equal(bufs[0].equals(bufs[2]), false, 'cepi_run1 y cepi_run3 no pueden ser idénticos')
+
+  // P2.3: en prefers-reduced-motion: reduce, el globo se oculta automáticamente y no queda permanente
+  const chapter = await loadChapterModule(getChapterMeta('cap1').modulePath)
+  const { container, byClass, advance, click } = richFixture({ reduce: true })
+  const ui = chapter.module.mountChapter({ container })
+  click('start')
+  advance(500)
+  click('catch-carbon')
+  advance(1900)
+  const fx = byClass.get('fx')[0]
+  assert.ok(fx.children.some(c => c.classList.contains('callout')), 'El globo debe aparecer en reduced-motion')
+  advance(1600)
+  assert.equal(fx.children.some(c => c.classList.contains('callout')), false, 'El globo no debe quedar permanente en reduced-motion')
+  ui.destroy()
+})

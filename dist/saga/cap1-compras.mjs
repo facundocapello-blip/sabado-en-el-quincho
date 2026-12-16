@@ -204,21 +204,42 @@ export function mountStage(params, meta, css, setup) {
   const playing = () => mode === 'play' && !doc.hidden
   const animate = (n, frames, ms) => !reduce && n.animate?.(frames, { duration: ms, easing: 'ease-out' })
   const say = text => { live.textContent = text }
-  function pop(text, x, y, bad = false) {
+  function pop(text, x, y, bad = false, opts = {}) {
     say(text)
-    const n = el('span', 'motion toast', text)
+    const n = el('span', opts.className ? `motion toast ${opts.className}` : 'motion toast', text)
     if (bad) n.style.color = '#ffae91'
-    position(n, Math.max(.15, Math.min(.85, x)), y)
+    const [minX, maxX] = opts.clampX || [.15, .85]
+    position(n, Math.max(minX, Math.min(maxX, x)), y)
     fx.append(n)
-    const frames = reduce ? [{ opacity: 1 }, { opacity: 0 }] : [
-      { opacity: 0, transform: 'translate(-50%,0) scale(.7)' },
-      { opacity: 1, transform: 'translate(-50%,-80%) scale(1.09)', offset: .20 },
-      { opacity: 1, offset: .70 },
-      { opacity: 0, transform: 'translate(-50%,-180%)' },
-    ]
-    const a = n.animate?.(frames, { duration: 850 })
-    if (a) a.onfinish = () => n.remove()
-    else n.remove()
+    const duration = opts.duration || (reduce ? 900 : 850)
+    let frames
+    if (reduce) {
+      frames = [
+        { opacity: 1, transform: 'translate(-50%,-50%)' },
+        { opacity: 1, transform: 'translate(-50%,-50%)', offset: .72 },
+        { opacity: 0, transform: 'translate(-50%,-50%)' },
+      ]
+    } else if (typeof opts.travelPx === 'number') {
+      const dy = Math.round(opts.travelPx)
+      frames = [
+        { opacity: 0, transform: 'translate(-50%,-42%) scale(.76)' },
+        { opacity: 1, transform: `translate(-50%,calc(-50% - ${Math.round(dy * .32)}px)) scale(1.07)`, offset: .20 },
+        { opacity: 1, transform: `translate(-50%,calc(-50% - ${Math.round(dy * .74)}px)) scale(1)`, offset: .72 },
+        { opacity: 0, transform: `translate(-50%,calc(-50% - ${dy}px)) scale(.97)` },
+      ]
+    } else {
+      frames = [
+        { opacity: 0, transform: 'translate(-50%,0) scale(.7)' },
+        { opacity: 1, transform: 'translate(-50%,-80%) scale(1.09)', offset: .20 },
+        { opacity: 1, offset: .70 },
+        { opacity: 0, transform: 'translate(-50%,-180%)' },
+      ]
+    }
+    const done = () => { n.remove(); opts.onDone?.() }
+    const a = n.animate?.(frames, { duration, fill: 'forwards' })
+    if (a) a.onfinish = a.oncancel = done
+    else done()
+    return n
   }
   function spark(x, y, color = '#ffdb62') {
     if (reduce) return
@@ -277,7 +298,7 @@ export function mountStage(params, meta, css, setup) {
   const observer = win.ResizeObserver && new win.ResizeObserver(layout)
   observer?.observe(container)
   on(win, 'resize', layout)
-  const scene = setup({ win, root, board, surface, hud, cast, el, image, button, on, prop,
+  const scene = setup({ win, root, board, surface, fx, hud, cast, el, image, button, on, prop,
     position, playing, reduce, sound, say, animate, pop, impact, spark })
 
   function syncMute() {
@@ -292,18 +313,21 @@ export function mountStage(params, meta, css, setup) {
     mode = 'left'
     win.cancelAnimationFrame(frameId)
     scene.resetInput?.()
+    scene.clearTransient?.()
     sound('ui', false)
     onExit?.()
   }
   function finish() {
     if (mode !== 'done') return
     mode = 'left'
+    scene.clearTransient?.()
     sound('ui', true)
     onFinish?.(game.result)
   }
   function showCard(result) {
     const end = !!result
     mode = end ? 'done' : 'intro'
+    scene.clearTransient?.()
     overlay.hidden = false
     hud.hidden = score.hidden = surface.hidden = true
     caption.textContent = end ? `${game.score} puntos  ·  ${result.elapsed.toLocaleString('es-AR')} s` :
@@ -396,6 +420,7 @@ export function mountStage(params, meta, css, setup) {
       if (mode === 'destroyed') return
       mode = 'destroyed'
       scene.resetInput?.()
+      scene.clearTransient?.()
       scene.destroy?.()
       ac.abort()
       observer?.disconnect()
@@ -412,7 +437,7 @@ const SHOP_CSS = `
 @keyframes w4-ring{0%{transform:translate(-50%,-50%) scale(.88);opacity:.9}70%{transform:translate(-50%,-50%) scale(1.22);opacity:.15}100%{transform:translate(-50%,-50%) scale(1.28);opacity:0}}
 @keyframes w4-stall-pulse{0%{transform:translate(-50%,-50%) scale(.72);opacity:.95}100%{transform:translate(-50%,-50%) scale(1.45);opacity:0}}
 @keyframes w4-pop-got{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
-@keyframes w4-callout{0%{opacity:0;transform:translate(-50%,6px) scale(.8)}18%{opacity:1;transform:translate(-50%,-4px) scale(1.05)}80%{opacity:1;transform:translate(-50%,-8px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px) scale(.96)}}
+@keyframes w4-danger-pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
 .w4 .list{position:absolute;top:calc(var(--top) + clamp(50px,8vh,57px));left:var(--edge);margin:0;padding:5px 10px;display:flex;gap:clamp(7px,1.4vw,18px);list-style:none;color:var(--cream);background:var(--deep);border-radius:14px;border:2px solid #ffe0a978;font-size:clamp(11px,2.05vh,16px);box-shadow:0 4px 12px #140b0655}
 .w4 .list li{display:flex;align-items:center;gap:.28em;white-space:nowrap;transition:color .2s}
 .w4 .list i{font:900 1.13em/1 sans-serif;display:grid;place-items:center;border-radius:50%;width:1.24em;height:1.24em;color:#fff4d2;background:#654336;border:1px solid #fff4d277;transition:background .2s,color .2s,transform .2s}
@@ -428,11 +453,15 @@ const SHOP_CSS = `
 .w4 .pose img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 3px 3px #23110844)}
 .w4 .basket{position:absolute;left:29%;bottom:13%;width:52%;aspect-ratio:1}
 .w4 .basket .medallion{font-size:clamp(9px,1.6vh,13px)}
-.w4 .callout{position:absolute;left:50%;bottom:110%;padding:.24em .68em;border-radius:14px;background:var(--cream);color:var(--ink);border:2.5px solid var(--ink);box-shadow:0 3px #854328,0 6px 12px #1a0b0555;font:400 clamp(12px,2.2vh,17px)/1.05 Lilita,sans-serif;white-space:nowrap;pointer-events:none;z-index:7}
+.w4 .callout{position:absolute;transform:translate(-50%,-50%);padding:.26em .72em;border-radius:14px;background:var(--cream);color:var(--ink);border:2.5px solid var(--ink);box-shadow:0 3px #854328,0 6px 12px #1a0b0555;font:400 clamp(12px,2.2vh,17px)/1.05 Lilita,sans-serif;white-space:nowrap;pointer-events:none;z-index:7;--tail-x:50%}
 .w4 .callout.bad{background:#ffe5dc;color:#8e2212;border-color:#7c1e10}
-.w4 .callout:after{content:"";position:absolute;left:50%;top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink)}
+.w4 .callout:after{content:"";position:absolute;left:var(--tail-x);top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink)}
+.w4 .callout.bad:after{border-top-color:#7c1e10}
+.w4 .callout.no-tail:after{display:none}
 .w4 button.catch,.w4 button.stall{position:absolute;transform:translate(-50%,-50%);background:none;box-shadow:none!important;touch-action:none}
-.w4 button.catch{width:clamp(54px,13.8vh,104px);aspect-ratio:1;z-index:5}
+.w4 button.catch{width:clamp(82px,20vh,144px);height:clamp(90px,22.5vh,160px);border-radius:26%;z-index:5;transform-origin:50% 50%;overflow:visible}
+.w4 button.catch .prop{position:absolute;inset:7%;width:auto;height:auto;display:block;min-width:0;min-height:0}
+.w4 button.catch .prop img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;display:block}
 .w4 button.stall{width:clamp(48px,10.5vh,84px);aspect-ratio:1;z-index:1;border:none;opacity:0;transition:opacity .18s}
 .w4 button.stall:hover,.w4 button.stall:focus-visible{opacity:.65;background:radial-gradient(circle,#ffe88a44 0 42%,transparent 72%)}
 .w4 button.stall.active{opacity:1;background:radial-gradient(circle,#fff4ad66 0 22%,#ffcf4d30 50%,transparent 74%);filter:drop-shadow(0 0 12px #ffd44388)}
@@ -441,7 +470,9 @@ const SHOP_CSS = `
 .w4 button.stall.active.bad:after{border-color:#ff866899}
 .w4 .catch.hazard .medallion{background:#fff2de;border-color:#a82717}
 .w4 .catch.hazard b{color:#ad2919}
-.w4 .catch.hazard:before{content:"¡Esquivá!";position:absolute;bottom:98%;padding:.2em .58em;border-radius:12px;background:linear-gradient(#c6301b,#8f1e0e);border:2px solid #fff4d2;color:white;font-size:clamp(12px,2.25vh,18px);box-shadow:0 3px 6px #23090566;white-space:nowrap}
+.w4 .hazard-tag{position:absolute;transform:translate(-50%,-100%);padding:.2em .58em;border-radius:12px;background:linear-gradient(#c6301b,#8f1e0e);border:2px solid #fff4d2;color:white;font:400 clamp(12px,2.25vh,18px)/1 Lilita,sans-serif;box-shadow:0 3px 6px #23090566;white-space:nowrap;pointer-events:none;z-index:6}
+.w4 .danger-badge{position:absolute;transform:translate(-50%,-50%);padding:.26em .72em;border-radius:13px;background:linear-gradient(#d42918,#98170b);border:2.5px solid #fff4d2;color:#fff;font:400 clamp(13px,2.55vh,20px)/1 Lilita,sans-serif;letter-spacing:.02em;box-shadow:0 3px #590c06,0 6px 14px #1d050280;white-space:nowrap;pointer-events:none;z-index:8}
+@media(prefers-reduced-motion:no-preference){.w4 .danger-badge{animation:w4-danger-pulse .55s ease-in-out infinite}}
 .w4 .landing{position:absolute;top:84%;width:15%;height:5%;z-index:2;pointer-events:none;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse,#ffe46b66 0 42%,#ffc93340 68%,transparent 82%);border:2.5px solid #fff4a6cc;box-shadow:0 0 14px #ffd44366,inset 0 0 8px #fff5b066;transition:border-color .12s,background .12s,box-shadow .12s}
 .w4 .landing:after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;border-radius:50%;border:2px solid #fff3a4aa;animation:w4-ring .85s ease-out infinite}
 .w4 .landing.aligned{background:radial-gradient(ellipse,#68f5a677 0 46%,#24c97344 72%,transparent 86%);border-color:#c6ffdf;box-shadow:0 0 18px #42eb8faa,inset 0 0 10px #b9ffda88}
@@ -452,7 +483,7 @@ const SHOP_CSS = `
 .w4 .landing:before{content:"▼";position:absolute;bottom:118%;left:50%;transform:translateX(-50%);font:900 clamp(14px,3.1vh,24px)/1 sans-serif;color:#ffe978;-webkit-text-stroke:.16em #45251d;paint-order:stroke fill;filter:drop-shadow(0 2px 2px #1f0d0666);animation:w4-bob .55s ease-in-out infinite}
 .w4 .landing.aligned:before{content:"✓";color:#8effbd}
 .w4 .landing.bad:before{content:"✕";color:#ffdad0}
-.w4 .landing.bad.danger:before{content:"¡CORRETE!";font:400 clamp(12px,2.4vh,18px)/1 Lilita,sans-serif;color:#fff;background:#b52312;padding:.18em .5em;border-radius:10px;border:2px solid #fff4d2;-webkit-text-stroke:0;white-space:nowrap}
+.w4 .landing.bad.danger:before{content:""}
 .w4 .trap-flash{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;box-shadow:inset 0 0 60px 14px #d9301899}
 .w4 .help{position:absolute;left:var(--edge);bottom:max(6px,env(safe-area-inset-bottom));max-width:calc(100% - var(--edge) - 172px);padding:.36em .74em;border-radius:16px;background:var(--deep);border:1.5px solid #ffe0a944;font-size:clamp(11px,2.2vh,18px)}
 .w4 .help strong{color:#ffde73}
@@ -471,7 +502,7 @@ export function mountChapter(params = {}) {
   return mountStage(params, getChapterMeta('cap1'), SHOP_CSS, setupShop)
 }
 
-function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop,
+function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, prop,
   position, playing, reduce, sound, say, animate, pop, impact, spark }) {
   const list = el('ul', 'list')
   list.setAttribute('aria-label', 'Lista de compras del sábado')
@@ -492,6 +523,12 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
   const landing = el('div', 'landing')
   const hero = el('div', 'actor')
   const poses = el('div', 'pose')
+  const hazardTag = el('div', 'hazard-tag', '¡Esquivá!')
+  hazardTag.setAttribute('aria-hidden', 'true')
+  hazardTag.hidden = true
+  const dangerBadge = el('div', 'danger-badge', '¡CORRETE!')
+  dangerBadge.setAttribute('aria-hidden', 'true')
+  dangerBadge.hidden = true
   const trapFlash = el('div', 'trap-flash')
   const cepiFrames = ['idle', 'run1', 'run2', 'run3', 'run4', 'catch', 'cheer', 'dodge']
   const sprites = {}
@@ -523,21 +560,37 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     position(b, nx, ny)
     return b
   })
+  let lastProductPointerAt = -1e9
+  function tapProduct(key) {
+    if (!playing() || current?.item !== key) return
+    // Decisión consciente (P2.1): tocar cualquier producto guía a Cepi hacia él.
+    // Esquivar el carbón mojado exige moverse por la vereda o ir a otro puesto.
+    follow(key === 'mojado')
+  }
   const goods = Object.entries(PRODUCTS).map(([key, info]) => {
     const b = button(`catch-${key}`, 'catch' + (key === 'mojado' ? ' hazard' : ''), info[3], () => {
-      if (!playing() || current?.item !== key) return
-      if (key === 'mojado') dodgeCurrent()
-      else follow()
+      if (win.performance.now() - lastProductPointerAt < 380) return
+      tapProduct(key)
+    })
+    on(b, 'pointerdown', e => {
+      if (!playing() || e.button > 0 || current?.item !== key) return
+      e.preventDefault()
+      lastProductPointerAt = win.performance.now()
+      tapProduct(key)
     })
     b.hidden = true
     b.append(prop(info))
     return b
   })
   const byId = new Map(Object.keys(PRODUCTS).map((k, i) => [k, goods[i]]))
-  surface.append(...stands, walk, landing, hero, ...goods, trapFlash)
+  surface.append(...stands, walk, landing, hero, ...goods, hazardTag, trapFlash, dangerBadge)
 
-  let game, current, flying, drag = null, direction = 1, pose = 'idle', actionPose = null, actionUntil = 0, runClock = 0
-  let stepDustAt = 0, listDoneCelebrated = false, activeCallout = null
+  let game, current, flying, drag = null, direction = 1, pose = 'idle'
+  let actionPose = null, actionStart = 0, actionUntil = 0, actionOriginX = .5
+  let poseAnim = null, runCarryUntil = 0, runClock = 0
+  let stepDustAt = 0, listDoneCelebrated = false
+  let activeCallout = null, calloutTimer = 0, dangerRect = null
+  const activeToasts = []
   const dust = []
   const motes = Array.from({ length: 14 }, (_, i) => ({
     x: ((i * 73 + 17) % 100) / 100,
@@ -548,44 +601,280 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
   }))
   const keys = new Set()
   const arrows = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
+  function rectsOverlap(a, b, pad = .008) {
+    return a.l - pad < b.r && a.r + pad > b.l && a.t - pad < b.b && a.b + pad > b.t
+  }
+  function overlapArea(a, b, pad = .008) {
+    const ox = Math.min(a.r + pad, b.r) - Math.max(a.l - pad, b.l)
+    const oy = Math.min(a.b + pad, b.b) - Math.max(a.t - pad, b.t)
+    return ox > 0 && oy > 0 ? ox * oy : 0
+  }
+  function boardSize() {
+    const r = board.getBoundingClientRect?.()
+    return r && r.width > 0 && r.height > 0 ? { w: r.width, h: r.height } : { w: 1280, h: 720 }
+  }
+  function cepiBox() {
+    const x = game?.x ?? .5
+    const wide = pose === 'catch' || actionPose === 'catch'
+    const hw = wide ? .102 : .092
+    const top = wide ? .470 : .492
+    return { l: x - hw, r: x + hw, t: top, b: SIDEWALK.feet + .006 }
+  }
+  function cepiFaceBox() {
+    const x = game?.x ?? .5
+    return { l: x - .088, r: x + .088, t: .485, b: .715 }
+  }
+  function dropBoxAt(d, t) {
+    if (!d) return null
+    const pos = reduce ? { x: d.target, y: .49 } : flight(d, Math.max(d.start, Math.min(d.end, t)))
+    const { w, h } = boardSize()
+    const hw = Math.max(.062, Math.min(.095, (Math.max(82, Math.min(144, h * .20)) / w) * .56))
+    const hh = Math.max(.105, Math.min(.145, (Math.max(90, Math.min(160, h * .225)) / h) * .56))
+    const extraTop = d.item === 'mojado' ? .075 : .01
+    return { l: pos.x - hw, r: pos.x + hw, t: pos.y - hh - extraTop, b: pos.y + hh }
+  }
+  function activeProductBoxes() {
+    if (!current || !game) return []
+    const boxes = [dropBoxAt(current, game.t)]
+    if (!reduce && game.t < current.end) {
+      boxes.push(dropBoxAt(current, Math.min(current.end, game.t + .22)))
+    }
+    return boxes.filter(Boolean)
+  }
+  function hudBoxes() {
+    return [
+      { l: 0, r: .56, t: 0, b: .215 }, // barra superior + lista de compras
+      { l: .56, r: 1, t: 0, b: .145 }, // puntaje + reloj + mute
+      { l: 0, r: .64, t: .865, b: 1 }, // barra de ayuda inferior
+      { l: .74, r: 1, t: .845, b: 1 }, // reserva inferior derecha «Privado»
+    ]
+  }
+  function scorePlacement(rect, { avoidFace = true, includeCallout = true, includeDanger = true, includeToasts = true } = {}) {
+    let cost = 0
+    if (rect.l < .02 || rect.r > .98 || rect.t < .02 || rect.b > .98) cost += 50
+    for (const hb of hudBoxes()) cost += overlapArea(rect, hb, .006) * 40
+    if (avoidFace) {
+      cost += overlapArea(rect, cepiFaceBox(), .014) * 320
+      cost += overlapArea(rect, cepiBox(), .010) * 140
+    } else {
+      cost += overlapArea(rect, cepiBox(), .010) * 140
+    }
+    for (const pb of activeProductBoxes()) cost += overlapArea(rect, pb, .016) * 110
+    if (includeDanger && dangerRect) cost += overlapArea(rect, dangerRect, .012) * 120
+    if (includeCallout && activeCallout?.rect) cost += overlapArea(rect, activeCallout.rect, .012) * 80
+    if (includeToasts) {
+      for (const t of activeToasts) {
+        if (t.until > (game?.t ?? 0)) cost += overlapArea(rect, t.rect, .010) * 55
+      }
+    }
+    return cost
+  }
+
+  function clearAction() {
+    actionPose = null
+    actionUntil = 0
+    if (poseAnim) {
+      poseAnim.cancel()
+      poseAnim = null
+    }
+  }
+  function startAction(kind, duration, frames = null, ms = 0) {
+    clearAction()
+    actionPose = kind
+    actionStart = game.t
+    actionUntil = game.t + duration
+    actionOriginX = game.x
+    if (frames && ms > 0 && !reduce) {
+      const a = animate(poses, frames, ms)
+      if (a) {
+        poseAnim = a
+        a.onfinish = a.oncancel = () => { if (poseAnim === a) poseAnim = null }
+      }
+    }
+  }
+  function clearCallout() {
+    if (calloutTimer) { win.clearTimeout?.(calloutTimer); calloutTimer = 0 }
+    if (activeCallout) {
+      activeCallout.anim?.cancel?.()
+      activeCallout.node.remove()
+      activeCallout = null
+    }
+  }
+  function clearTransient() {
+    clearCallout()
+    clearAction()
+    dangerBadge.hidden = true
+    hazardTag.hidden = true
+    dangerRect = null
+    activeToasts.length = 0
+  }
   function resetInput() {
     keys.clear()
-    if (drag !== null && walk.hasPointerCapture?.(drag)) walk.releasePointerCapture(drag)
+    if (drag !== null) {
+      try { if (walk.hasPointerCapture?.(drag)) walk.releasePointerCapture(drag) } catch { /* noop */ }
+    }
     drag = null
     if (game) aim(game, game.x)
   }
-  function follow() {
+  function follow(isHazard = false) {
     if (!current) return
     keys.clear()
-    if (targetDrop(game, current.id)) sound('ui')
+    if (targetDrop(game, current.id)) sound('ui', !isHazard)
   }
-  function dodgeCurrent() {
-    if (!current) return
-    keys.clear()
-    const safe = current.target > .5
-      ? Math.max(SIDEWALK.left, current.target - .24)
-      : Math.min(SIDEWALK.right, current.target + .24)
-    aim(game, safe)
-    sound('ui', false)
+
+  function measureCallout(node, text) {
+    const { w: bw, h: bh } = boardSize()
+    const nr = node.getBoundingClientRect?.()
+    if (nr && nr.width > 12 && nr.height > 8) {
+      return { w: clamp(nr.width / bw, .12, .44), h: clamp(nr.height / bh, .055, .13) }
+    }
+    return { w: clamp(text.length * .0135 + .04, .14, .40), h: .078 }
+  }
+  function positionCallout() {
+    if (!activeCallout || !game) return
+    const { node, w, h, bad } = activeCallout
+    const marginX = w / 2 + .022
+    const cx = clamp(game.x, marginX, 1 - marginX)
+    const prodX = current ? (reduce ? current.target : flight(current, game.t).x) : (game.x > .5 ? .2 : .8)
+    const awayDir = prodX >= game.x ? -1 : 1
+    const candidates = [
+      { x: cx, y: .420, tail: true },
+      { x: clamp(game.x + awayDir * (.12 + w / 2), marginX, 1 - marginX), y: .555, tail: false },
+      { x: clamp(game.x - awayDir * (.12 + w / 2), marginX, 1 - marginX), y: .555, tail: false },
+      { x: clamp(prodX > .5 ? .24 : .76, marginX, 1 - marginX), y: .305, tail: false },
+    ]
+    let best = null, bestCost = Infinity
+    for (const c of candidates) {
+      const rect = { l: c.x - w / 2, r: c.x + w / 2, t: c.y - h / 2, b: c.y + h / 2 }
+      const cost = scorePlacement(rect, { avoidFace: true, includeCallout: false, includeDanger: true, includeToasts: true })
+      if (cost < bestCost) { bestCost = cost; best = { ...c, rect } }
+    }
+    // Si un producto entrante o peligro invade todos los lugares disponibles para un globo secundario, ceder prioridad.
+    const hitsProduct = best && activeProductBoxes().some(pb => rectsOverlap(best.rect, pb, .01))
+    const hitsToast = best && activeToasts.some(t => t.until > game.t && rectsOverlap(best.rect, t.rect, .008))
+    const inDanger = !dangerBadge.hidden
+    if (!bad && (inDanger || (hitsProduct && current?.item === 'mojado') || (hitsProduct && hitsToast))) {
+      clearCallout()
+      return
+    }
+    if (!best) return
+    position(node, best.x, best.y)
+    node.classList.toggle('no-tail', !best.tail)
+    if (best.tail) {
+      const rel = clamp(((game.x - best.rect.l) / Math.max(.01, w)) * 100, 16, 84)
+      node.style.setProperty?.('--tail-x', `${rel.toFixed(1)}%`)
+    }
+    activeCallout.rect = best.rect
   }
   function callout(text, bad = false) {
-    if (activeCallout) activeCallout.remove()
+    clearCallout()
+    if (!bad && !dangerBadge.hidden) return
     const node = el('div', bad ? 'callout bad' : 'callout', text)
-    hero.append(node)
-    activeCallout = node
+    fx.append(node)
+    const { w, h } = measureCallout(node, text)
+    const durationMs = reduce ? 1300 : 1150
+    activeCallout = { node, bad, w, h, rect: null, anim: null, expiresAt: game.t + durationMs / 1000 }
+    positionCallout()
+    if (!activeCallout) return
     if (reduce) {
       node.style.opacity = '1'
+      calloutTimer = win.setTimeout?.(() => {
+        if (activeCallout?.node === node) clearCallout()
+      }, durationMs) || 0
       return
     }
     const a = node.animate?.([
-      { opacity: 0, transform: 'translate(-50%, 6px) scale(.82)' },
-      { opacity: 1, transform: 'translate(-50%, -4px) scale(1.04)', offset: .18 },
-      { opacity: 1, transform: 'translate(-50%, -7px) scale(1)', offset: .78 },
-      { opacity: 0, transform: 'translate(-50%, -16px) scale(.95)' },
-    ], { duration: 1150, easing: 'ease-out' })
-    if (a) a.onfinish = () => { if (activeCallout === node) activeCallout = null; node.remove() }
-    else node.remove()
+      { opacity: 0, transform: 'translate(-50%,-42%) scale(.84)' },
+      { opacity: 1, transform: 'translate(-50%,-50%) scale(1.04)', offset: .18 },
+      { opacity: 1, transform: 'translate(-50%,-52%) scale(1)', offset: .78 },
+      { opacity: 0, transform: 'translate(-50%,-62%) scale(.96)' },
+    ], { duration: durationMs, easing: 'ease-out', fill: 'forwards' })
+    if (a) {
+      activeCallout.anim = a
+      a.onfinish = a.oncancel = () => { if (activeCallout?.node === node) clearCallout() }
+    } else {
+      calloutTimer = win.setTimeout?.(() => {
+        if (activeCallout?.node === node) clearCallout()
+      }, durationMs) || 0
+    }
   }
+
+  function smartPop(text, anchorX, bad = false) {
+    const now = game?.t ?? 0
+    for (let i = activeToasts.length - 1; i >= 0; --i) {
+      if (activeToasts[i].until <= now) activeToasts.splice(i, 1)
+    }
+    const { h: bh } = boardSize()
+    const w = clamp(text.length * .0148 + .03, .115, .26)
+    const h = .056
+    const travelNorm = reduce ? 0 : .068
+    const marginX = w / 2 + .025
+    const xHero = game?.x ?? .5
+    const prodX = current ? (reduce ? current.target : flight(current, now).x) : (xHero > .5 ? .2 : .8)
+    const openSide = (xHero > .56 ? -1 : xHero < .44 ? 1 : (prodX >= xHero ? -1 : 1))
+    // Banda segura estrictamente POR ENCIMA de la gorra de Cepi (b <= .460 < .485),
+    // garantizando 0 cruce sobre rostro/cabeza incluso si Cepi sale corriendo de inmediato.
+    const candidates = []
+    if (Math.abs(anchorX - xHero) > .20) {
+      candidates.push({ x: clamp(anchorX, marginX, 1 - marginX), y: .425 })
+      candidates.push({ x: clamp(anchorX, marginX, 1 - marginX), y: .320 })
+    }
+    candidates.push({ x: clamp(xHero, marginX, 1 - marginX), y: .428 })
+    candidates.push({ x: clamp(xHero + openSide * (.135 + w / 2), marginX, 1 - marginX), y: .424 })
+    candidates.push({ x: clamp(xHero - openSide * (.135 + w / 2), marginX, 1 - marginX), y: .424 })
+    candidates.push({ x: clamp(xHero, marginX, 1 - marginX), y: .312 })
+    candidates.push({ x: clamp(xHero + openSide * (.135 + w / 2), marginX, 1 - marginX), y: .312 })
+    candidates.push({ x: clamp(xHero - openSide * (.135 + w / 2), marginX, 1 - marginX), y: .312 })
+
+    let best = candidates[0], bestCost = Infinity, bestRect = null
+    for (const c of candidates) {
+      const swept = { l: c.x - w / 2, r: c.x + w / 2, t: c.y - h / 2 - travelNorm, b: c.y + h / 2 }
+      const cost = scorePlacement(swept, { avoidFace: true, includeCallout: true, includeDanger: true, includeToasts: true })
+      if (cost < bestCost) { bestCost = cost; best = c; bestRect = swept }
+    }
+    const record = { rect: bestRect, until: now + .88 }
+    activeToasts.push(record)
+    pop(text, best.x, best.y, bad, {
+      clampX: [marginX, 1 - marginX],
+      travelPx: Math.round(travelNorm * bh),
+      onDone: () => {
+        const idx = activeToasts.indexOf(record)
+        if (idx >= 0) activeToasts.splice(idx, 1)
+      },
+    })
+  }
+
+  function updateDangerBadge(d) {
+    const inDanger = Boolean(d && d.item === 'mojado' && Math.abs(game.x - d.target) <= .065)
+    dangerBadge.hidden = !inDanger
+    if (!inDanger) {
+      dangerRect = null
+      return
+    }
+    if (activeCallout && !activeCallout.bad) clearCallout()
+    const escapeDir = d.target > .5 ? -1 : 1
+    const label = escapeDir > 0 ? '¡CORRETE! ▶' : '◀ ¡CORRETE!'
+    if (dangerBadge.textContent !== label) dangerBadge.textContent = label
+    const w = .175, h = .072
+    const marginX = w / 2 + .025
+    const candidates = [
+      { x: clamp(game.x + escapeDir * .185, marginX, 1 - marginX), y: .74 },
+      { x: clamp(game.x + escapeDir * .185, marginX, 1 - marginX), y: .58 },
+      { x: clamp(game.x, marginX, 1 - marginX), y: .432 },
+      { x: clamp(game.x - escapeDir * .185, marginX, 1 - marginX), y: .74 },
+    ]
+    let best = candidates[0], bestCost = Infinity, bestRect = null
+    for (const c of candidates) {
+      const rect = { l: c.x - w / 2, r: c.x + w / 2, t: c.y - h / 2, b: c.y + h / 2 }
+      const cost = scorePlacement(rect, { avoidFace: true, includeCallout: false, includeDanger: false, includeToasts: false })
+      if (cost < bestCost) { bestCost = cost; best = c; bestRect = rect }
+    }
+    position(dangerBadge, best.x, best.y)
+    dangerRect = bestRect
+  }
+
   function emitDust(x, dir, count = 3, color = '#f4dfba') {
     if (reduce) return
     for (let i = 0; i < count; i++) {
@@ -603,10 +892,13 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
   }
   function visit(i) {
     if (!playing()) return
-    if (current?.stall === i) {
-      if (current.item === 'mojado') dodgeCurrent()
-      else follow()
-    } else { keys.clear(); aim(game, STALLS[i].nx) }
+    if (current?.stall === i && current.item !== 'mojado') {
+      follow(false)
+    } else {
+      keys.clear()
+      aim(game, STALLS[i].nx)
+      sound('ui', current?.stall !== i)
+    }
   }
   function point(e) {
     const rect = board.getBoundingClientRect()
@@ -616,7 +908,7 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     if (!playing() || e.button > 0 || drag !== null) return
     keys.clear()
     drag = e.pointerId
-    walk.setPointerCapture(drag)
+    try { walk.setPointerCapture?.(drag) } catch { /* puntero sintético */ }
     point(e)
   })
   on(walk, 'pointermove', e => { if (playing() && e.pointerId === drag) point(e) })
@@ -634,8 +926,19 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
       visit(Number(e.code.at(-1)) - 1)
     } else if (e.code === 'Space' && e.target?.tagName !== 'BUTTON') {
       e.preventDefault()
-      if (current?.item === 'mojado') dodgeCurrent()
-      else follow()
+      follow(current?.item === 'mojado')
+    }
+  }
+  function updateTip() {
+    streak.textContent = game.combo >= 2 ? `Racha ×${game.combo} · ` : ''
+    if (current?.item === 'mojado') {
+      const inDanger = Math.abs(game.x - current.target) <= .065
+      tip.textContent = inDanger
+        ? '¡Correte por la vereda! No toques el carbón mojado.'
+        : '¡Bien! Mantenete lejos del carbón mojado.'
+    } else {
+      tip.textContent = game.found.size === 5 ? '¡Lista completa! Sumá extras.' :
+        game.found.has('carbon') ? '¡Carbón seco para Lale!' : 'Tocá productos buenos o arrastrá en la vereda.'
     }
   }
   function updateList(newlyFound = null) {
@@ -649,26 +952,32 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
       }
       check.textContent = found ? '✓' : '·'
     }
-    streak.textContent = game.combo >= 2 ? `Racha ×${game.combo} · ` : ''
-    tip.textContent = game.found.size === 5 ? '¡Lista completa! Sumá extras.' :
-      game.found.has('carbon') ? '¡Carbón seco para Lale!' : 'Tocá el producto o arrastrá en la vereda.'
+    updateTip()
   }
   function start(seed) {
     resetInput()
+    clearTransient()
     game = createCompras({ seed })
     current = flying = null
     direction = 1
-    actionPose = null
-    actionUntil = 0
+    runCarryUntil = 0
     runClock = 0
     stepDustAt = 0
     listDoneCelebrated = false
     dust.length = 0
-    if (activeCallout) { activeCallout.remove(); activeCallout = null }
     landing.hidden = true
     landing.classList.remove('aligned', 'bad', 'danger')
     hero.classList.remove('airborne')
-    for (const b of goods) b.hidden = true
+    poses.style.transform = 'scaleX(1)'
+    if (pose !== 'idle') {
+      sprites[pose].hidden = true
+      sprites.idle.hidden = false
+      pose = 'idle'
+    }
+    for (const b of goods) {
+      b.hidden = true
+      b.style.transform = 'translate(-50%,-50%)'
+    }
     for (const st of stands) st.classList.remove('active', 'bad')
     updateList()
     return game
@@ -677,53 +986,48 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     const { type, points, x } = event
     const good = type === 'new' || type === 'extra'
     if (good) {
-      actionPose = game.combo >= 3 || type === 'new' ? 'cheer' : 'catch'
-      actionUntil = game.t + .46
+      const nextAct = game.combo >= 3 || type === 'new' ? 'cheer' : 'catch'
+      const hopFrames = animReady ? [
+        { transform: `translateY(0px) scaleX(${direction}) scale(1.10,.90)` },
+        { transform: `translateY(-13px) scaleX(${direction}) scale(.95,1.07)`, offset: .36 },
+        { transform: `translateY(2px) scaleX(${direction}) scale(1.04,.96)`, offset: .78 },
+        { transform: `translateY(0px) scaleX(${direction}) scale(1,1)` },
+      ] : null
+      startAction(nextAct, nextAct === 'cheer' ? .42 : .38, hopFrames, 310)
       sound('pick')
-      let hasCallout = false
-      if (type === 'new' && event.item === 'carbon') { callout('¡Carbón seco para Lale!'); hasCallout = true }
+      if (type === 'new' && event.item === 'carbon') callout('¡Carbón seco para Lale!')
       else if (game.found.size === 5 && !listDoneCelebrated) {
         listDoneCelebrated = true
         callout('¡Lista completa, che!')
-        hasCallout = true
-        spark(game.x - .05, .56, '#8ff279')
-        spark(game.x + .05, .56, '#ffd443')
+        spark(game.x - .05, .52, '#8ff279')
+        spark(game.x + .05, .52, '#ffd443')
       } else if (game.combo === 3 || game.combo === 6) {
         callout(`¡Racha ×${game.combo}!`)
-        hasCallout = true
       }
-      pop(`${PRODUCTS[event.item][2]} +${points}`, x, hasCallout ? .67 : .58)
+      smartPop(`${PRODUCTS[event.item][2]} +${points}`, x)
       impact(x, SIDEWALK.basket)
       emitDust(game.x, direction, 4, '#ffe599')
       if (!animReady) animate(basket, [{ transform: 'scale(1.18,.80)' }, { transform: 'scale(.93,1.08)' }, { transform: 'none' }], 290)
-      else animate(poses, [
-        { transform: `translateY(0px) scaleX(${direction}) scale(1.12,.88)` },
-        { transform: `translateY(-14px) scaleX(${direction}) scale(.94,1.08)`, offset: .38 },
-        { transform: `translateY(2px) scaleX(${direction}) scale(1.05,.95)`, offset: .78 },
-        { transform: `translateY(0px) scaleX(${direction}) scale(1,1)` },
-      ], 340)
     } else if (type === 'trap') {
-      actionPose = 'dodge'
-      actionUntil = game.t + .52
+      const recoilFrames = [
+        { transform: `translateX(0px) scaleX(${direction})` },
+        { transform: `translateX(${-direction * 10}px) scaleX(${direction}) rotate(${-direction * 6}deg)`, offset: .3 },
+        { transform: `translateX(0px) scaleX(${direction})` },
+      ]
+      startAction('dodge', .46, recoilFrames, 290)
       sound('splash', false)
       impact(x, SIDEWALK.basket, true)
       emitDust(game.x, -direction, 7, '#6b5344')
       callout('¡Uhh, se mojó todo!', true)
       animate(trapFlash, [{ opacity: .9 }, { opacity: 0 }], 320)
-      animate(poses, [
-        { transform: `translateX(0px) scaleX(${direction})` },
-        { transform: `translateX(${-direction * 10}px) scaleX(${direction}) rotate(${-direction * 6}deg)`, offset: .3 },
-        { transform: `translateX(0px) scaleX(${direction})` },
-      ], 320)
-      pop(points ? '¡Mojado! −50' : '¡Mojado!', x, .67, true)
+      smartPop(points ? '¡Mojado! −50' : '¡Mojado!', x, true)
     } else if (type === 'dodge') {
-      actionPose = 'dodge'
-      actionUntil = game.t + .36
+      startAction('dodge', .28)
       sound('ui', true)
       emitDust(x, 0, 5, '#5b4b43')
-      pop('¡Esquivada! +25', x, .66)
+      smartPop('¡Esquivada! +25', x)
     } else {
-      pop('¡Se escapó!', x, .65, true)
+      smartPop('¡Se escapó!', x, true)
     }
     updateList(type === 'new' ? event.item : null)
   }
@@ -735,22 +1039,43 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     const dx = game.x - before
     const moving = Math.abs(dx) > .00001
     if (moving) {
-      direction = Math.sign(dx)
-      // Atar el ciclo de pasos a la distancia real para que los pies nunca patinen.
-      runClock += Math.abs(dx) * 14.5 + Math.min(dt, 0.05) * 2.5
+      const newDir = Math.sign(dx)
+      if (newDir !== direction) {
+        direction = newDir
+        emitDust(game.x, direction, 2)
+        if (poseAnim) { poseAnim.cancel(); poseAnim = null }
+      }
+      // P1.1: nunca patinar con pies quietos; interrumpir festejo/esquiva al arrancar a correr.
+      if (actionPose) {
+        const elapsed = game.t - actionStart
+        const moved = Math.abs(game.x - actionOriginX)
+        const maxBeat = actionPose === 'dodge' ? .05 : .065
+        const maxSlide = .012
+        if (elapsed >= maxBeat || moved >= maxSlide) {
+          const wasGood = actionPose === 'catch' || actionPose === 'cheer'
+          clearAction()
+          if (wasGood) {
+            runCarryUntil = game.t + .15
+            emitDust(game.x, direction, 3, '#ffe599')
+          }
+        }
+      }
+      // Ciclo de pasos estrictamente atado a la distancia real recorrida.
+      runClock += Math.abs(dx) * 16.5
       sound('step', false)
       if (game.t - stepDustAt >= .13) {
         stepDustAt = game.t
         emitDust(game.x, direction, 2)
       }
     } else if (current && game.t >= actionUntil) {
-      // Cuando espera quieto, Cepi orienta el cuerpo hacia donde cae el producto.
       const look = current.target - game.x
       if (Math.abs(look) > .045) direction = Math.sign(look)
     }
+    if (actionPose && game.t >= actionUntil) clearAction()
+
     position(hero, game.x, SIDEWALK.feet)
     const runFrames = ['run1', 'run2', 'run3', 'run4']
-    const inAction = game.t < actionUntil && actionPose
+    const inAction = Boolean(actionPose && game.t < actionUntil)
     const nextPose = inAction
       ? actionPose
       : moving
@@ -761,12 +1086,14 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
       sprites[nextPose].hidden = false
       pose = nextPose
     }
-    hero.classList.toggle('airborne', inAction && (actionPose === 'catch' || actionPose === 'cheer'))
+    const isHopping = pose === 'catch' || (inAction && actionPose === 'cheer' && (game.t - actionStart) < .24)
+    hero.classList.toggle('airborne', isHopping)
     if (!reduce) {
-      if (moving) {
+      if (moving && !inAction) {
         const stride = Math.sin(runClock * Math.PI * 0.5)
-        const bob = -Math.abs(stride) * 4.5
-        const lean = direction * (3.2 + stride * 2.2)
+        const boost = game.t < runCarryUntil ? 1.8 : 0
+        const bob = -Math.abs(stride) * 3.8
+        const lean = direction * (3.0 + boost + stride * 2.0)
         poses.style.transform = `translateY(${bob.toFixed(1)}px) scaleX(${direction}) rotate(${lean.toFixed(2)}deg)`
       } else if (!inAction) {
         // Respiración orgánica Disney con conservación de volumen.
@@ -775,7 +1102,7 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
         const sy = 1 - breath * .022
         const sway = Math.sin(game.t * 1.7) * 1.1
         poses.style.transform = `scale(${sx.toFixed(4)},${sy.toFixed(4)}) rotate(${sway.toFixed(2)}deg)`
-      } else {
+      } else if (!poseAnim) {
         poses.style.transform = `scaleX(${direction})`
       }
     } else {
@@ -786,17 +1113,24 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     const upcoming = game.drops[game.next]
     const d = upcoming && upcoming.start - game.t <= .40 ? upcoming : null
     if (d !== current) {
-      if (flying) flying.hidden = true
+      if (flying) {
+        flying.hidden = true
+        flying.style.transform = 'translate(-50%,-50%)'
+      }
       if (current) stands[current.stall].classList.remove('active', 'bad')
       current = d
       landing.hidden = !d
+      hazardTag.hidden = !d || d.item !== 'mojado'
       flying = null
       if (d) {
         const isBad = d.item === 'mojado'
         flying = byId.get(d.item)
         flying.hidden = false
         stands[d.stall].classList.add('active')
-        if (isBad) stands[d.stall].classList.add('bad')
+        if (isBad) {
+          stands[d.stall].classList.add('bad')
+          sound('ui', false)
+        }
         landing.classList.toggle('bad', isBad)
         landing.classList.remove('aligned', 'danger')
         landing.style.left = `${100 * d.target}%`
@@ -805,19 +1139,39 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
         spark(from.nx, from.ny, isBad ? '#ff6a45' : '#ffdb62')
       }
     }
-    if (!d) return
-    const isBad = d.item === 'mojado'
-    const dist = Math.abs(game.x - d.target)
-    landing.classList.toggle('aligned', !isBad && dist <= .083)
-    landing.classList.toggle('danger', isBad && dist <= .065)
-    const { x, y, u } = flight(d, game.t)
-    position(flying, reduce ? d.target : x, reduce ? .49 : y)
-    if (!reduce) {
-      const windup = Math.min(1, Math.max(0, (d.start - game.t) / .40))
-      const squash = .20 * Math.sin(Math.PI * windup)
-      const tilt = Math.sin(u * Math.PI) * (d.id % 2 ? 17 : -17)
-      const scalePop = windup > 0 ? .84 + .16 * (1 - windup) : 1 + .06 * Math.sin(u * Math.PI)
-      flying.firstChild.style.transform = `rotate(${tilt.toFixed(1)}deg) scale(${(scalePop * (1 + squash)).toFixed(3)},${(scalePop * (1 - squash)).toFixed(3)})`
+
+    if (d) {
+      const isBad = d.item === 'mojado'
+      const dist = Math.abs(game.x - d.target)
+      landing.classList.toggle('aligned', !isBad && dist <= .083)
+      landing.classList.toggle('danger', isBad && dist <= .065)
+      const { x, y, u } = flight(d, game.t)
+      const px = reduce ? d.target : x
+      const py = reduce ? .49 : y
+      position(flying, px, py)
+      if (!reduce) {
+        const windup = Math.min(1, Math.max(0, (d.start - game.t) / .40))
+        const squash = .16 * Math.sin(Math.PI * windup)
+        const tilt = Math.sin(u * Math.PI) * (d.id % 2 ? 15 : -15)
+        const scalePop = windup > 0 ? .88 + .12 * (1 - windup) : 1 + .05 * Math.sin(u * Math.PI)
+        const sx = (scalePop * (1 + squash)).toFixed(3)
+        const sy = (scalePop * (1 - squash)).toFixed(3)
+        // P1.5: aplicar rotación y escala directo al botón interactivo para sincronizar 1:1 hitbox y sprite.
+        flying.style.transform = `translate(-50%,-50%) rotate(${tilt.toFixed(1)}deg) scale(${sx},${sy})`
+      } else {
+        flying.style.transform = 'translate(-50%,-50%)'
+      }
+      if (isBad) {
+        const { h: bh } = boardSize()
+        const tagY = Math.max(.225, py - (Math.max(90, Math.min(160, bh * .225)) / bh) * .52)
+        position(hazardTag, clamp(px, .10, .90), tagY)
+      }
+    }
+    updateDangerBadge(d)
+    updateTip()
+    if (activeCallout) {
+      if (game.t >= activeCallout.expiresAt) clearCallout()
+      else positionCallout()
     }
   }
   function backdropFx(ctx, w, h, dt) {
@@ -887,17 +1241,17 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     }
   }
   function destroy() {
+    clearTransient()
     for (const img of Object.values(sprites)) img.onload = img.onerror = null
     dust.length = 0
-    if (activeCallout) { activeCallout.remove(); activeCallout = null }
   }
   return {
-    start, update, key, resetInput, destroy, trail, backdropFx,
+    start, update, key, resetInput, clearTransient, destroy, trail, backdropFx,
     portrait: cast.portrait('cepi'),
     endPortrait: s => cast.pose('cepi', s.result.stars > 1 ? 'celebrate' : 'talk'),
     instructions: [
-      'Guiá a Cepi hasta la flecha. Tocá el producto o arrastrá por la vereda. Esquivá la bolsa con la ×.',
-      'El carbón seco mejora las brasas de Lale. En compu usá ← → o A / D.',
+      'Tocá los productos buenos o arrastrá por la vereda para atraparlos. ¡No toques la bolsa mojada: correte hacia un costado!',
+      'El carbón seco mejora las brasas de Lale. En compu usá ← → o A / D y Espacio para ir por el producto.',
     ],
     cta: '¡A comprar!',
     stat: s => `${s.found.size}/5 · ${s.score} pts`,
