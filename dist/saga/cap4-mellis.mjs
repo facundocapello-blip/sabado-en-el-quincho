@@ -38,7 +38,7 @@ const BACKDROP = getBackdrop('cap4')
 const BACKDROP_URL = BACKDROP ? new URL(`../${BACKDROP}`, import.meta.url).href : ''
 const propUrl = (name) => new URL(`./props/cap4/${name}.webp`, import.meta.url).href
 
-// Manifest de docs/GUIA-ARTE-AAA.md + ficha de reemplazo (solo si el .webp no carga)
+// Manifest de props Pixar AAA + 6 poses animadas integradas en sillita por melli + 3 humores de Kichi
 const PROPS = Object.freeze({
   sillita_madera: Object.freeze({ glyph: '', label: 'Sillita' }),
   cuchara_pure: Object.freeze({ glyph: '🥄', label: 'Puré' }),
@@ -46,23 +46,21 @@ const PROPS = Object.freeze({
   tenedor_carne: Object.freeze({ glyph: '🍖', label: 'Carne' }),
   juguete_peluche: Object.freeze({ glyph: '🧸', label: 'Peluche' }),
 })
+const TWIN_FRAMES = Object.freeze(['idle', 'blink', 'hungry', 'fussy', 'kiss', 'happy'])
+const KICHI_MOOD_URL = Object.freeze({
+  calmo: propUrl('kichi_calmo'),
+  fruncido: propUrl('kichi_fruncido'),
+  cabron: propUrl('kichi_cabron'),
+})
 
 // Coordenadas normalizadas sobre el lienzo 16:9 exacto de cap4-sillitas.webp
 const SEAT = Object.freeze({ ema: 0.34, valen: 0.66 })
-const CHAIR = Object.freeze({ top: 0.445, tray: 0.655, base: 0.905, width: 0.2 })
-const HEAD_NY = 0.5
-const MOUTH_NY = 0.545
+const CHAIR = Object.freeze({ top: 0.37, tray: 0.655, base: 0.905, width: 0.245 })
+const HEAD_NY = 0.48
+const MOUTH_NY = 0.535
 const SHARE = Object.freeze({ nx: 0.5, ny: 0.56 })
 const TOY_NY = 0.735
 const LUISA = Object.freeze({ nx: 0.14, ny: 0.56 })
-const GIRL_H = 0.4375 // alto del sprite completo (420 px); la bandeja lo corta en la cintura
-const GIRL_CUT = 250 / 420
-
-// Centro horizontal de la cabeza en cada pose (px del sprite original de 420 de alto)
-const POSES = Object.freeze({
-  ema: Object.freeze({ idle: [172, 88], talk: [225, 98], action: [200, 113], celebrate: [266, 122] }),
-  valen: Object.freeze({ idle: [199, 93], talk: [234, 80], action: [237, 126], celebrate: [264, 141] }),
-})
 
 // Lamparitas reales de la guirnalda del fondo (px sobre 1280×720)
 const BULBS = Object.freeze([
@@ -131,15 +129,12 @@ const CSS = `
 .c4-mood{position:relative;height:12px;border-radius:99px;border:2px solid #fff4d2;background:linear-gradient(90deg,#4cc15e 0 35%,#f5b32b 35% 70%,#e5432a 70%);margin-bottom:4px}
 .c4-mood i{position:absolute;top:-5px;bottom:-5px;width:9px;margin-left:-4.5px;border-radius:5px;background:#fff7da;border:2.5px solid #49281f;box-shadow:0 2px 5px #0009}
 
-/* Mellis: sillita atrás → melli cortada por la bandeja → frente de la sillita */
-.c4-seat{position:absolute;pointer-events:none}
-.c4-shadow{position:absolute;z-index:0;border-radius:50%;background:radial-gradient(closest-side,rgba(34,14,6,.62),rgba(34,14,6,.34) 55%,rgba(34,14,6,0));pointer-events:none}
-.c4-girl{position:absolute;z-index:2;clip-path:inset(-200% -200% 0 -200%);pointer-events:none}
-.c4-girl-rig{position:absolute;left:50%;bottom:0;width:0;height:100%;transform-origin:50% 100%;will-change:transform}
-.c4-girl-rig img{position:absolute;top:0;display:block;max-width:none;opacity:0;filter:drop-shadow(0 4px 5px #2a120844)}
+/* Mellis: personaje Pixar 3D integrado de una sola pieza en su sillita (6 cuadros animados) */
+.c4-seat{position:absolute;z-index:2;pointer-events:none}
+.c4-shadow{position:absolute;z-index:0;border-radius:50%;background:radial-gradient(closest-side,rgba(34,14,6,.64),rgba(34,14,6,.34) 55%,rgba(34,14,6,0));pointer-events:none}
+.c4-girl-rig{position:absolute;inset:0;transform-origin:50% 94%;will-change:transform}
+.c4-girl-rig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;opacity:0;filter:drop-shadow(0 8px 10px #2a120848);transition:opacity .055s linear}
 .c4-girl-rig img.on{opacity:1}
-.c4-chair{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block}
-.c4-chair--front{z-index:3}
 .c4-chair-ficha{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;border-radius:28%;background:linear-gradient(180deg,#fff9e4,#fff4d2 55%,#f1d9a0);border:5px solid #49281f;box-shadow:inset 0 0 0 4px #ffd443,0 7px 0 #8d482a,0 14px 18px #2a120866;color:#49281f;font:400 clamp(11px,2.2vh,16px)/1 Lilita,sans-serif}
 .c4-chair-ficha b{font:400 4.2em/.95 Lilita,sans-serif;color:#c9496d}
 .c4-seat--valen .c4-chair-ficha b{color:#8a5bb0}
@@ -353,38 +348,36 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
   const ctx = canvas.getContext('2d')
   board.append(bgImg, vignette, canvas)
 
-  // Una sillita + melli + botón táctil + globito de pedido + vaso por cada melli
+  // Una melli Pixar integrada en su sillita (6 cuadros animados) + botón táctil + globito + vaso
   function makeTwinView(id, key) {
     const shadow = el('div', 'c4-shadow', { 'aria-hidden': 'true' })
-    const back = el('div', `c4-seat c4-seat--${id}`, { 'aria-hidden': 'true' })
-    const backImg = el('img', 'c4-chair', { alt: '', draggable: 'false', decoding: 'async', 'data-prop': 'sillita_madera' })
-    back.append(backImg)
-
-    const girl = el('div', 'c4-girl', { 'aria-hidden': 'true' })
+    const seat = el('div', `c4-seat c4-seat--${id}`, { 'aria-hidden': 'true' })
     const rig = el('div', 'c4-girl-rig')
     const imgs = {}
-    for (const p of Object.keys(POSES[id])) {
-      imgs[p] = makeImg(pose(id, p), '', p === 'idle' ? 'on' : '')
-      rig.append(imgs[p])
-    }
-    girl.append(rig)
-
-    // Frente: la misma sillita recortada desde la bandeja, o la ficha si todavía no hay .webp
-    const front = el('div', `c4-seat c4-seat--${id} c4-chair--front`, { 'aria-hidden': 'true' })
     const ficha = el('div', 'c4-chair-ficha', { 'data-ficha': 'sillita_madera' })
     ficha.append(el('b', '', { text: NAMES[id][0] }), el('span', '', { text: PROPS.sillita_madera.label }))
     ficha.hidden = true
-    front.append(ficha)
-    backImg.addEventListener('error', () => {
-      backImg.hidden = true
-      ficha.hidden = false
-    }, { signal })
-    backImg.addEventListener('load', () => {
-      const f = makeImg(backImg.src, '', 'c4-chair')
-      f.style.clipPath = `inset(${(((CHAIR.tray - CHAIR.top) / (CHAIR.base - CHAIR.top)) * 100).toFixed(1)}% 0 0 0)`
-      front.append(f)
-    }, { signal, once: true })
-    backImg.src = propUrl('sillita_madera')
+
+    for (const f of TWIN_FRAMES) {
+      const im = el('img', `c4-chair${f === 'idle' ? ' on' : ''}`, {
+        alt: '',
+        draggable: 'false',
+        decoding: 'async',
+        'data-prop': `${id}_${f}`,
+      })
+      if (f === 'idle') {
+        im.addEventListener('error', () => {
+          im.hidden = true
+          ficha.hidden = false
+        }, { signal })
+      } else {
+        im.addEventListener('error', () => { im.hidden = true }, { signal })
+      }
+      im.src = propUrl(`${id}_${f}`)
+      imgs[f] = im
+      rig.append(im)
+    }
+    seat.append(rig, ficha)
 
     const plate = el('div', 'c4-plate', { 'aria-hidden': 'true' })
     const calma = el('span', 'c4-calma')
@@ -410,9 +403,9 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     vaso.append(vasoProp)
     vaso.hidden = true
 
-    board.append(shadow, back, girl, front, plate, hit, spoon, vaso)
+    board.append(shadow, seat, plate, hit, spoon, vaso)
     return {
-      id, shadow, back, girl, rig, imgs, front, ficha, plate, calmaFill, hit, need, spoon, spoonProp, vaso, vasoProp,
+      id, shadow, seat, rig, imgs, ficha, plate, calmaFill, hit, need, spoon, spoonProp, vaso, vasoProp,
       poseName: 'idle', ph: id === 'ema' ? 0 : 2.4, dir: id === 'ema' ? 1 : -1,
       needAt: -9, landed: false, kissed: false, grade: 'bien', from: null, spillAt: -9, label: '',
     }
@@ -451,13 +444,20 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
   function makeCastCard(id, cls, defaultLine) {
     const card = el('div', `c4-cast-card ${cls} is-quiet`, { 'aria-hidden': 'true' })
     const av = el('div', 'c4-avatar')
-    av.append(makeImg(portrait(id), NAMES[id]))
+    const avImg = makeImg(id === 'kichi' ? KICHI_MOOD_URL.calmo : portrait(id), NAMES[id])
+    if (id === 'kichi') {
+      avImg.addEventListener('error', () => {
+        avImg.style.visibility = ''
+        if (avImg.src !== portrait('kichi')) avImg.src = portrait('kichi')
+      }, { signal })
+    }
+    av.append(avImg)
     const copy = el('div', 'c4-cast-copy')
     const nameEl = el('span', 'c4-cast-name', { text: NAMES[id] })
     const lineEl = el('span', 'c4-cast-line', { text: defaultLine })
     copy.append(nameEl, lineEl)
     card.append(av, copy)
-    return { card, copy, nameEl, lineEl, defaultLine, until: 0 }
+    return { card, avImg, copy, nameEl, lineEl, defaultLine, until: 0 }
   }
   const cards = {
     kichi: makeCastCard('kichi', 'c4-kichi', KICHI_IDLE.calmo),
@@ -561,35 +561,24 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     const prop = Math.max(58, bh * 0.145)
     L = { W, H, bw, bh, bx, by, prop, hitProp: Math.max(68, prop * 1.15), luisa: clamp(bh * 0.2, 76, 150) }
 
-    const girlH = bh * GIRL_H
-    const girlBox = girlH * GIRL_CUT
-    const cutY = bh * (CHAIR.tray + 0.02)
     for (const id of TWINS) {
       const v = twins[id]
       const cx = bw * SEAT[id]
       const cw = bw * CHAIR.width
       const ch = bh * (CHAIR.base - CHAIR.top)
-      place(v.back, cx - cw / 2, bh * CHAIR.top, cw, ch)
-      place(v.front, cx - cw / 2, bh * CHAIR.top, cw, ch)
-      // Ficha: tapa la cintura y apoya en la baldosa
-      const fw = bw * 0.135
-      const fTop = bh * (CHAIR.tray - 0.018 - CHAIR.top)
+      place(v.seat, cx - cw / 2, bh * CHAIR.top, cw, ch)
+      const fw = bw * 0.145
+      const fTop = bh * (CHAIR.tray - 0.03 - CHAIR.top)
       place(v.ficha, (cw - fw) / 2, fTop, fw, ch - fTop - 6)
-      place(v.shadow, cx - bw * 0.1, bh * (CHAIR.base - 0.035), bw * 0.2, bh * 0.075)
-      place(v.girl, cx - bw * 0.08, cutY - girlBox, bw * 0.16, girlBox)
-      for (const [p, [, hx]] of Object.entries(POSES[id])) {
-        const k = girlH / 420
-        v.imgs[p].style.height = `${girlH.toFixed(1)}px`
-        v.imgs[p].style.left = `${(-hx * k).toFixed(1)}px`
-      }
+      place(v.shadow, cx - bw * 0.105, bh * (CHAIR.base - 0.036), bw * 0.21, bh * 0.078)
       v.plate.style.left = `${Math.round(cx)}px`
-      v.plate.style.top = `${Math.round(bh * 0.945)}px`
-      const hw = Math.max(110, bw * 0.19)
-      const hTop = bh * 0.37
+      v.plate.style.top = `${Math.round(bh * 0.948)}px`
+      const hw = Math.max(110, bw * 0.21)
+      const hTop = bh * 0.36
       place(v.hit, cx - hw / 2, hTop, hw, bh * 0.965 - hTop)
       // Globito del lado de adentro para no pisar a Luisa ni a Kichi
       const ns = clamp(bh * 0.15, 60, 108)
-      place(v.need, hw / 2 + v.dir * bw * 0.085 - ns / 2, bh * 0.4 - hTop - ns / 2, ns, ns)
+      place(v.need, hw / 2 + v.dir * bw * 0.092 - ns / 2, bh * 0.39 - hTop - ns / 2, ns, ns)
     }
     const sw = clamp(bw * 0.16, 128, 208)
     const sh = clamp(bh * 0.155, 66, 112)
@@ -995,7 +984,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     lastTs = null
   }, { signal })
 
-  // ---------- Actuación de las mellis (función pura del estado + tiempo) ----------
+  // ---------- Actuación de las mellis con 6 cuadros reales Pixar + parpadeo orgánico ----------
   function actTwin(id) {
     const tw = game?.twins[id]
     const v = twins[id]
@@ -1004,83 +993,92 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     const age = tw ? tw.age : 0
     const t = now + v.ph
     const m = reduce ? 0 : 1
-    const a = { pose: 'idle', x: 0, y: 0, rot: 0, sx: 1, sy: 1, rx: 0 }
+    const a = { pose: 'idle', x: 0, y: 0, rot: 0, sx: 1, sy: 1 }
     if (st === 'quieta') {
-      // Inquietas: cuanto menos calma, más se mueven y más cambian de pose
-      const k = 0.45 + (1 - calma / 100) * 1.25
-      const hop = Math.abs(Math.sin(t * 3.1))
-      a.rot = m * Math.sin(t * 1.9) * 3 * k
-      a.x = m * Math.sin(t * 1.3) * 0.006 * k
-      a.y = -m * hop * 0.011 * k
-      a.sy = 1 + m * (hop - 0.5) * 0.03 * k
+      // Respiración orgánica + parpadeo natural cada ~3.1 s + inquietud si baja la calma
+      const k = 0.4 + (1 - calma / 100) * 1.15
+      const hop = Math.abs(Math.sin(t * 2.8))
+      const blinkCycle = (t % 3.2)
+      a.pose = calma < 38 ? 'fussy' : blinkCycle > 3.04 ? 'blink' : 'idle'
+      a.rot = m * Math.sin(t * 1.8) * 1.9 * k
+      a.y = -m * hop * 0.006 * k
+      a.sy = 1 + m * (hop - 0.5) * 0.024 * k
       a.sx = 2 - a.sy
-      if (calma < 62 && Math.floor(t / 1.5) % 3 === 1) a.pose = 'action'
     } else if (st === 'hambre') {
       const u = urgency(game, id)
-      const hop = Math.abs(Math.sin(t * lerp(5, 8.5, u)))
-      a.pose = 'talk'
-      a.y = -m * hop * lerp(0.016, 0.03, u)
-      a.sy = 1 + m * (hop - 0.35) * 0.09
+      const hop = Math.abs(Math.sin(t * lerp(4.8, 8.2, u)))
+      a.pose = 'hungry'
+      a.y = -m * hop * lerp(0.011, 0.022, u)
+      a.sy = 1 + m * (hop - 0.35) * 0.065
       a.sx = 2 - a.sy
-      a.rot = m * Math.sin(t * 4) * 2.5
+      a.rot = m * Math.sin(t * 4.2) * 2.1
     } else if (st === 'tambalea') {
-      a.pose = 'action'
-      a.rot = -v.dir * lerp(0, 7, easeInOut(age / RULES.vasoWobble))
-      a.sy = 0.96
-    } else if (st === 'vuela' || st === 'atajado') {
+      a.pose = 'fussy'
+      a.rot = -v.dir * lerp(0, 4.2, easeInOut(age / RULES.vasoWobble))
+      a.sy = 0.975
+      a.sx = 1.025
+    } else if (st === 'vuela') {
+      a.pose = 'hungry'
+      a.y = -m * 0.008
+      a.rot = v.dir * 2.5
+    } else if (st === 'atajado') {
       const k = easeOutBack(age / 0.24)
-      a.pose = 'celebrate'
-      a.y = -0.016 * k
-      a.rot = v.dir * 4 * k + m * Math.sin(t * 9) * 1.6
+      a.pose = 'happy'
+      a.y = -0.014 * k
+      a.sy = 1 + 0.045 * Math.sin(clamp(age / RULES.atajado, 0, 1) * Math.PI)
+      a.sx = 2 - a.sy
     } else if (st === 'pelea') {
-      // Tironeo a destiempo: primero tira una, después la otra
       const tug = Math.sin(now * 6.4) * v.dir
-      a.pose = id === 'ema' ? 'talk' : 'action'
-      a.x = m * tug * 0.01 + v.dir * 0.008
-      a.rot = v.dir * 4 + m * tug * 6
-      a.sx = 1 + m * Math.abs(tug) * 0.04
+      a.pose = 'fussy'
+      a.x = m * tug * 0.007 + v.dir * 0.005
+      a.rot = v.dir * 2.4 + m * tug * 3.8
+      a.sx = 1 + m * Math.abs(tug) * 0.032
       a.sy = 2 - a.sx
     } else if (st === 'comiendo') {
       if (age < SPOON_FLIGHT) {
-        // Anticipación: se estira hacia la cuchara con la boca abierta
         const k = easeInOut(age / SPOON_FLIGHT)
-        a.rot = v.dir * 5 * k
-        a.sy = 1 + 0.05 * k
-        a.sx = 1 - 0.03 * k
+        a.pose = 'hungry'
+        a.rot = v.dir * 3.2 * k
+        a.sy = 1 + 0.04 * k
+        a.sx = 1 - 0.025 * k
       } else {
         const u = (age - SPOON_FLIGHT) / (RULES.comiendo - SPOON_FLIGHT)
         const chew = Math.cos(u * Math.PI * 4) * (1 - u)
-        a.pose = id === 'ema' ? 'action' : 'celebrate'
-        a.sy = 1 - 0.1 * chew * (m || 0.4)
+        a.pose = 'happy'
+        a.sy = 1 - 0.075 * chew * (m || 0.35)
         a.sx = 2 - a.sy
       }
     } else if (st === 'beso') {
-      // Se agacha (anticipación) → levanta la cabeza al techo → beso → vuelve
+      // Anticipación cortita → pose real mirando al techo tirando beso → aplauso
       if (age < 0.16) {
         const k = easeOutCubic(age / 0.16)
-        a.sy = 1 - 0.1 * k
-        a.sx = 1 + 0.07 * k
+        a.pose = 'blink'
+        a.sy = 1 - 0.075 * k
+        a.sx = 1 + 0.055 * k
       } else {
-        const up = easeOutBack((age - 0.16) / 0.28) * (1 - easeInOut((age - 1.28) / 0.32))
-        const mua = age > KISS_AT ? Math.max(0, 1 - (age - KISS_AT) / 0.3) : 0
-        a.pose = 'celebrate'
-        a.y = -0.026 * up
-        a.rx = 30 * up
-        a.rot = -v.dir * 9 * up
-        a.sy = lerp(0.9, 1, clamp((age - 0.16) / 0.12, 0, 1)) + 0.1 * up + 0.07 * mua * m
-        a.sx = 1 + 0.05 * mua * m
+        const up = easeOutBack((age - 0.16) / 0.24) * (1 - easeInOut((age - 1.32) / 0.28))
+        const mua = age > KISS_AT ? Math.max(0, 1 - (age - KISS_AT) / 0.32) : 0
+        a.pose = 'kiss'
+        a.y = -0.018 * up
+        a.rot = -v.dir * 3.2 * up
+        a.sy = lerp(0.94, 1, clamp((age - 0.16) / 0.12, 0, 1)) + 0.06 * up + 0.045 * mua * m
+        a.sx = 1 + 0.035 * mua * m
       }
     } else if (st === 'lloriquea') {
       const k = 1 - clamp(age / RULES.lloriqueo, 0, 1)
-      a.rot = m * Math.sin(now * 30) * 4 * k
-      a.sy = 1 - 0.09 * k
-      a.sx = 1 + 0.06 * k
-    } else if (st === 'fin' && lastResult?.stars >= 2) {
-      const hop = Math.abs(Math.sin(t * 5))
-      a.pose = 'celebrate'
-      a.y = -m * hop * 0.022
-      a.sy = 1 + m * (hop - 0.4) * 0.06
-      a.sx = 2 - a.sy
+      a.pose = 'fussy'
+      a.rot = m * Math.sin(now * 28) * 3.2 * k
+      a.sy = 1 - 0.06 * k
+      a.sx = 1 + 0.045 * k
+    } else if (st === 'fin') {
+      const good = lastResult?.stars >= 2
+      a.pose = good ? 'happy' : 'fussy'
+      if (good) {
+        const hop = Math.abs(Math.sin(t * 4.6))
+        a.y = -m * hop * 0.016
+        a.sy = 1 + m * (hop - 0.4) * 0.045
+        a.sx = 2 - a.sy
+      }
     }
     return a
   }
@@ -1122,7 +1120,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       v.imgs[a.pose].classList.add('on')
       v.poseName = a.pose
     }
-    v.rig.style.transform = `perspective(${Math.round(L.bh)}px) translate3d(${(a.x * L.bw).toFixed(1)}px,${(a.y * L.bh).toFixed(1)}px,0) rotate(${a.rot.toFixed(2)}deg) rotateX(${a.rx.toFixed(1)}deg) scale(${a.sx.toFixed(3)},${a.sy.toFixed(3)})`
+    v.rig.style.transform = `translate3d(${(a.x * L.bw).toFixed(1)}px,${(a.y * L.bh).toFixed(1)}px,0) rotate(${a.rot.toFixed(2)}deg) scale(${a.sx.toFixed(3)},${a.sy.toFixed(3)})`
 
     const calma = tw ? tw.calma : mesaLista ? 78 : 55
     v.calmaFill.style.width = `${calma.toFixed(0)}%`
@@ -1284,13 +1282,14 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       if (mode === 'intro') clock.textContent = `${RULES.duration} s`
     }
 
-    // Humor de Kichi
+    // Humor de Kichi (con 3 expresiones Pixar reales: calmo, fruncido, ¡CABRÓN!)
     const zone = humorZone(game ? game.humor : 0)
     const kc = cards.kichi
     if (kc.card.getAttribute('data-zone') !== zone) {
       kc.card.setAttribute('data-zone', zone)
       moodState.textContent = HUMOR_LABEL[zone]
       kc.defaultLine = KICHI_IDLE[zone]
+      if (kc.avImg && KICHI_MOOD_URL[zone]) kc.avImg.src = KICHI_MOOD_URL[zone]
       if (!kc.until) kc.lineEl.textContent = kc.defaultLine
     }
     moodNeedle.style.left = `${clamp(dispHumor, 2, 98).toFixed(1)}%`

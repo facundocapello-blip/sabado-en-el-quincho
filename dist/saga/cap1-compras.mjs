@@ -393,6 +393,7 @@ export function mountStage(params, meta, css, setup) {
       if (mode === 'destroyed') return
       mode = 'destroyed'
       scene.resetInput?.()
+      scene.destroy?.()
       ac.abort()
       observer?.disconnect()
       win.cancelAnimationFrame(frameId)
@@ -411,7 +412,7 @@ const SHOP_CSS = `
 .w4 .list .got{color:#b6efb0}
 .w4 .list .got i{background:#a8f77e;color:#163d25}
 .w4 .walkway{position:absolute;left:0;right:0;top:63%;bottom:0;cursor:ew-resize;touch-action:none;--x:calc(100% - var(--private-x));--y:calc(100% - var(--private-y));clip-path:polygon(0 0,100% 0,100% var(--y),var(--x) var(--y),var(--x) 100%,0 100%)}
-.w4 .actor{position:absolute;height:29%;aspect-ratio:.63;transform:translate(-50%,-100%);pointer-events:none;z-index:2}
+.w4 .actor{position:absolute;height:31%;aspect-ratio:.76;transform:translate(-50%,-100%);pointer-events:none;z-index:2}
 .w4 .actor:before{content:"";position:absolute;bottom:-3%;height:10%;width:95%;left:2.5%;border-radius:50%;background:radial-gradient(ellipse,#26110bbf 0 20%,#26110b66 50%,transparent 72%)}
 .w4 .pose{position:absolute;inset:0 0 -2%;transform-origin:50% 98%}
 .w4 .pose img{position:absolute;width:100%;height:100%;object-fit:contain;filter:drop-shadow(1px 2px 2px #2b1c1333)}
@@ -467,15 +468,30 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
   const landing = el('div', 'landing')
   const hero = el('div', 'actor')
   const poses = el('div', 'pose')
+  const cepiFrames = ['idle', 'run1', 'run2', 'run3', 'run4', 'catch', 'cheer', 'dodge']
   const sprites = {}
-  for (const p of ['idle', 'action', 'talk']) {
-    const img = image(cast.pose('cepi', p), 'Cepi')
-    img.hidden = p !== 'idle'
-    sprites[p] = img
-    poses.append(img)
-  }
+  let animReady = false
   const basket = el('div', 'basket')
   basket.append(prop(['canasta_cepi', '⌑', 'Cesta']))
+  for (const f of cepiFrames) {
+    const src = new URL(`./props/cap1/cepi_${f}.webp`, import.meta.url).href
+    const img = image(src, 'Cepi')
+    img.hidden = f !== 'idle'
+    img.onload = () => {
+      img.onload = img.onerror = null
+      if (f === 'idle') {
+        animReady = true
+        basket.hidden = true
+      }
+    }
+    img.onerror = () => {
+      const fb = f === 'idle' ? 'idle' : f === 'catch' || f === 'cheer' ? 'talk' : 'action'
+      img.onload = img.onerror = null
+      img.src = cast.pose('cepi', fb)
+    }
+    sprites[f] = img
+    poses.append(img)
+  }
   hero.append(poses, basket)
   const stands = STALLS.map(({ nx, ny, name }, index) => {
     const b = button(`stall-${index}`, 'stall', name, () => visit(index))
@@ -493,7 +509,7 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
   const byId = new Map(Object.keys(PRODUCTS).map((k, i) => [k, goods[i]]))
   surface.append(...stands, walk, landing, hero, ...goods)
 
-  let game, current, flying, drag = null, direction = 1, pose = 'idle', celebrateTo = 0
+  let game, current, flying, drag = null, direction = 1, pose = 'idle', actionPose = null, actionUntil = 0, runClock = 0
   const keys = new Set()
   const arrows = { ArrowLeft: -1, KeyA: -1, ArrowRight: 1, KeyD: 1 }
   function resetInput() {
@@ -556,7 +572,9 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     game = createCompras({ seed })
     current = flying = null
     direction = 1
-    celebrateTo = 0
+    actionPose = null
+    actionUntil = 0
+    runClock = 0
     landing.hidden = true
     for (const b of goods) b.hidden = true
     for (const st of stands) st.classList.remove('active')
@@ -567,16 +585,22 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     const { type, points, x } = event
     const good = type === 'new' || type === 'extra'
     if (good) {
-      celebrateTo = game.t + .34
+      actionPose = game.combo >= 3 || type === 'new' ? 'cheer' : 'catch'
+      actionUntil = game.t + .42
       sound('pick')
       pop(`${PRODUCTS[event.item][2]} +${points}`, x, .52)
       impact(x, SIDEWALK.basket)
-      animate(basket, [{ transform: 'scale(1.18,.80)' }, { transform: 'scale(.93,1.08)' }, { transform: 'none' }], 290)
+      if (!animReady) animate(basket, [{ transform: 'scale(1.18,.80)' }, { transform: 'scale(.93,1.08)' }, { transform: 'none' }], 290)
+      else animate(poses, [{ transform: `scaleX(${direction}) scale(1.12,.90)` }, { transform: `scaleX(${direction}) scale(.95,1.08)` }, { transform: `scaleX(${direction})` }], 260)
     } else if (type === 'trap') {
+      actionPose = 'dodge'
+      actionUntil = game.t + .45
       sound('splash', false)
       impact(x, SIDEWALK.basket, true)
       pop(points ? '¡Mojado! −50' : '¡Mojado!', x, .54, true)
     } else if (type === 'dodge') {
+      actionPose = 'dodge'
+      actionUntil = game.t + .35
       sound('ui', true)
       pop('¡Bien ahí! +25', x, .66)
     } else pop('¡Se escapó!', x, .65, true)
@@ -590,18 +614,25 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     const moving = Math.abs(before - game.x) > .00001
     if (moving) {
       direction = Math.sign(game.x - before)
+      runClock += Math.min(dt, 0.05) * 11
       sound('step', false)
     }
     position(hero, game.x, SIDEWALK.feet)
-    const nextPose = game.t < celebrateTo ? 'talk' : moving ? 'action' : 'idle'
+    const runFrames = ['run1', 'run2', 'run3', 'run4']
+    const nextPose = game.t < actionUntil && actionPose
+      ? actionPose
+      : moving
+        ? runFrames[Math.floor(runClock) % runFrames.length]
+        : 'idle'
     if (nextPose !== pose) {
       sprites[pose].hidden = true
       sprites[nextPose].hidden = false
       pose = nextPose
     }
-    const stride = moving && !reduce ? Math.sin(game.t * 27) : 0
-    poses.style.transform = `scaleX(${pose === 'action' ? -direction : direction}) rotate(${stride * 3}deg) scaleY(${1 - Math.abs(stride) * .035})`
-    basket.style.left = direction === 1 ? '29%' : '10%'
+    const stride = moving && !reduce ? Math.sin(runClock * Math.PI * 0.5) : 0
+    const bob = moving && !reduce ? -Math.abs(stride) * 3.5 : (!reduce ? Math.sin(game.t * 3.2) * 1.2 : 0)
+    poses.style.transform = `translateY(${bob.toFixed(1)}px) scaleX(${direction}) rotate(${(stride * 2.2).toFixed(2)}deg)`
+    if (!animReady) basket.style.left = direction === 1 ? '29%' : '10%'
 
     const upcoming = game.drops[game.next]
     const d = upcoming && upcoming.start - game.t <= .40 ? upcoming : null
@@ -644,8 +675,11 @@ function setupShop({ win, board, surface, hud, cast, el, image, button, on, prop
     }
     ctx.stroke()
   }
+  function destroy() {
+    for (const img of Object.values(sprites)) img.onload = img.onerror = null
+  }
   return {
-    start, update, key, resetInput, trail,
+    start, update, key, resetInput, destroy, trail,
     portrait: cast.portrait('cepi'),
     endPortrait: s => cast.pose('cepi', s.result.stars > 1 ? 'celebrate' : 'talk'),
     instructions: [

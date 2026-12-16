@@ -249,7 +249,7 @@ for (const id of ['cap1', 'cap3']) {
     const results = []
     const ui = chapter.module.mountChapter({ container, onFinish: r => results.push(r) })
     const props = imgs.filter(img => img.src.includes('/props/'))
-    assert.equal(props.length, id === 'cap1' ? 7 : 4)
+    assert.equal(props.length, id === 'cap1' ? 15 : 4)
     assert.ok(props.every(img => img.src.endsWith('.webp') && typeof img.onerror === 'function'))
     for (let round = 0; round < 2; round++) {
       click(round ? 'again' : 'start')

@@ -486,7 +486,8 @@ test('vista: intro, elenco, fondo AAA, volver/silenciar y destroy() sin restos',
   const { dom, audio, handle, exits } = mountFake({ mesaLista: true })
   const srcs = dom.all((n) => n.tagName === 'IMG').map((n) => n.src)
   assert.ok(srcs.some((u) => /\/saga\/fondos\/cap4-sillitas\.webp$/.test(u)), 'falta el fondo')
-  for (const id of ['ema', 'valen', 'kichi']) assert.ok(srcs.some((u) => u.includes(`personajes/${id}/`)), `falta ${id}`)
+  for (const id of ['ema', 'valen']) assert.ok(srcs.some((u) => u.includes(`personajes/${id}/`) || u.includes(`props/cap4/${id}_`)), `falta ${id}`)
+  assert.ok(srcs.some((u) => u.includes('props/cap4/kichi_calmo.webp') || u.includes('personajes/kichi/')), 'falta kichi')
   assert.match(dom.container.textContent, /mesa lista/i)
   assert.equal(dom.doc.focused, dom.byAct('start'))
   dom.fire(dom.byAct('back'), 'click')
@@ -505,9 +506,9 @@ test('vista: intro, elenco, fondo AAA, volver/silenciar y destroy() sin restos',
   assert.doesNotThrow(() => handle.destroy())
 })
 
-test('vista: usa las 5 rutas pactadas y la ficha solo aparece en onerror', () => {
+test('vista: usa las rutas AAA animadas de sillita, props y Kichi, con fallback en onerror', () => {
   const { dom, handle } = mountFake()
-  for (const name of ['sillita_madera', 'cuchara_pure', 'vaso_volando', 'tenedor_carne', 'juguete_peluche']) {
+  for (const name of ['cuchara_pure', 'vaso_volando', 'tenedor_carne', 'juguete_peluche']) {
     const imgs = dom.all((n) => n.tagName === 'IMG' && new RegExp(`/dist/saga/props/cap4/${name}\\.webp$`).test(n.src))
     const fichas = dom.all((n) => n.attrs['data-ficha'] === name)
     assert.ok(imgs.length >= 1, `no carga ${name}.webp`)
@@ -515,16 +516,32 @@ test('vista: usa las 5 rutas pactadas y la ficha solo aparece en onerror', () =>
     for (const im of imgs) dom.fire(im, 'error')
     assert.ok(fichas.every((f) => !f.hidden) && imgs.every((i) => i.hidden), `${name}: falta la ficha tras onerror`)
   }
+  for (const id of ['ema', 'valen']) {
+    for (const frame of ['idle', 'blink', 'hungry', 'fussy', 'kiss', 'happy']) {
+      const im = dom.all((n) => n.tagName === 'IMG' && n.attrs['data-prop'] === `${id}_${frame}`)
+      assert.equal(im.length, 1, `falta cuadro animado ${id}_${frame}.webp`)
+    }
+  }
+  const idleChairs = dom.all((n) => n.tagName === 'IMG' && (n.attrs['data-prop'] === 'ema_idle' || n.attrs['data-prop'] === 'valen_idle'))
+  const chairFichas = dom.all((n) => n.attrs['data-ficha'] === 'sillita_madera')
+  assert.ok(chairFichas.every((f) => f.hidden))
+  for (const im of idleChairs) dom.fire(im, 'error')
+  assert.ok(chairFichas.every((f) => !f.hidden))
   handle.destroy()
 
-  // Con el arte real no hay fichas y el frente de la sillita tapa a la melli
-  const ok = mountFake()
-  const chairs = () => ok.dom.all((n) => n._cls.has('c4-chair'))
-  const before = chairs().length
-  ok.dom.fire(chairs()[0], 'load')
-  assert.equal(chairs().length, before + 1)
-  assert.ok(ok.dom.all((n) => n.attrs['data-ficha'] === 'sillita_madera').every((f) => f.hidden))
-  ok.handle.destroy()
+  // Verificar en disco los 19 sprites Pixar AAA de Cap. 4 (mellis 6x2 + Kichi 3 + 4 props de accion)
+  const expectedFiles = [
+    'cuchara_pure', 'vaso_volando', 'tenedor_carne', 'juguete_peluche',
+    'kichi_calmo', 'kichi_fruncido', 'kichi_cabron',
+    'ema_idle', 'ema_blink', 'ema_hungry', 'ema_fussy', 'ema_kiss', 'ema_happy',
+    'valen_idle', 'valen_blink', 'valen_hungry', 'valen_fussy', 'valen_kiss', 'valen_happy',
+  ]
+  for (const name of expectedFiles) {
+    const fileUrl = new URL(`../dist/saga/props/cap4/${name}.webp`, import.meta.url)
+    const buf = fs.readFileSync(fileUrl)
+    assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF', `${name}.webp no es RIFF/WebP`)
+    assert.ok(buf.length < 40 * 1024, `${name}.webp supera 40 KB (${buf.length})`)
+  }
 })
 
 test('vista: el Canvas no dibuja sprites, muebles ni cajas', () => {
