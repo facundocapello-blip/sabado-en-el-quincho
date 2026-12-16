@@ -16,8 +16,11 @@
 
 ## Reglas de trabajo
 - Una tarea activa por rama; commits chicos y verificables.
-- No agregar archivos a ciegas (`git add -A`); revisar `git status` y agregar por nombre.
-- No publicar ni hacer push sin autorización explícita de Facundo.
+- No agregar archivos a ciegas (`git add -A`); revisar `git status` y agregar por nombre (nunca subir `Capellos Game/` ni fotos reales).
+- **Publicación continua en GitHub Pages (autorizada por Facundo el 2026-12-16):**
+  - Repo público: `https://github.com/facundocapello-blip/sabado-en-el-quincho`
+  - URL viva (auto-actualizable desde `saga/w1-mapa-y-cap5`): `https://facundocapello-blip.github.io/sabado-en-el-quincho/` (redirige a `./dist/`).
+  - **Obligatorio para todas las IAs:** después de cada avance verificado con pruebas en verde, hacer commit y `git push origin saga/w1-mapa-y-cap5` para mantener la última versión publicada en vivo para probar desde el celular. Conservar `main` y la etiqueta `entrega-1` intactas como rollback de V1.
 - Correr pruebas antes de cerrar cualquier cambio:
   - Lógica y rutas: `node --test tests/rutas.mjs`
   - Revisión visual/HUD en escritorio (`1280×720`) y móvil horizontal (`844×390`), contemplando el margen inferior derecho de la barra flotante «Privado» de ChatGPT Sites (`~165×36 px` con `20 px` de margen, hasta `56 px` desde el borde inferior).
