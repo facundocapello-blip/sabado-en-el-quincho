@@ -6,27 +6,28 @@
 - Herramienta: Antigravity
 - Rama de trabajo: `saga/w1-mapa-y-cap5`
 - Publicado: https://sabado-en-el-quincho.facucape.chatgpt.site (privado, V1 `cd93606`, etiqueta `entrega-1`)
-- Commit base: `c33b913`
+- Commit base: `2dba32d`
 - Sin commitear: nada
-- En curso: nada
+- En curso: upgrade AAA de animaciones reales cuadro a cuadro para Cap. 4 (Ema y Valen sentadas en sillita + Kichi cabrón) y Cap. 1 (Cepi corriendo)
 - **Worktrees paralelos:**
   - `C:\Users\fcapello\work\proyectos\Sabado-w2-mellis` → rama `saga/w2-cap4-mellis` (**W2 completado e integrado**)
   - `C:\Users\fcapello\work\proyectos\Sabado-w4-cap1-cap3` → rama `saga/w4-cap1-cap3` (**W4 completado e integrado**)
-  - `C:\Users\fcapello\work\proyectos\Sabado-w5-cap6-postal` → rama `saga/w5-cap6-postal` (**Opus 5.5** · Cap. 6 Platos + Postal Final descargable, único bloque pendiente)
+  - `C:\Users\fcapello\work\proyectos\Sabado-w5-cap6-postal` → rama `saga/w5-cap6-postal` (**W5 completado e integrado**)
+  - `C:\Users\fcapello\work\proyectos\Sabado-w6-cap5-3d` → rama `saga/w6-cap5-3d-aaa` (**Astra 6.3** · Upgrade 3D AAA de Cap. 5 en Blender + PlayCanvas)
+  - `C:\Users\fcapello\work\proyectos\Sabado-w6-polish-audio` → rama `saga/w6-polish-y-juice` (**Opus 5.5** · Audio musical, Mapa vivo, pulido Cap. 3/6/Postal)
 - **Qué se hizo:**
-  - **5 de 6 capítulos jugables integrados con arte AAA en `saga/w1-mapa-y-cap5`** (Cap. 1, Cap. 2, Cap. 3, Cap. 4 y Cap. 5 3D + Mapa Overworld AAA + 7/7 fondos Pixar + 37/37 props Pixar transparentes `.webp` recortados y verificados).
-  - **W4 · Cap. 1 «¡Falta el carbón!» y Cap. 3 «Poner la mesa» integrados desde `saga/w4-cap1-cap3` (`cfb2af4`, Astra 6.3 Ultra):**
-    - `dist/saga/cap1-reglas.mjs` y `dist/saga/cap1-compras.mjs`: Cepi recorriendo la vereda de `cap1-almacen.webp` con los 7+1 props Pixar reales (`dist/saga/props/cap1/*.webp`); entregar `carbonSeco: true` eleva el calor inicial del Cap. 2 de 18 a 42.
-    - `dist/saga/cap3-reglas.mjs` y `dist/saga/cap3-mesa.mjs`: 14 piezas sobre los 6 lugares y 2 centros de `cap3-mesa.webp` con los 4 props Pixar reales (`dist/saga/props/cap3/*.webp`) y evento de Ze Lois «¿Comiste, Luisa?».
-  - **W2 · Cap. 4 «¡Quilombo con las mellis!» integrado desde `saga/w2-cap4-mellis` (`35255a7`, Opus 5.5):** Ema y Valen en sillitas con los 5 props Pixar reales (`dist/saga/props/cap4/*.webp`), cucharada, vaso volando, botón «¡Hay que compartir!» con beso al techo, carne de Luisa y Humor de Kichi.
-  - **Hitos previos consolidados:** `W0` (40 sprites Pixar + contrato + elenco + audio), `W1` (Mapa Overworld AAA + Cap. 5 3D + 7/7 fondos Pixar), `W3` (Cap. 2 AAA con 11 props Pixar), `dist/saga/props/cap6/` (9 props ya recortados listos para W5).
+  - **6 de 6 capítulos + Postal Final descargable integrados en `saga/w1-mapa-y-cap5`:**
+    - **W5 · Cap. 6 «¿Quién lava los platos?» + Postal Final** integrado desde `saga/w5-cap6-postal` (`323ddbb`, Opus 5.5) conectado a los 9 props Pixar reales de `dist/saga/props/cap6/`.
+    - **W4 · Cap. 1 + Cap. 3** integrado (`2dba32d`, Astra 6.3 Ultra) con 12 props Pixar reales.
+    - **W2 · Cap. 4** integrado (`c33b913`, Opus 5.5) — en curso de upgrade completo de personajes animados integrados a la sillita (eliminando el recorte plano).
+    - **W3 · Cap. 2 AAA**, **W1 · Mapa Overworld AAA + 7/7 fondos Pixar + Cap. 5 3D**, **W0 · Base + 40 sprites + contrato + elenco + audio**.
 - **Pruebas reales:**
-  - `node --test tests/rutas.mjs tests/saga-contrato.mjs tests/saga-mapa.mjs tests/saga-cap1-3.mjs tests/saga-cap2.mjs tests/saga-cap4.mjs` → **92/92 pasaron** (`0` fallos).
+  - Suite completa 1→6 + Postal: corriendo tras merge de W5 y upgrade de animaciones Cap. 4 / Cap. 1.
 - **Errores pendientes:**
-  - QA visual en vivo de Cap. 4, Cap. 1 y Cap. 3 ya con todos los props Pixar reales enchufados (alineación de sillitas/bandeja en Cap. 4, Cepi/vereda en Cap. 1, platos sobre mantel en Cap. 3).
-  - Falta únicamente **W5** (Opus 5.5 · Cap. 6 «¿Quién lava los platos?» + Postal Final descargable) — sus 9 props `.webp` ya están listos en `dist/saga/props/cap6/`.
-  - Fotos de Mami (Luisa), Mery y Martu para completar 11/11 retratos Pixar en `W6`, pulido fino de Cap. 2 y prueba en celular físico real.
+  - Terminar de integrar las planchas Pixar animadas de Ema y Valen sentadas en sillita (6 estados reales c/u), Kichi 3 expresiones (calmo/fruncido/cabrón) y Cepi ciclo de corrida 8 cuadros.
+  - Fotos de Mami (Luisa), Mery y Martu para completar 11/11 retratos Pixar en cierre W6 y prueba en celular físico real.
 - **Decisiones cerradas:**
   - Conservar `entrega-1` (`cd93606`) y `main` intactas como rollback limpio de V1.
+  - Prohibido pegar sprites estáticos parados cortados detrás de muebles; los personajes protagonistas usan poses/ciclos animados integrados al mueble o ciclo completo de caminata/corrida.
   - Ninguna foto real en el repositorio; no publicar ni hacer push sin autorización explícita de Facundo.
-- **Próxima tarea:** terminar QA visual en vivo de Cap. 4, Cap. 1 y Cap. 3 con props reales, y lanzar/integrar W5 (Cap. 6 + Postal Final) con Opus 5.5.
+- **Próxima tarea:** integrar spritesheets animados de Cap. 4 y Cap. 1, correr suite completa de tests (6/6 capítulos + Postal), y dejar ramas W6 de Opus 5.5 y Astra 6.3 listas para trabajo nocturno.
