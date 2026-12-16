@@ -174,3 +174,20 @@ test('audio: gesto WebKit, cooldown en t=0, corte real al mutear, interrupción 
     else globalThis.window = original
   }
 })
+
+test('mapa: señalética de ancho 29% sobre el camino, sin choques ni invasión de las esquinas', () => {
+  for (const [width, height] of [[1280, 720], [844, 390]]) {
+    const board = Math.min(width, height * 16 / 9)
+    const pins = Object.values(MAP_PINS)
+    const halfHeight = height === 390 ? 29 : 39
+    pins.forEach(({ x, y }, i) => {
+      assert.ok(x >= 14.5 && x <= 85.5)
+      assert.ok(y * height / 100 - halfHeight >= 56)
+      assert.ok(y * height / 100 + halfHeight <= height - 56)
+      for (const other of pins.slice(0, i)) {
+        const apart = Math.abs(x - other.x) / 100 * board
+        assert.ok(apart >= .29 * board || Math.abs(y - other.y) / 100 * height >= 2 * halfHeight)
+      }
+    })
+  }
+})
