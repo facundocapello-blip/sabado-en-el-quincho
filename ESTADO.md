@@ -21,7 +21,7 @@
   - **W2 · Cap. 4 «¡Quilombo con las mellis!» integrado desde `saga/w2-cap4-mellis` (`35255a7`, Opus 5.5):** Ema y Valen en sillitas con los 5 props Pixar reales (`dist/saga/props/cap4/*.webp`), cucharada, vaso volando, botón «¡Hay que compartir!» con beso al techo, carne de Luisa y Humor de Kichi.
   - **Hitos previos consolidados:** `W0` (40 sprites Pixar + contrato + elenco + audio), `W1` (Mapa Overworld AAA + Cap. 5 3D + 7/7 fondos Pixar), `W3` (Cap. 2 AAA con 11 props Pixar), `dist/saga/props/cap6/` (9 props ya recortados listos para W5).
 - **Pruebas reales:**
-  - Suite unificada (`rutas`, `saga-contrato`, `saga-mapa`, `saga-cap2`, `saga-cap4`, `saga-cap1-3`): en corrida post-merge.
+  - `node --test tests/rutas.mjs tests/saga-contrato.mjs tests/saga-mapa.mjs tests/saga-cap1-3.mjs tests/saga-cap2.mjs tests/saga-cap4.mjs` → **92/92 pasaron** (`0` fallos).
 - **Errores pendientes:**
   - QA visual en vivo de Cap. 4, Cap. 1 y Cap. 3 ya con todos los props Pixar reales enchufados (alineación de sillitas/bandeja en Cap. 4, Cepi/vereda en Cap. 1, platos sobre mantel en Cap. 3).
   - Falta únicamente **W5** (Opus 5.5 · Cap. 6 «¿Quién lava los platos?» + Postal Final descargable) — sus 9 props `.webp` ya están listos en `dist/saga/props/cap6/`.
