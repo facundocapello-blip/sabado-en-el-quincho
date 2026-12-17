@@ -1,0 +1,69 @@
+name: Publicar comparativa en GitHub Pages
+
+on:
+  push:
+    branches:
+      - saga/w1-mapa-y-cap5
+      - saga/cine-astra
+      - cap5/rig-piloto
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout rama principal de trabajo (Versi?n 1 ? Opus)
+        uses: actions/checkout@v4
+        with:
+          ref: saga/w1-mapa-y-cap5
+          path: v1
+
+      - name: Checkout rama comparativa (Versi?n 2 ? Astra)
+        uses: actions/checkout@v4
+        with:
+          ref: saga/cine-astra
+          path: v2
+
+      - name: Checkout rama piloto rig Blender (Cap. 5 A/B)
+        uses: actions/checkout@v4
+        with:
+          ref: cap5/rig-piloto
+          path: rig
+
+      - name: Armar sitio est?tico con todas las versiones
+        run: |
+          mkdir -p _site/cine-astra _site/rig-piloto
+          cp v1/index.html _site/index.html
+          cp -r v1/dist _site/dist
+          if [ -d v1/cinematicas ]; then cp -r v1/cinematicas _site/cinematicas; fi
+          cp -r v2/dist/. _site/cine-astra/
+          cp -r rig/dist/. _site/rig-piloto/
+          touch _site/.nojekyll
+
+      - name: Configurar GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Subir artefacto de Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Desplegar en GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
