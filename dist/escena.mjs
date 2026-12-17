@@ -1,6 +1,7 @@
 import * as pc from './vendor/playcanvas.min.mjs'
 import {furniture,blocked,KICK_HIT} from './reglas.mjs'
 import {tenir} from './cpu.mjs'
+import {useRigPilot,setupRigPlayer} from './rig-jugador.mjs'
 
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const lerp=(a,b,t)=>a+(b-a)*t
@@ -161,15 +162,25 @@ export async function stage(canvas,update){
     })
   }
 
-  function glb(name){
+  function glbRes(name){
     return new Promise((resolve,reject)=>app.assets.loadFromUrl('./modelos/'+name+'.glb','container',(err,a)=>{
       if(err)return reject(new Error('No se pudo cargar '+name+': '+err))
-      const entity=a.resource.instantiateRenderEntity()
-      root.addChild(entity);resolve(entity)
+      resolve(a.resource)
     }))
   }
-  const [patio,grill,player,dog,kichi,board,ball,garden]=await Promise.all(
-    ['patio','parrilla','jugador','lois','kichi','tabla','pelota','jardin'].map(glb))
+  function glb(name){
+    return glbRes(name).then(res=>{
+      const entity=res.instantiateRenderEntity()
+      root.addChild(entity);return entity
+    })
+  }
+  const rigMode=useRigPilot()
+  const [patio,grill,playerLoaded,dog,kichi,board,ball,garden]=await Promise.all([
+    glb('patio'),glb('parrilla'),rigMode?glbRes('jugador-rig'):glb('jugador'),
+    glb('lois'),glb('kichi'),glb('tabla'),glb('pelota'),glb('jardin')
+  ])
+  const rig=rigMode?setupRigPlayer(pc,root,playerLoaded):null
+  const player=rig?rig.entity:playerLoaded
   const each=(model,fn)=>{for(const r of model.findComponents('render'))for(const mi of r.meshInstances)fn(mi,r.entity.name)}
   function tint(model,r,g,b,gloss){
     each(model,mi=>{const m=mi.material
@@ -179,10 +190,13 @@ export async function stage(canvas,update){
   tint(garden,.95,.86,.7)
   tint(patio,.9,.95,1.08)
   tint(board,1,.94,.88,.52)
-  for(const m of [grill,player,dog,kichi,ball])tint(m,1,1,1)
+  for(const m of [grill,rig?rig.model:player,dog,kichi,ball])tint(m,1,1,1)
   // Lois y Kichi se visten como en el resto de la saga (mismos GLB, otra paleta).
   bake(patio,'patio',[0,0]);bake(garden,'jardin',[0,0]);bake(grill,'parrilla',[5.62,-4.22])
-  for(const [model,id] of [[player,'jugador'],[dog,'lois'],[kichi,'kichi']])bake(model,id)
+  for(const [model,id] of rig?[[dog,'lois'],[kichi,'kichi']]:[[player,'jugador'],[dog,'lois'],[kichi,'kichi']])bake(model,id)
+  if(typeof window!=='undefined'){
+    window.__rigDebug=rig?()=>rig.inspect():()=>({rig:'a',state:'procedural',joints:{Grip:(()=>{const p=piv.Grip.getPosition();return [+p.x.toFixed(4),+p.y.toFixed(4),+p.z.toFixed(4)]})()}})
+  }
   grill.setPosition(5.62,0,-4.22)
   const support=grill.findByName('Apoyo').getPosition().clone()
   const rot=(node,x=0,y=0,z=0)=>node.setLocalEulerAngles(x,y,z)
@@ -197,7 +211,7 @@ export async function stage(canvas,update){
     node.setLocalScale(w,y,w)
   }
   const joints=(model,names)=>Object.fromEntries(names.split(' ').map(k=>[k,model.findByName(k)]))
-  const human='ArmL ArmR Head LegL LegR',piv=joints(player,human+' Grip'),fan=joints(kichi,human),
+  const human='ArmL ArmR Head LegL LegR',piv=rig?{Grip:rig.grip}:joints(player,human+' Grip'),fan=joints(kichi,human),
     pup=joints(dog,'LegFL LegBR LegFR LegBL Head Tail')
 
   // ---------- Calcos de piso ----------
@@ -299,6 +313,7 @@ export async function stage(canvas,update){
     trauma=fest=flash=0;pickT=dogAlert=fanAlert=9;kicked=s.kickTime>=KICK_HIT;landed=dropped=false
     prevYaw=s.p.yaw;prevDogYaw=s.dog.yaw;prevSpeed=prevStep=0
     prev={phase:s.phase,kichi:s.kichiTriggered,following:s.following,esquives:s.esquives}
+    if(rig)rig.reset()
   }
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
   const motion=()=>reduced.matches?.35:1
@@ -365,56 +380,63 @@ export async function stage(canvas,update){
         if(p.speed>.5){vis.sq.v-=carrying?.32:.5;if(!carrying)dust(p.x,p.z,1,.25,.22)}
       }
     }
-    const swing=Math.sin(cyc)*run*32
-    let lift=.039*Math.sin(Math.abs(swing)*Math.PI/64)+.035*pace*Math.abs(Math.cos(cyc))*M
-    let legL=swing,legR=-swing,armL=-swing*.95,armR=swing*.95,armOut=3+4*pace
-    let pitch=vis.lean.x*M,roll=vis.roll.x*M,heading=p.yaw*DEG
-    let headX=-6+Math.sin(2.7*t)*1.9-vis.lean.x*.55*M,headY=Math.sin(t*1.55)*3*(1-run),headZ=-vis.roll.x*.5*M
-    if(carrying){armL=armR=-75;armOut=0;headX-=2}
-    if(carrying&&pickT<.4){
-      // Se agacha, estira los brazos y recién ahí recibe el peso.
-      const u=pickT/.4,reach=Math.sin(clamp(u/.6)*Math.PI)
-      armL=armR=lerp(-30,-75,smooth(u/.35))-24*reach;pitch+=13*reach*M
-      const aim=Math.atan2(support.x-p.x,support.z-p.z)*DEG
-      heading=lerp(aim,shortAngle(aim,heading),smooth((u-.55)/.45))
+    let lift=0
+    if(rig){
+      rig.update({phase,speed:p.speed,yawDeg:p.yaw*DEG,pickT,wt,kickTime:s.kickTime,support,pX:p.x,pZ:p.z,rollDeg:vis.roll.x*M,reduced:reduced.matches})
+      lift=phase==='won'&&wt>.44?Math.max(0,Math.sin(((wt-.44)*1.2)%1*Math.PI)*.16*M):0
+    }else{
+      const swing=Math.sin(cyc)*run*32
+      lift=.039*Math.sin(Math.abs(swing)*Math.PI/64)+.035*pace*Math.abs(Math.cos(cyc))*M
+      let legL=swing,legR=-swing,armL=-swing*.95,armR=swing*.95,armOut=3+4*pace
+      let pitch=vis.lean.x*M,roll=vis.roll.x*M,heading=p.yaw*DEG
+      let headX=-6+Math.sin(2.7*t)*1.9-vis.lean.x*.55*M,headY=Math.sin(t*1.55)*3*(1-run),headZ=-vis.roll.x*.5*M
+      if(carrying){armL=armR=-75;armOut=0;headX-=2}
+      if(carrying&&pickT<.4){
+        // Se agacha, estira los brazos y recién ahí recibe el peso.
+        const u=pickT/.4,reach=Math.sin(clamp(u/.6)*Math.PI)
+        armL=armR=lerp(-30,-75,smooth(u/.35))-24*reach;pitch+=13*reach*M
+        const aim=Math.atan2(support.x-p.x,support.z-p.z)*DEG
+        heading=lerp(aim,shortAngle(aim,heading),smooth((u-.55)/.45))
+      }
+      const kt=s.kickTime
+      if(kt>=0&&kt<.46&&(carrying||phase==='lost')){
+        const wind=smooth(kt/KICK_HIT),hit=smooth((kt-KICK_HIT)/.06),back=smooth((kt-.2)/.26)
+        legR=lerp(lerp(legR,42,wind)-112*hit,-swing,back)
+        pitch+=(9*wind-19*hit)*(1-back)*M
+      }
+      if(phase==='won'){
+        legL=legR=0
+        if(wt<.14){armL=armR=-75+16*Math.sin(wt/.14*Math.PI);pitch-=5*Math.sin(wt/.14*Math.PI)*M}
+        else if(wt<.44){
+          const u=(wt-.14)/.3
+          armL=armR=lerp(-75,-60,u)-34*Math.sin(u*Math.PI);pitch+=17*Math.sin(u*Math.PI)*M
+        }else{
+          // Salto con anticipación, aire y aplaste en cada apoyo.
+          const it=wt-.44,j=(it*1.9)%1,air=clamp((j-.18)/.64),up=4*air*(1-air)
+          lift=up*.34*M
+          if(live)vis.sq.x=lerp(vis.sq.x,j<.18?-.13*Math.sin(j/.18*Math.PI):j>.82?-.12*Math.sin((j-.82)/.18*Math.PI):.07*up,.6)*M
+          armL=armR=lerp(-120,-168,up);armOut=22+10*up
+          legL=-16*up;legR=20*up
+          heading=shortAngle(p.yaw*DEG,18+22*Math.sin(it*4.2))
+          headX=-14+6*up;headY=Math.sin(it*5.5)*9;headZ=Math.sin(it*6)*5
+          heading=lerp(p.yaw*DEG,heading,smooth(it/.3));pitch=-4*up
+        }
+      }
+      if(phase==='lost'){
+        const hit=Math.sin(clamp(lt/.42)*Math.PI),sad=smooth((lt-.4)/.35)
+        legL=26*hit;legR=-22*hit;lift=.1*hit*M
+        pitch=(-21*hit+5*sad)*M;roll=8*hit*M
+        armL=lerp(-75,-150,hit)*(1-sad)-14*sad;armR=lerp(-75,-135,hit)*(1-sad)-14*sad;armOut=26*hit+5
+        headX=-18*hit+20*sad;headY=10*Math.sin(lt*9)*sad
+      }
+      player.setPosition(p.x,lift,p.z)
+      orient(player,heading,pitch,roll)
+      squash(player,(vis.sq.x+(1-run)*.011*Math.sin(t*2.7))*M)
+      rot(piv.LegL,legL);rot(piv.LegR,legR)
+      rot(piv.ArmL,armL,0,-armOut);rot(piv.ArmR,armR,0,armOut)
+      rot(piv.Head,headX,headY,headZ)
     }
     const kt=s.kickTime
-    if(kt>=0&&kt<.46&&(carrying||phase==='lost')){
-      const wind=smooth(kt/KICK_HIT),hit=smooth((kt-KICK_HIT)/.06),back=smooth((kt-.2)/.26)
-      legR=lerp(lerp(legR,42,wind)-112*hit,-swing,back)
-      pitch+=(9*wind-19*hit)*(1-back)*M
-    }
-    if(phase==='won'){
-      legL=legR=0
-      if(wt<.14){armL=armR=-75+16*Math.sin(wt/.14*Math.PI);pitch-=5*Math.sin(wt/.14*Math.PI)*M}
-      else if(wt<.44){
-        const u=(wt-.14)/.3
-        armL=armR=lerp(-75,-60,u)-34*Math.sin(u*Math.PI);pitch+=17*Math.sin(u*Math.PI)*M
-      }else{
-        // Salto con anticipación, aire y aplaste en cada apoyo.
-        const it=wt-.44,j=(it*1.9)%1,air=clamp((j-.18)/.64),up=4*air*(1-air)
-        lift=up*.34*M
-        if(live)vis.sq.x=lerp(vis.sq.x,j<.18?-.13*Math.sin(j/.18*Math.PI):j>.82?-.12*Math.sin((j-.82)/.18*Math.PI):.07*up,.6)*M
-        armL=armR=lerp(-120,-168,up);armOut=22+10*up
-        legL=-16*up;legR=20*up
-        heading=shortAngle(p.yaw*DEG,18+22*Math.sin(it*4.2))
-        headX=-14+6*up;headY=Math.sin(it*5.5)*9;headZ=Math.sin(it*6)*5
-        heading=lerp(p.yaw*DEG,heading,smooth(it/.3));pitch=-4*up
-      }
-    }
-    if(phase==='lost'){
-      const hit=Math.sin(clamp(lt/.42)*Math.PI),sad=smooth((lt-.4)/.35)
-      legL=26*hit;legR=-22*hit;lift=.1*hit*M
-      pitch=(-21*hit+5*sad)*M;roll=8*hit*M
-      armL=lerp(-75,-150,hit)*(1-sad)-14*sad;armR=lerp(-75,-135,hit)*(1-sad)-14*sad;armOut=26*hit+5
-      headX=-18*hit+20*sad;headY=10*Math.sin(lt*9)*sad
-    }
-    player.setPosition(p.x,lift,p.z)
-    orient(player,heading,pitch,roll)
-    squash(player,(vis.sq.x+(1-run)*.011*Math.sin(t*2.7))*M)
-    rot(piv.LegL,legL);rot(piv.LegR,legR)
-    rot(piv.ArmL,armL,0,-armOut);rot(piv.ArmR,armR,0,armOut)
-    rot(piv.Head,headX,headY,headZ)
 
     // ----- Lois: mira, acecha, sale disparada -----
     const gap=Math.hypot(p.x-d.x,p.z-d.z),dash=clamp((d.speed-1.2)/1.2)
@@ -500,17 +522,18 @@ export async function stage(canvas,update){
     if(phase==='walk'){
       boardPos.copy(support);board.setPosition(support);board.setLocalScale(1,1,1);rot(board)
     }else if(phase==='won'){
+      const settleAt=rig?.38:.44
       if(wt<.14){
         boardPos.copy(piv.Grip.getPosition());board.setPosition(boardPos)
         from.x=boardPos.x;from.y=boardPos.y;from.z=boardPos.z
         board.setLocalScale(1,1,1);orient(board,from.yaw)
-      }else if(wt<.44){
-        const u=(wt-.14)/.3,e=1-(1-u)*(1-u),arc=Math.sin(u*Math.PI)
-        boardPos.set(lerp(from.x,-2,e),lerp(from.y,1.034,u*u)+arc*.46,lerp(from.z,.78,e))
-        board.setPosition(boardPos);squash(board,arc*.07*M)
-        orient(board,lerp(from.yaw,shortAngle(from.yaw,0),e),-11*arc*M)
+      }else if(wt<settleAt){
+        const u=(wt-.14)/(settleAt-.14),e=rig?smooth(u):1-(1-u)*(1-u),arc=Math.sin(u*Math.PI)
+        boardPos.set(lerp(from.x,-2,e),lerp(from.y,1.034,rig?e:u*u)+arc*(rig?.10:.46),lerp(from.z,.78,e))
+        board.setPosition(boardPos);squash(board,arc*(rig?.03:.07)*M)
+        orient(board,lerp(from.yaw,shortAngle(from.yaw,0),e),(rig?-4:-11)*arc*M)
       }else{
-        const it=wt-.44
+        const it=wt-settleAt
         if(!landed){
           landed=true;shake(.5);cam.punch=.02
           burst(CELLS.star,true,-2,1.25,.78,12,2.6,2.2,.6,.4,[SPARK,[1,.97,.85]],3,1.5,6)
@@ -518,7 +541,7 @@ export async function stage(canvas,update){
           for(let i=0;i<5;i++)spawn(CELLS.puff,false,-2+rnd(-.4,.4),1.15,.78+rnd(-.2,.2),rnd(-.5,.5),rnd(.5,1),rnd(-.3,.3),1.1,.4,2,[1,.96,.9],.45,0,1)
         }
         boardPos.set(-2,1.034,.78);board.setPosition(boardPos)
-        squash(board,-Math.exp(-it*11)*Math.cos(it*32)*.19*M);rot(board)
+        squash(board,-Math.exp(-it*11)*Math.cos(it*32)*(rig?.08:.19)*M);rot(board)
       }
     }else if(phase==='lost'){
       const u=clamp(lt/.5),arc=Math.sin(u*Math.PI)
@@ -530,10 +553,11 @@ export async function stage(canvas,update){
         burst(CELLS.paper,false,drop.x,.2,drop.z,12,1.9,2.6,.8,.15,MEAT,8,1,8)
       }
     }else{
-      const g=piv.Grip.getPosition(),u=smooth((pickT-.1)/.24)
-      boardPos.set(lerp(support.x,g.x,u),lerp(support.y,g.y,u)+Math.sin(u*Math.PI)*.3,lerp(support.z,g.z,u))
+      const g=piv.Grip.getPosition(),u=smooth((pickT-.1)/(rig?.18:.24))
+      boardPos.set(lerp(support.x,g.x,u),lerp(support.y,g.y,u)+Math.sin(u*Math.PI)*(rig?.10:.3),lerp(support.z,g.z,u))
       board.setPosition(boardPos)
-      orient(board,lerp(0,shortAngle(0,p.yaw*DEG),u),clamp(vis.trayP.x,-15,15)*M,clamp(vis.trayR.x,-13,13)*M)
+      const tiltScale=rig?.4:1
+      orient(board,lerp(0,shortAngle(0,p.yaw*DEG),u),clamp(vis.trayP.x*tiltScale,-15,15)*M,clamp(vis.trayR.x*tiltScale,-13,13)*M)
       if(pickT-dt<.34&&pickT>=.34){
         vis.sq.v-=1.9;vis.trayP.v+=90;shake(.16)
         burst(CELLS.star,true,g.x,g.y+.2,g.z,6,1.5,1.4,.36,.26,[SPARK],3,2,6)

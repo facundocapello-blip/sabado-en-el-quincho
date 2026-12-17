@@ -2,14 +2,22 @@
 
 ## Continuidad
 
-- Fecha: 2026-12-16
-- Herramienta: Antigravity (integrando ola paralela W6 con Opus y Astra 6.3 Ultra)
-- Rama de trabajo: `saga/w1-mapa-y-cap5`
-- Publicado: https://facundocapello-blip.github.io/sabado-en-el-quincho/ (GitHub Pages público, auto-deploy desde `saga/w1-mapa-y-cap5` → `./dist/`; V1 rollback en `main` / etiqueta `entrega-1` y ChatGPT Site `https://sabado-en-el-quincho.facucape.chatgpt.site`)
-- Otra versión: `/cinematicas/` es una copia de `dist/` de la rama `saga/w7-cinematicas` (las seis cinemáticas). No editarla acá; si Facundo la aprueba, mergear esa rama y borrar la carpeta
-- Commit base: `9b1a9e7`
-- Sin commitear: nada (carpeta `Capellos Game/` sin rastrear conservada intacta)
-- En curso: nada (ola paralela W6 100% integrada y verificada en `saga/w1-mapa-y-cap5`)
+- Fecha: 2026-12-17
+- Herramienta: Antigravity (Gemini 4 Neon High)
+- Rama de trabajo: `cap5/rig-piloto` (worktree `C:\Users\fcapello\work\proyectos\Sabado-rig-piloto`, base `3759cf8`)
+- Publicado: sin publicar esta rama experimental (Pages principal sigue en `saga/w1-mapa-y-cap5` `3759cf8`, V1 rollback en `main` / `entrega-1` `cd93606`)
+- Commit base: `3759cf8`
+- Sin commitear: nada
+- En curso: piloto A/B del actor articulado con esqueleto en Cap. 5 listo para revisión visual y prueba en iPhone físico
+- **Qué se hizo en `cap5/rig-piloto`:**
+  - `arte/rig_jugador.py` + `arte/jugador-rig.blend` → `dist/modelos/jugador-rig.glb` (`568 KB`, 1 skin, 21 huesos, 1 primitiva con `COLOR_0`, 9 clips a 30 fps construidos con Blender 5.2.2 LTS + IK analítico de 2 huesos en pies y manos): `idle`, `caminar`, `levantar`, `llevar_idle`, `llevar`, `patear`, `apoyar`, `festejo`, `tropiezo`.
+  - `dist/rig-jugador.mjs` + conexión aislada en `dist/escena.mjs`: `AnimComponent` + `AnimStateGraph` de PlayCanvas 2.24.4 con transiciones suaves, velocidad de marcha sincronizada a la zancada real para evitar patinaje de pies, y comparación A/B inmediata (`?rig=a` = procedural original, default/`?rig=b` = rig Blender).
+  - `tests/rig-ab.cjs`: verificación A/B automatizada en Chrome real con GPU (`1280×720` y `844×390` táctil) probando movimiento real de joints no-raíz en los 9 clips y midiendo fluidez.
+- **Pruebas reales (verificadas sobre `cap5/rig-piloto`):**
+  - `node --test tests/*.mjs` → **146/146 pasaron** (`0` fallos).
+  - `node tests/partida.cjs escritorio`, `movil`, `reducido`, `cpu` → **OK todos sin solapes ni errores**.
+  - `node tests/rig-ab.cjs` → **9/9 clips verificados en vivo**, manos simétricas sobre `Grip` (`0.456–0.457 m`), `FootL` plantado en `y=0.075` (`minY=0.000`), y fluidez medida en Chrome GPU: escritorio Rig B `p50=16.7 ms / p95=16.9 ms` vs Rig A `16.7 / 33.3 ms`; móvil emulado `844×390` Rig B `p50=16.7 ms / p95=17.2 ms` vs Rig A `16.7 / 17.3 ms`. Falta validar por separado en **Safari de iPhone físico**.
+- **Próxima tarea:** que Facundo compare A vs B (y si quiere publicamos una ruta temporal de Pages `/rig-piloto/` para probar en su iPhone físico) antes de replicar el mismo esqueleto y clips a Lois y Kichi.
 - **Worktrees en disco (todos ya integrados en `saga/w1-mapa-y-cap5`, listos para podar cuando Facundo confirme):**
   - `Sabado-w6-cap5-3d` (`saga/w6-cap5-3d-aaa`, `ad77bd4` — integrado en `11749f2`)
   - `Sabado-w6-polish-audio` (`saga/w6-polish-y-juice`, `3880e45` — integrado en `9b1a9e7`)
