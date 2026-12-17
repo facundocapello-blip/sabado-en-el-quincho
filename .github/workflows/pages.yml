@@ -35,11 +35,12 @@ jobs:
           ref: saga/cine-astra
           path: v2
 
-      - name: Armar sitio estático con ambas versiones
+      - name: Armar sitio estático con todas las versiones
         run: |
           mkdir -p _site/cine-astra
           cp v1/index.html _site/index.html
           cp -r v1/dist _site/dist
+          if [ -d v1/cinematicas ]; then cp -r v1/cinematicas _site/cinematicas; fi
           cp -r v2/dist/. _site/cine-astra/
           touch _site/.nojekyll
 

@@ -6,8 +6,9 @@
 - Herramienta: Antigravity (rama comparativa de cinemáticas `saga/cine-astra`)
 - Rama de trabajo: `saga/cine-astra` (rama paralela para comparar contra `saga/w1-mapa-y-cap5`, que conserva intacta la versión de Opus `213010f`)
 - Publicado:
-  - **Versión 1 (Opus · `saga/w1-mapa-y-cap5`):** https://facundocapello-blip.github.io/sabado-en-el-quincho/
-  - **Versión 2 (Astra · `saga/cine-astra`):** https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/
+  - **Juego base (`saga/w1-mapa-y-cap5`):** https://facundocapello-blip.github.io/sabado-en-el-quincho/
+  - **Versión 1 · Cinemáticas Opus (`saga/w7-cinematicas`):** https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/
+  - **Versión 2 · Cinemáticas Astra (`saga/cine-astra`):** https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/
   - (V1 rollback intacto en `main` / etiqueta `entrega-1`)
 - Commit base: rama `saga/cine-astra` sobre `213010f`
 - Sin commitear: nada
