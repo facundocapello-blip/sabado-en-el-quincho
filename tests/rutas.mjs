@@ -1,13 +1,14 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {fresh, step, act, intent, blocked, spots, KICK_HIT} from '../dist/reglas.mjs'
+import {fresh, step, act, intent, blocked, spots, KICK_HIT, SPEEDS} from '../dist/reglas.mjs'
 import {tenir} from '../dist/cpu.mjs'
 
 function move(s,x,z,limit=2000){
   while(limit-->0 && ['walk','carry'].includes(s.phase)){
     const dx=x-s.p.x, dz=z-s.p.z, n=Math.hypot(dx,dz)
     if(n<.02)return
-    step(s,dx/n,dz/n,1/60)
+    // Limitar el último paso para no saltar de un lado al otro del destino.
+    step(s,dx/n,dz/n,Math.min(1/60,n/SPEEDS.walk))
   }
 }
 function pick(i=0){
@@ -49,6 +50,7 @@ test('pelota, atajo y servicio',()=>{
   act(s)
   assert.equal(s.phase,'won')
   assert.equal(s.route,'atajo')
+  assert.ok(s.elapsed<18,'el recorrido directo entra en el primer umbral de tiempo')
   act(s);assert.equal(s.phase,'walk')
 })
 test('vuelta de la tele y festejo de Kichi',()=>{
@@ -61,6 +63,7 @@ test('vuelta de la tele y festejo de Kichi',()=>{
   act(s)
   assert.equal(s.route,'tele')
   assert.equal(s.phase,'won')
+  assert.ok(s.elapsed<30,'la espera del festejo deja margen para servir')
 })
 test('cruzar frente a Kichi justo durante el festejo cuesta la tabla',()=>{
   const s=pick()
