@@ -278,17 +278,178 @@ async function runScenario({ rig, label, width, height, touch }) {
   }
 }
 
+function readGlbJson(filePath) {
+  const buf = fs.readFileSync(filePath)
+  const jsonLen = buf.readUInt32LE(12)
+  return JSON.parse(buf.slice(20, 20 + jsonLen).toString('utf8'))
+}
+
+function verifyGlbContracts() {
+  const expected = [
+    {
+      file: 'jugador-rig.glb',
+      maxBones: 22,
+      clips: ['idle', 'caminar', 'levantar', 'llevar_idle', 'llevar', 'patear', 'apoyar', 'festejo', 'tropiezo'],
+    },
+    {
+      file: 'lois-rig.glb',
+      maxBones: 22,
+      clips: ['idle', 'acechar', 'trotar', 'galopar', 'saltar_comer', 'festejo'],
+    },
+    {
+      file: 'kichi-rig.glb',
+      maxBones: 20,
+      clips: ['sentado', 'tension', 'pararse_gol', 'volver_sillon', 'festejo'],
+    },
+  ]
+  const summary = {}
+  for (const spec of expected) {
+    const full = path.join(DIST, 'modelos', spec.file)
+    assert.ok(fs.existsSync(full), `Falta ${spec.file}`)
+    const gltf = readGlbJson(full)
+    assert.equal((gltf.skins || []).length, 1, `${spec.file} debe tener exactamente 1 skin`)
+    assert.equal(gltf.meshes[0].primitives.length, 1, `${spec.file} debe tener 1 primitiva`)
+    const attrs = gltf.meshes[0].primitives[0].attributes
+    for (const req of ['POSITION', 'NORMAL', 'COLOR_0', 'JOINTS_0', 'WEIGHTS_0']) {
+      assert.ok(req in attrs, `${spec.file} sin atributo ${req}`)
+    }
+    const jointsCount = gltf.skins[0].joints.length
+    assert.ok(jointsCount <= spec.maxBones, `${spec.file} excede huesos: ${jointsCount} > ${spec.maxBones}`)
+    const names = (gltf.animations || []).map((a) => a.name)
+    for (const c of spec.clips) {
+      assert.ok(names.includes(c), `${spec.file} sin clip '${c}' (disponibles: ${names.join(', ')})`)
+    }
+    summary[spec.file] = { joints: jointsCount, clips: names.length }
+  }
+  return summary
+}
+
+async function verifyElencoLivePlayCanvas() {
+  const { chromium } = require(process.env.PLAYWRIGHT || 'playwright')
+  const browser = await chromium.launch({ channel: 'chrome', args: ['--enable-gpu', '--ignore-gpu-blocklist'] })
+  const page = await browser.newPage({ viewport: { width: 960, height: 540 } })
+  const errores = []
+  page.on('pageerror', (e) => errores.push(e.message))
+  page.on('console', (m) => {
+    if (['warning', 'error'].includes(m.type())) errores.push(m.text().slice(0, 400))
+  })
+  page.on('requestfailed', (r) => errores.push('red ' + r.url()))
+
+  await page.route('https://quincho.test/**', (route) => {
+    const u = new URL(route.request().url())
+    if (u.pathname === '/elenco-test.html') {
+      const html = `<!doctype html><html><body style="margin:0;overflow:hidden"><canvas id="c" style="width:100vw;height:100vh;display:block"></canvas>
+      <script type="module">
+        import * as pc from './vendor/playcanvas.min.mjs'
+        import { setupRigPlayer, setupRigLois, setupRigKichi } from './rig-elenco.mjs'
+        const canvas = document.getElementById('c')
+        const app = new pc.Application(canvas, { graphicsDeviceOptions: { alpha: false, antialias: true } })
+        app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW)
+        app.setCanvasResolution(pc.RESOLUTION_AUTO)
+        app.scene.ambientLight = new pc.Color(0.62, 0.62, 0.72)
+        const sun = new pc.Entity(); app.root.addChild(sun)
+        sun.addComponent('light', { type: 'directional', color: new pc.Color(1, 0.9, 0.78), intensity: 1.6 })
+        sun.setEulerAngles(48, 35, 0)
+        const cam = new pc.Entity(); app.root.addChild(cam)
+        cam.addComponent('camera', { clearColor: new pc.Color(0.86, 0.72, 0.56), fov: 36 })
+        cam.setPosition(0, 1.85, 5.1); cam.lookAt(0, 0.85, 0)
+        const load = (name) => new Promise((res, rej) => app.assets.loadFromUrl('./modelos/' + name + '.glb', 'container', (e, a) => e ? rej(e) : res(a.resource)))
+        const [rFacu, rLois, rKichi] = await Promise.all([load('jugador-rig'), load('lois-rig'), load('kichi-rig')])
+        const facu = setupRigPlayer(pc, app.root, rFacu)
+        const lois = setupRigLois(pc, app.root, rLois)
+        const kichi = setupRigKichi(pc, app.root, rKichi)
+        window.__el = { facu, lois, kichi }
+        window.__setPose = (mode) => {
+          if (mode === 'action') {
+            facu.update({ phase: 'walk', speed: 3.45, yawDeg: 18, pickT: 9, wt: 0, kickTime: -1, pX: -1.35, pZ: 0, rollDeg: 0, reduced: false })
+            lois.update({ phase: 'carry', speed: 3.35, yawDeg: -22, stalk: 0, following: true, dogX: 0, dogZ: 0.15, lt: 0, wt: 0, reason: '', rollDeg: 0, reduced: false })
+            kichi.update({ phase: 'carry', kichiPhase: 'goal', kX: 1.45, kZ: 0, raise: 1, ct: 0.8, wt: 0, nearTv: false, reduced: false })
+          } else if (mode === 'stalk') {
+            facu.update({ phase: 'carry', speed: 0, yawDeg: 18, pickT: 9, wt: 0, kickTime: -1, pX: -1.35, pZ: 0, rollDeg: 0, reduced: false })
+            lois.update({ phase: 'carry', speed: 0, yawDeg: -22, stalk: 0.8, following: false, dogX: 0, dogZ: 0.15, lt: 0, wt: 0, reason: '', rollDeg: 0, reduced: false })
+            kichi.update({ phase: 'carry', kichiPhase: 'tense', kX: 1.45, kZ: 0, raise: 0, ct: 0, wt: 0, nearTv: true, reduced: false })
+          } else {
+            facu.update({ phase: 'won', speed: 0, yawDeg: 18, pickT: 9, wt: 0.9, kickTime: -1, pX: -1.35, pZ: 0, rollDeg: 0, reduced: false })
+            lois.update({ phase: 'won', speed: 0, yawDeg: -22, stalk: 0, following: false, dogX: 0, dogZ: 0.15, lt: 0, wt: 0.9, reason: '', rollDeg: 0, reduced: false })
+            kichi.update({ phase: 'won', kichiPhase: '', kX: 1.45, kZ: 0, raise: 0, ct: 0, wt: 0.9, nearTv: false, reduced: false })
+          }
+        }
+        window.__setPose('action')
+        app.start()
+        window.__ready = true
+      </script></body></html>`
+      return route.fulfill({ contentType: 'text/html', body: html })
+    }
+    const archivo = path.join(DIST, u.pathname)
+    if (!fs.existsSync(archivo)) {
+      errores.push('404 ' + u.pathname)
+      return route.fulfill({ status: 404, body: '' })
+    }
+    return route.fulfill({ contentType: TIPOS[path.extname(archivo)] || 'application/octet-stream', body: fs.readFileSync(archivo) })
+  })
+
+  try {
+    await page.goto('https://quincho.test/elenco-test.html')
+    await page.waitForFunction(() => window.__ready === true, null, { timeout: 20000 })
+    await page.waitForTimeout(220)
+    const a1 = await page.evaluate(() => ({ facu: __el.facu.inspect(), lois: __el.lois.inspect(), kichi: __el.kichi.inspect() }))
+    await page.screenshot({ path: 'local/ab-elenco-action.png' })
+    await page.waitForTimeout(220)
+    const a2 = await page.evaluate(() => ({ facu: __el.facu.inspect(), lois: __el.lois.inspect(), kichi: __el.kichi.inspect() }))
+
+    const loisPawMove = dist3(a1.lois.joints.PawFL, a2.lois.joints.PawFL)
+    const loisTailMove = dist3(a1.lois.joints.Tail2, a2.lois.joints.Tail2)
+    const kichiHandMove = dist3(a1.kichi.joints.HandL, a2.kichi.joints.HandL)
+    const kichiFootMove = dist3(a1.kichi.joints.FootL, a2.kichi.joints.FootL)
+    assert.equal(a1.lois.activeState, 'galopar')
+    assert.equal(a1.kichi.activeState, 'pararse_gol')
+    assert.ok(loisPawMove > 0.03, `Lois galopar sin movimiento PawFL: ${loisPawMove}`)
+    assert.ok(kichiHandMove > 0.02 || kichiFootMove > 0.02, `Kichi pararse_gol sin movimiento: ${kichiHandMove}/${kichiFootMove}`)
+
+    await page.evaluate(() => window.__setPose('stalk'))
+    await page.waitForTimeout(260)
+    const st = await page.evaluate(() => ({ lois: __el.lois.inspect(), kichi: __el.kichi.inspect() }))
+    await page.screenshot({ path: 'local/ab-elenco-stalk.png' })
+    assert.equal(st.lois.activeState, 'acechar')
+    assert.equal(st.kichi.activeState, 'tension')
+
+    await page.evaluate(() => window.__setPose('won'))
+    await page.waitForTimeout(260)
+    const wn = await page.evaluate(() => ({ facu: __el.facu.inspect(), lois: __el.lois.inspect(), kichi: __el.kichi.inspect() }))
+    assert.equal(wn.lois.activeState, 'festejo')
+    assert.equal(wn.kichi.activeState, 'festejo')
+    assert.deepEqual(errores, [])
+
+    return {
+      loisPawMove: +loisPawMove.toFixed(3),
+      loisTailMove: +loisTailMove.toFixed(3),
+      kichiHandMove: +kichiHandMove.toFixed(3),
+      kichiFootMove: +kichiFootMove.toFixed(3),
+      statesChecked: { lois: ['galopar', 'acechar', 'festejo'], kichi: ['pararse_gol', 'tension', 'festejo'] },
+    }
+  } finally {
+    await browser.close()
+  }
+}
+
 ;(async () => {
   fs.mkdirSync('local', { recursive: true })
-  const results = []
-  for (const cfg of [
+  const filter = process.argv[2] || 'all'
+  if (filter === 'all' || filter === 'elenco') {
+    const glbSummary = verifyGlbContracts()
+    console.log(JSON.stringify({ glbSummary }))
+    const elencoLive = await verifyElencoLivePlayCanvas()
+    console.log(JSON.stringify({ elencoLive }))
+  }
+  const allCfgs = [
     { rig: 'b', label: 'desk', width: 1280, height: 720, touch: false },
     { rig: 'a', label: 'desk', width: 1280, height: 720, touch: false },
     { rig: 'b', label: 'mob', width: 844, height: 390, touch: true },
     { rig: 'a', label: 'mob', width: 844, height: 390, touch: true },
-  ]) {
+  ]
+  const cfgs = filter === 'all' ? allCfgs : filter === 'elenco' ? [] : allCfgs.filter((c) => c.label === filter)
+  for (const cfg of cfgs) {
     const r = await runScenario(cfg)
-    results.push(r)
     console.log(JSON.stringify(r))
   }
   console.log('ALL A/B RIG CHECKS PASSED')
