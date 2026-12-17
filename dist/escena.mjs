@@ -2,6 +2,8 @@ import * as pc from './vendor/playcanvas.min.mjs'
 import {furniture,blocked,KICK_HIT} from './reglas.mjs'
 import {tenir} from './cpu.mjs'
 import {useRigPilot,setupRigPlayer,setupRigLois,setupRigKichi} from './rig-elenco.mjs'
+import {createQuinchoCamera} from './camara-quincho.mjs'
+import {attachQuinchoVfx} from './vfx-quincho.mjs'
 
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const lerp=(a,b,t)=>a+(b-a)*t
@@ -47,40 +49,49 @@ function atlas(device){
   return t
 }
 function spriteBatch(app,map,max,blend,right,up){
-  const pos=new Float32Array(max*12),uv=new Float32Array(max*8),col=new Uint8ClampedArray(max*16)
+  const dev=app.graphicsDevice
+  const fmt=new pc.VertexFormat(dev,[
+    {semantic:pc.SEMANTIC_POSITION,components:3,type:pc.TYPE_FLOAT32},
+    {semantic:pc.SEMANTIC_TEXCOORD0,components:2,type:pc.TYPE_FLOAT32},
+    {semantic:pc.SEMANTIC_COLOR,components:4,type:pc.TYPE_UINT8,normalize:true},
+  ])
+  const vb=new pc.VertexBuffer(dev,fmt,max*4,{usage:pc.BUFFER_DYNAMIC})
   const idx=new Uint16Array(max*6)
-  for(let i=0;i<max;i++)idx.set([0,1,2,0,2,3].map(k=>i*4+k),i*6)
-  const mesh=new pc.Mesh(app.graphicsDevice)
-  mesh.clear(true,false,max*4,max*6)
+  for(let i=0;i<max;i++){const o=i*6,k=i*4;idx[o]=k;idx[o+1]=k+1;idx[o+2]=k+2;idx[o+3]=k;idx[o+4]=k+2;idx[o+5]=k+3}
+  const mesh=new pc.Mesh(dev)
+  mesh.vertexBuffer=vb
+  mesh.indexBuffer[0]=new pc.IndexBuffer(dev,pc.INDEXFORMAT_UINT16,idx.length,pc.BUFFER_STATIC,idx.buffer)
+  const draw=mesh.primitive[0]={type:pc.PRIMITIVE_TRIANGLES,base:0,baseVertex:0,count:0,indexed:true}
+  mesh.aabb=new pc.BoundingBox(new pc.Vec3(0,2,0),new pc.Vec3(40,20,40))
   const m=new pc.StandardMaterial()
   m.useLighting=false;m.useTonemap=false;m.diffuse.set(0,0,0);m.emissive.set(1,1,1)
   m.emissiveMap=map;m.emissiveVertexColor=true
   m.opacityMap=map;m.opacityMapChannel='a';m.opacityVertexColor=true;m.opacityVertexColorChannel='a'
   m.blendType=blend;m.depthWrite=false;m.cull=pc.CULLFACE_NONE;m.update()
-  let n=0,used=max
+  const buf=vb.lock(),f32=new Float32Array(buf),u8=new Uint8Array(buf)
+  let n=0
   function quad(cell,x,y,z,size,r,g,b,a,rot=0,flat=1){
     if(n>=max||a<=.004||size<=0)return
-    const c=Math.cos(rot)*size*.5,s=Math.sin(rot)*size*.5,o=n*12,q=n*8,k=n*16,u=cell/5
+    const c=Math.cos(rot)*size*.5,s=Math.sin(rot)*size*.5,u=cell/5
+    const cr=r*r*255,cg=g*g*255,cb=b*b*255,ca=Math.min(255,a*255)
     for(let i=0;i<4;i++){
       const ex=i===0||i===3?-1:1,ey=(i<2?-1:1)*flat
       const h=ex*c-ey*s,v=ex*s+ey*c
-      pos[o+i*3]=x+right.x*h+up.x*v
-      pos[o+i*3+1]=y+right.y*h+up.y*v
-      pos[o+i*3+2]=z+right.z*h+up.z*v
-      uv[q+i*2]=u+(ex>0?.198:.002);uv[q+i*2+1]=i<2?1:0
-      col[k+i*4]=r*r*255;col[k+i*4+1]=g*g*255;col[k+i*4+2]=b*b*255;col[k+i*4+3]=a*255
+      const o=(n*4+i)*6,k=o*4+20
+      f32[o]=x+right.x*h+up.x*v
+      f32[o+1]=y+right.y*h+up.y*v
+      f32[o+2]=z+right.z*h+up.z*v
+      f32[o+3]=u+(ex>0?.198:.002);f32[o+4]=i<2?1:0
+      u8[k]=cr;u8[k+1]=cg;u8[k+2]=cb;u8[k+3]=ca
     }
     n++
   }
   function flush(){
-    if(used>n)pos.fill(0,n*12,used*12)
-    used=n;n=0
-    mesh.setPositions(pos);mesh.setUvs(0,uv);mesh.setColors32(col)
-    if(!mesh.indexBuffer[0])mesh.setIndices(idx)
-    mesh.update(pc.PRIMITIVE_TRIANGLES,false)
+    draw.count=n*6
+    n=0
+    vb.unlock()
   }
   flush()
-  mesh.aabb=new pc.BoundingBox(new pc.Vec3(0,2,0),new pc.Vec3(40,20,40))
   const e=new pc.Entity();app.root.addChild(e)
   e.addComponent('render',{meshInstances:[new pc.MeshInstance(mesh,m)],castShadows:false,receiveShadows:false})
   return {quad,flush}
@@ -104,19 +115,10 @@ export async function stage(canvas,update){
     nearClip:4,farClip:46,toneMapping:pc.TONEMAP_NEUTRAL})
   camera.lookAt(look)
   const camRight=camera.right.clone(),camUp=camera.up.clone()
-  const cam={x:0,z:0,y:.62,zoom:reduced.matches?0:-.35,push:0,punch:0,shakeT:0}
-  let wideOrtho=6.95,playOrtho=5.5
+  const camara=createQuinchoCamera(pc,camera,arm,camRight,camUp)
   function resize(){
     app.resizeCanvas(innerWidth,innerHeight)
-    const tall=innerHeight/innerWidth
-    wideOrtho=Math.max(6.95,10.7*tall)
-    playOrtho=reduced.matches?wideOrtho:Math.max(5.35,9.7*tall)
-    frame(0,0)
-  }
-  function frame(ox,oy){
-    const z=reduced.matches?0:smooth(cam.zoom)
-    camera.camera.orthoHeight=lerp(wideOrtho,playOrtho,z)*(1-.24*smooth(cam.push)-cam.punch)
-    camera.setLocalPosition(cam.x+arm.x+camRight.x*ox+camUp.x*oy,cam.y+arm.y+camUp.y*oy,cam.z+arm.z+camRight.z*ox+camUp.z*oy)
+    camara.resize(innerWidth,innerHeight,reduced.matches)
   }
   app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);app.setCanvasResolution(pc.RESOLUTION_AUTO)
   resize()
@@ -201,7 +203,16 @@ export async function stage(canvas,update){
   if(!rigMode){
     for(const [model,id] of [[player,'jugador'],[dog,'lois'],[kichi,'kichi']])bake(model,id)
   }
+  const vfx=attachQuinchoVfx(pc,app,{camera,camRight,camUp,reduced})
+  const RIM=[
+    [rig?rig.model:player,'#ffb45c',.95],
+    [rigLois?rigLois.model:dog,'#ffb45c',.9],
+    [rigKichi?rigKichi.model:kichi,'#ffc27a',.8],
+    [board,'#ffa94a',.7],
+  ]
+  for(const [m,c,k] of RIM)vfx.applyStylizedRim(m,c,k)
   if(typeof window!=='undefined'){
+    window.__cap5={pc,app,vfx,camera,RIM}
     window.__rigDebug=rigMode
       ?()=>{const facu=rig.inspect(),lois=rigLois.inspect(),kichiInfo=rigKichi.inspect();return {...facu,facu,lois,kichi:kichiInfo}}
       :()=>{const p=piv.Grip.getPosition();const grip=[+p.x.toFixed(4),+p.y.toFixed(4),+p.z.toFixed(4)];return {rig:'a',state:'procedural',joints:{Grip:grip},facu:{rig:'a',state:'procedural',joints:{Grip:grip}},lois:{rig:'a',state:'procedural'},kichi:{rig:'a',state:'procedural'}}}
@@ -314,18 +325,19 @@ export async function stage(canvas,update){
   const S=()=>({x:0,v:0})
   const vis={lean:S(),roll:S(),sq:S(),trayP:S(),trayR:S(),dogSq:S(),dogRoll:S(),dogPitch:S(),dogHead:S(),fanSq:S(),fanLean:S()}
   let prevTime=0,prev={},prevYaw=0,prevDogYaw=0,prevSpeed=0,prevStep=0
-  let trauma=0,pickT=9,dogAlert=9,fanAlert=9,kicked=false,landed=false,dropped=false,fest=0,flash=0
+  let pickT=9,dogAlert=9,fanAlert=9,kicked=false,landed=false,dropped=false,fest=0,flash=0
   const from={x:0,y:1,z:0,yaw:0},drop={x:0,z:0},boardPos=new pc.Vec3()
-  const shake=n=>{if(!reduced.matches)trauma=Math.min(1,trauma+n)}
+  const shake=n=>camara.shake(n)
   function restart(s){
     for(const k in vis)vis[k].x=vis[k].v=0
     for(const p of pool)p.life=0
-    trauma=fest=flash=0;pickT=dogAlert=fanAlert=9;kicked=s.kickTime>=KICK_HIT;landed=dropped=false
+    fest=flash=0;pickT=dogAlert=fanAlert=9;kicked=s.kickTime>=KICK_HIT;landed=dropped=false
     prevYaw=s.p.yaw;prevDogYaw=s.dog.yaw;prevSpeed=prevStep=0
     prev={phase:s.phase,kichi:s.kichiTriggered,following:s.following,stalk:(s.dogStalk||0)>0,esquives:s.esquives}
     if(rig)rig.reset()
     if(rigLois)rigLois.reset()
     if(rigKichi)rigKichi.reset()
+    camara.reset()
   }
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a))
   const motion=()=>reduced.matches?.35:1
@@ -341,24 +353,26 @@ export async function stage(canvas,update){
     // ----- eventos -----
     if(prev.phase==='walk'&&phase==='carry'){
       pickT=0;vis.sq.v-=2.4
+      vfx.onEvent('pick',support)
     }
     if(!kicked&&s.kickTime>=KICK_HIT){
-      kicked=true;shake(.4);cam.punch=.022
+      kicked=true;shake(.4);vfx.onEvent('kick',b)
       burst(CELLS.star,true,b.x,.35,b.z,7,2.3,1.6,.34,.3,[SPARK],3,2,6)
       dust(b.x,b.z,5,1.5,.42)
     }
     const stalking=(s.dogStalk||0)>0
-    if(!prev.kichi&&s.kichiTriggered){fanAlert=0;flash=1;shake(.2);vis.fanSq.v-=2.6}
+    if(!prev.kichi&&s.kichiTriggered){fanAlert=0;flash=1;shake(.2);vis.fanSq.v-=2.6;vfx.onEvent('goal',k)}
     if((!prev.stalk&&stalking)||(!prev.following&&s.following)){dogAlert=0;vis.dogSq.v-=3;dust(d.x,d.z,3,.8)}
     if(s.esquives>prev.esquives){
       shake(.34);vis.sq.v+=2.2
+      vfx.onEvent('dodge',p)
       burst(CELLS.star,true,p.x,1.1,p.z,9,2.2,1.8,.5,.34,[SPARK,[.6,1,.8]],2.5,1.6,6)
     }
     if(prev.phase!=='won'&&phase==='won'){
       landed=false;from.x=boardPos.x;from.y=boardPos.y;from.z=boardPos.z;from.yaw=p.yaw*DEG;vis.sq.v-=1.8
     }
     if(prev.phase!=='lost'&&phase==='lost'){
-      dropped=false;shake(.62);cam.punch=.03
+      dropped=false;shake(.62);camara.pulse(.03)
       const foe=s.reason==='lois'?d:k
       from.x=boardPos.x;from.y=boardPos.y;from.z=boardPos.z;from.yaw=p.yaw*DEG
       const a0=s.reason==='lois'?Math.atan2(d.z-p.z,d.x-p.x)+.9:Math.atan2(p.z-foe.z,p.x-foe.x)
@@ -528,7 +542,7 @@ export async function stage(canvas,update){
       const pulse=1.95+.16*Math.abs(Math.sin(ct*9))
       kichiRing.setPosition(k.x,.026,k.z);kichiRing.setLocalScale(pulse,1,pulse)
     }
-    dogRing.enabled=carrying&&(s.following||stalking)
+    dogRing.enabled=carrying&&s.following
     if(dogRing.enabled){
       const pulse=(1.82+.16*Math.abs(Math.sin(t*9)))*smooth(dogAlert/.16)
       dogRing.setPosition(d.x,.027,d.z);dogRing.setLocalScale(pulse,1,pulse)
@@ -558,7 +572,7 @@ export async function stage(canvas,update){
       }else{
         const it=wt-settleAt
         if(!landed){
-          landed=true;shake(.5);cam.punch=.02
+          landed=true;shake(.5);vfx.onEvent('serve',boardPos)
           burst(CELLS.star,true,-2,1.25,.78,12,2.6,2.2,.6,.4,[SPARK,[1,.97,.85]],3,1.5,6)
           burst(CELLS.paper,false,-2,1.3,.78,46,2.7,4.8,1.8,.24,FIESTA,5.4,1.1,10)
           for(let i=0;i<5;i++)spawn(CELLS.puff,false,-2+rnd(-.4,.4),1.15,.78+rnd(-.2,.2),rnd(-.5,.5),rnd(.5,1),rnd(-.3,.3),1.1,.4,2,[1,.96,.9],.45,0,1)
@@ -637,26 +651,9 @@ export async function stage(canvas,update){
     pop(dogAlert,d.x,1.55,d.z);pop(fanAlert,k.x,2.45,k.z)
     soft.flush();light.flush()
 
-    // ----- Cámara: zoom de entrada, seguimiento con anticipo, remate y temblor -----
-    const still=reduced.matches
-    if(live){
-      const ease=r=>1-Math.exp(-r*dt)
-      cam.zoom=Math.min(1,cam.zoom+dt*.95)
-      const end=phase==='won'&&wt>.3||phase==='lost'&&lt>.06
-      cam.push=clamp(cam.push+(end?dt*1.7:-dt*2.6))
-      const ahead=carrying?.34:.22
-      let tx=p.x*.4+Math.sin(p.yaw)*p.speed*ahead,tz=p.z*.42+Math.cos(p.yaw)*p.speed*ahead*.7
-      if(phase==='won'){tx=lerp(p.x,-2,.5)*.95;tz=.75}
-      if(phase==='lost'){tx=lerp(p.x,drop.x,.5)*.78;tz=lerp(p.z,drop.z,.5)*.7}
-      cam.x=still?0:lerp(cam.x,clamp(tx,-4.4,3.6),ease(end?4:2.5))
-      cam.z=still?0:lerp(cam.z,clamp(tz,-2.4,2.2),ease(end?4:2.5))
-    }
-    if(still)cam.push=0
-    cam.punch=still?0:Math.max(0,cam.punch-rdt*.12)
-    trauma=Math.max(0,trauma-rdt*2.3)
-    cam.shakeT+=rdt*30
-    const mag=still?0:trauma*trauma*.26
-    frame(Math.sin(cam.shakeT*1.7)*mag,Math.sin(cam.shakeT*2.3)*mag)
+    // ----- Cámara y VFX: encuadre legible, anticipo, remate, temblor y partículas -----
+    camara.update(s,dt,rdt,{drop})
+    vfx.update(s,dt,{board:boardPos,reduced:reduced.matches})
 
     ps.setPosition(p.x,.015,p.z);ring.setPosition(p.x,.024,p.z)
     const air=1-clamp(lift*1.1,0,.4);ps.setLocalScale(1.3*air,1,air)
@@ -689,6 +686,7 @@ export async function stage(canvas,update){
     if(destroyed)return
     destroyed=true
     app.off('update',update);app.off('update',watch)
+    vfx.destroy()
     try{app.destroy()}catch{}
   }
   app.on('update',update);app.on('update',watch);app.start()

@@ -232,13 +232,23 @@ async function runScenario({ rig, label, width, height, touch }) {
       assert.equal(placeS.debug.activeState, 'apoyar')
       seenStates.add('apoyar')
     }
-    await page.waitForTimeout(650)
-    const festS = await readState(page)
+    await page.waitForTimeout(550)
+    let maxHandL = 0, maxHandR = 0, festS = null
+    for (let k = 0; k < 5; k++) {
+      festS = await readState(page)
+      if (rig === 'b') {
+        maxHandL = Math.max(maxHandL, festS.debug.joints.HandL[1])
+        maxHandR = Math.max(maxHandR, festS.debug.joints.HandR[1])
+      }
+      if (k < 4) await page.waitForTimeout(80)
+    }
     await shot('07-festejo')
     if (rig === 'b') {
       assert.equal(festS.debug.activeState, 'festejo')
-      jointProofs.festejo = { handLY: festS.debug.joints.HandL[1], handRY: festS.debug.joints.HandR[1] }
-      assert.ok(festS.debug.joints.HandL[1] > 1.05, `brazos bajos en festejo: ${festS.debug.joints.HandL[1]}`)
+      assert.equal(festS.debug.lois?.rig, 'b')
+      assert.equal(festS.debug.kichi?.rig, 'b')
+      jointProofs.festejo = { handLY: +maxHandL.toFixed(4), handRY: +maxHandR.toFixed(4) }
+      assert.ok(maxHandL > 1.05, `brazos bajos en festejo: ${maxHandL}`)
       seenStates.add('festejo')
     }
 

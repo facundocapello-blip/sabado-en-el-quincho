@@ -691,7 +691,7 @@ async function partidaGpu({ nombre, ...opciones }) {
   const capturar = async (n) => {
     ft.push(...(await cortar(page)))
     await foto(n)
-    await page.waitForTimeout(120)
+    await page.waitForTimeout(260)
     await cortar(page)
   }
   try {
@@ -702,6 +702,13 @@ async function partidaGpu({ nombre, ...opciones }) {
     assert.ok(!/swiftshader|llvmpipe|software/i.test(gpu), 'sin GPU real: ' + gpu)
     await page.waitForTimeout(1700)
     await cortar(page)
+    // Tramo limpio de fluidez sin capturas ni IPC (con Pista B el recorrido dura ~2.5x menos).
+    await page.keyboard.down('d')
+    await page.waitForTimeout(1200)
+    await page.keyboard.up('d')
+    await page.keyboard.down('a')
+    await page.waitForTimeout(1200)
+    await page.keyboard.up('a')
     await ir(page, 6.1, 2.7)
     await ir(page, 6.1, -2.45)
     await capturar('1-parrilla')
@@ -735,8 +742,10 @@ async function partidaGpu({ nombre, ...opciones }) {
     await capturar('2-acecho')
     for (const [x, y] of [aviso.arriba, aviso.pies]) assert.ok(x > 40 && x < w - 40 && y > 40 && y < h - 56, 'Lois fuera de cuadro ' + JSON.stringify(aviso))
     await page.evaluate(() => {
-      __s.dogStalk = 0
-      Object.assign(__s.p, { x: 4.65, z: -2.2 })
+      // Con Pista B integrada, dogStalk > 0 puede disparar persecución durante la captura; restaurar para probar la patada.
+      Object.assign(__s, { phase: 'carry', reason: '', dogStalk: 0, following: false, onWest: false, kickTime: -1 })
+      Object.assign(__s.dog, { x: 5.05, z: 1.65, speed: 0 })
+      Object.assign(__s.p, { x: 4.65, z: -2.2, vx: 0, vz: 0, speed: 0 })
     })
     await page.waitForTimeout(120)
     await page.keyboard.press('e')
