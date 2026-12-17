@@ -283,6 +283,27 @@ export function createAudio() {
     noise(c, t + .146, 720, 1.3, .213, .084, .03)
   }
 
+  function clanc() {
+    const r = ready('clanc', .16)
+    if (!r) return
+    const { c, t } = r
+    // Hierro frío de parrilla golpeado por la pala: parciales metálicos inarmónicos + chasquido.
+    tone(c, t, 690, 670, .24, 'triangle', .15, .002)
+    tone(c, t, 1180, 1150, .19, 'sine', .11, .002)
+    tone(c, t, 1840, 1790, .14, 'sine', .07, .002)
+    noise(c, t, 3100, 2.8, .032, .18, .001)
+  }
+
+  function lick() {
+    const r = ready('lick', .24)
+    if (!r) return
+    const { c, t } = r
+    // Relamida breve de Lois: barrido ascendente suave + golpecito final.
+    tone(c, t, 235, 620, .155, 'sine', .13, .012)
+    noise(c, t + .015, 920, 2.4, .13, .1, .015)
+    tone(c, t + .155, 510, 310, .055, 'triangle', .09, .004)
+  }
+
   function setMuted(next) {
     muted = Boolean(next)
     if (muted) clearVoices()
@@ -327,6 +348,6 @@ export function createAudio() {
   return {
     unlock, pick, kick, serveImpact, kichiGoal, loisBark, lose, step, ui, sizzle,
     splash, kiss, fanfare, setMuted, toggleMute, isMuted: () => muted, suspend, resume,
-    scrub, rinse, shine, mapClick, camera, ambience, destroy,
+    scrub, rinse, shine, mapClick, camera, clanc, lick, ambience, destroy,
   }
 }

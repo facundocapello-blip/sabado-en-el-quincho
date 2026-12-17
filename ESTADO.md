@@ -2,28 +2,29 @@
 
 ## Continuidad
 
-- Fecha: 2026-12-16
-- Herramienta: Claude Code (cinemáticas entre capítulos)
-- Rama de trabajo: `saga/w1-mapa-y-cap5`
-- Publicado: https://facundocapello-blip.github.io/sabado-en-el-quincho/ (GitHub Pages público, auto-deploy desde `saga/w1-mapa-y-cap5` → `./dist/`; V1 rollback en `main` / etiqueta `entrega-1` y ChatGPT Site `https://sabado-en-el-quincho.facucape.chatgpt.site`)
-- Commit base: el commit `feat(cine)` posterior a `2252be9`, **local, sin pushear** (lo publicado sigue en `2252be9`)
-- Sin commitear: nada (carpeta `Capellos Game/` sin rastrear conservada intacta)
-- En curso: nada (ola paralela W6 100% integrada y verificada en `saga/w1-mapa-y-cap5`)
-- **Worktrees en disco (todos ya integrados en `saga/w1-mapa-y-cap5`, listos para podar cuando Facundo confirme):**
-  - `Sabado-w6-cap5-3d` (`saga/w6-cap5-3d-aaa`, `ad77bd4` — integrado en `11749f2`)
-  - `Sabado-w6-polish-audio` (`saga/w6-polish-y-juice`, `3880e45` — integrado en `9b1a9e7`)
-  - `Sabado-w2-mellis` (W2), `Sabado-w4-cap1-cap3` (W4), `Sabado-w5-cap6-postal` (W5).
-- **Qué se hizo:**
-  - **Seis mini-cinemáticas, una antes de cada capítulo** (guion aprobado por Facundo en `docs/GUION-CINEMATICAS.md`; la versión larga descartada queda en `docs/GUION-CINEMATICAS-LARGO.md`): 8–9 s, solo con sprites y props existentes. `dist/saga/cine-guion.mjs` tiene los datos y `evaluar(escena, t)` puro; `dist/saga/cine.mjs`, la vista; `mapa.mjs` las muestra la primera vez que se entra a cada capítulo en la sesión. Se saltean con toque, Espacio, Enter o Esc; M silencia; con movimiento reducido son cuadros fijos. Pruebas: `tests/saga-cine.mjs` y `tests/cine.cjs` en Chrome real (`escritorio`, `movil`, `reducido`).
-  - **Integración unificada AAAA de toda la saga 6/6 + Mapa + Postal + Audio (`11749f2`, `9b1a9e7`):** merge limpio con 0 conflictos de las tres ramas paralelas sobre `saga/w1-mapa-y-cap5`:
-    - **Cap. 5 «¡A la mesa!» 3D AAAA (`saga/w6-cap5-3d-aaa`, Opus · 4 commits `fbbf7d7..ad77bd4`):** sol bajo de atardecer horneado con sombras largas y guirnalda/brasas sin luces extra por cuadro; Facu con inclinación/peso y tabla con inercia; Lois canela con pecho blanco (acecho, galope, seguimiento visual y aviso «!») y Kichi pelo oscuro (tensión antes del gol, festejo con papelitos y aviso «!»); patada con anticipación de 0,09 s, esquive justo («¡Dejaste pagando a Lois!»), hit-stop, cámara acompañante, humo/brasas/vapor/papelitos, remate visible 1,75 s antes de la tarjeta, reloj visible, título que se retira al jugar y HUD táctil ampliado (`#pad`, `#action`); `tests/partida.cjs` y `tests/escena.cjs` actualizados para entrar desde el mapa.
-    - **Cap. 6 «¿Quién lava los platos?» + Postal Final + Mapa + Audio AAAA (`saga/w6-polish-y-juice`, Astra 6.3 Ultra · 6 commits `7402022..3880e45`):** audio diferenciado por gesto (frotar, enjuagar, brillo, navegación del mapa, disparo de postal) con corte real al mutear y recuperación tras suspensión; Cap. 6 con espuma por trazo acotada al área lavable, plato sin recorte, vuelo limpio al escurridor y control táctil recuperable; Mapa con señales numeradas sobre el camino sin solapes ni corte en móvil; Postal Final revelada con cámara, globos despejados de los 11 retratos y márgenes estables al volver con foco.
-    - **Cap. 4 «¡Quilombo con las mellis!» AAAA (`fcdd052`, `6d1714d`, Antigravity):** defringe en 17 sprites `.webp`, globo de Luisa en carril izquierdo sin invadir a Ema, «¡Hay que compartir!» arriba de ambas sillitas, popups acotados/escalonados, corazones sobre las cabezas, vaso sobre bandeja con halo de ventana de atajada, tangente en cuchara/tenedor, animación Disney y Kichi GPU (`--jx`, sin layout thrash).
-  - **Cap. 1 (`635a9a8`, `5ca4c67`), Cap. 2 (`e6ca44e`) y Cap. 3 (`bd5c8e4`):** auditados AAA y verificados en smoke E2E tras el merge unificado sin regresiones.
-- **Pruebas reales (ejecutadas sobre el árbol unificado `9b1a9e7`):**
-  - `node --test tests/*.mjs` (`rutas`, `saga-cap1-3`, `saga-cap2`, `saga-cap4`, `saga-cap6`, `saga-contrato`, `saga-mapa`) → **146/146 pasaron** (`0` fallos, 5,8 s).
-  - `node tests/partida.cjs escritorio` y `node tests/partida.cjs movil` en Chrome real con GPU (mapa → Cap. 5 atajo → tarjeta → revancha → mapa) → **OK escritorio y móvil sin solapes ni errores**.
-  - QA E2E en Chrome real (`1280×720` y `844×390` táctil) recorriendo Mapa → Cap. 1–6 → Postal Final → **`0` errores/advertencias de consola, `0` fallos de red/404, `0` imágenes rotas**, y revisión visual de 10 capturas clave.
+- Fecha: 2026-12-17
+- Herramienta: Antigravity (rama comparativa de cinemáticas `saga/cine-astra`)
+- Rama de trabajo: `saga/cine-astra` (rama paralela para comparar contra `saga/w1-mapa-y-cap5`, que conserva intacta la versión de Opus `213010f`)
+- Publicado:
+  - **Versión 1 (Opus · `saga/w1-mapa-y-cap5`):** https://facundocapello-blip.github.io/sabado-en-el-quincho/
+  - **Versión 2 (Astra · `saga/cine-astra`):** https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/
+  - (V1 rollback intacto en `main` / etiqueta `entrega-1`)
+- Commit base: rama `saga/cine-astra` sobre `213010f`
+- Sin commitear: nada
+- En curso: nada (ambas versiones de cinemáticas listas y publicadas para comparar)
+- **Worktrees en disco:**
+  - `Sabado-cine-astra` (`saga/cine-astra` — comparativa activa)
+  - `Sabado-w6-cap5-3d`, `Sabado-w6-polish-audio`, `Sabado-w2-mellis`, `Sabado-w4-cap1-cap3`, `Sabado-w5-cap6-postal` (ya integrados en `saga/w1-mapa-y-cap5`, listos para podar cuando Facundo confirme).
+- **Qué se hizo en `saga/cine-astra`:**
+  - **Seis transiciones · 49 s exactos (`9+7+9+9+8+7`) con botón «¡Jugar!» sobre el remate sin taparlo:**
+    - `dist/saga/cine-guion.mjs` y `dist/saga/cine.mjs` reescritos según el guion de 6 transiciones (`docs/GUION-CINEMATICAS.md`): canasta bajando con el peso de los 5 ítems de Compras (Cap. 1), pala SVG golpeando dos veces la parrilla fría con *Clanc, clanc.* (Cap. 2), tabla amagando a apoyar sobre el mantel vacío y retrocediendo despacito (Cap. 3), Ema y Valen en tironeo con el plato temblando entre ambas (Cap. 4), Quincho 3D (`fondo.webp`) con beso al techo y Lois debajo del mantel siguiendo la tabla como atado con un hilo tras la relamida (Cap. 5), y sobremesa (`postal-atardecer`) con corte a la bacha donde la pila se desliza y deja solo a Cepi (Cap. 6).
+    - `dist/audio.mjs`: agregados efectos procedurales `clanc()` y `lick()` respetando cooldown, mute y limpieza de voces.
+    - `.github/workflows/pages.yml`: despliega ambas ramas en paralelo en GitHub Pages (`/` = `saga/w1-mapa-y-cap5`, `/cine-astra/` = `saga/cine-astra`).
+- **Pruebas reales (en `saga/cine-astra`):**
+  - `node --test tests/*.mjs` → **154/154 pasaron** (`0` fallos).
+  - `node tests/cine.cjs escritorio`, `node tests/cine.cjs movil` y `node tests/cine.cjs reducido` en Chrome real → **OK en las 6 escenas, 0 solapes, 0 errores de consola/red**, y revisión visual de capturas de los 6 remates.
+  - `node tests/partida.cjs escritorio` en Chrome real → **OK escritorio sin solapes ni errores**.
+- **Próxima tarea:** Facundo compara ambos links y decide cuál versión de cinemáticas queda (o si se combinan escenas), para luego fusionar/cerrar en `saga/w1-mapa-y-cap5`.
 - **Errores pendientes:**
   - Probar en **celular físico real** (iOS/Android horizontal) desde la URL pública de GitHub Pages para validar tacto, audio en WebKit/Chrome móvil y 60/30 fps reales en Cap. 5 3D.
   - Sumar fotos de **Mami (Luisa), Mery y Martu** para reemplazar sus iniciales (`LU`, `ME`, `MA`) y completar 11/11 retratos Pixar.

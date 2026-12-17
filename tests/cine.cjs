@@ -1,16 +1,29 @@
-// Las seis cinemáticas en Chrome real: se ven enteras, no pisan textos y abren su capítulo.
+// Las seis transiciones en Chrome real: globos sin solapes, ¡Jugar! sobre el remate y entrada al capítulo.
 // node tests/cine.cjs [escritorio|movil|reducido]   (PLAYWRIGHT=ruta si no está instalado acá)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {pathToFileURL}=require('node:url')
 const {abrir}=require('./partida.cjs')
 
-// Corre en la página: el globo entra en el cuadro y no toca el botón «Saltear».
-function globoMal(){
+// Corre en la página: el globo entra en el cuadro y no toca Saltear ni ¡Jugar!.
+function uiMal(){
+  const c=document.querySelector('.cine-cuadro').getBoundingClientRect()
   const g=document.querySelector('.cine-globo')
-  if(!g||g.hidden)return ''
-  const a=g.getBoundingClientRect(),c=document.querySelector('.cine-cuadro').getBoundingClientRect(),b=document.querySelector('.cine-saltear').getBoundingClientRect()
-  if(a.left<c.left||a.right>c.right||a.top<c.top||a.bottom>c.bottom)return 'fuera de cuadro: '+g.textContent
-  if(a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom)return 'pisa Saltear: '+g.textContent
+  const s=document.querySelector('.cine-saltear')
+  const j=document.querySelector('.cine-jugar')
+  const pisa=(a,b)=>a.left<b.right&&b.left<a.right&&a.top<b.bottom&&b.top<a.bottom
+  if(g&&!g.hidden){
+    const a=g.getBoundingClientRect()
+    if(a.left<c.left||a.right>c.right||a.top<c.top||a.bottom>c.bottom)return 'globo fuera de cuadro: '+g.textContent
+    if(s&&!s.hidden&&pisa(a,s.getBoundingClientRect()))return 'globo pisa Saltear: '+g.textContent
+    if(j&&!j.hidden&&pisa(a,j.getBoundingClientRect()))return 'globo pisa ¡Jugar!: '+g.textContent
+  }
+  if(j&&!j.hidden){
+    const a=j.getBoundingClientRect()
+    if(a.left<c.left||a.right>c.right||a.top<c.top||a.bottom>c.bottom)return '¡Jugar! fuera de cuadro'
+    // Margen reservado «Privado» inferior derecho (165x56 px)
+    const priv={left:window.innerWidth-165,right:window.innerWidth,top:window.innerHeight-56,bottom:window.innerHeight}
+    if(pisa(a,priv))return '¡Jugar! invade zona Privado'
+  }
   return ''
 }
 
@@ -26,22 +39,29 @@ function globoMal(){
       await page.waitForSelector('.cine')
       const t0=Date.now()
       let i=0
-      // Se anotan en la página: muestrear desde acá pierde globos de 1 s si la PC está cargada.
       await page.evaluate(()=>{
         const s=document.querySelector('.cine-globo span'),ver=()=>{if(s.textContent)window.__globos.add(s.textContent.replaceAll('\u00a0',' '))}
         window.__globos=new Set();ver();new MutationObserver(ver).observe(s,{childList:true})
       })
-      while(await page.locator('.cine').count()){
+      while(true){
         const t=(Date.now()-t0)/1000
-        assert.ok(t<e.dur+12,id+' no termina')
-        if(i<e.cuadros.length&&t>e.cuadros[i]+.15)await page.screenshot({path:`local/cine-${modo}-${id}-${i++}.png`})
-        const r=await page.evaluate(globoMal).catch(()=>'')
+        assert.ok(t<e.dur+10,id+' no muestra ¡Jugar!')
+        if(i<e.cuadros.length&&t>e.cuadros[i]+.15)await page.screenshot({path:`local/cine-astra-${modo}-${id}-${i++}.png`})
+        const r=await page.evaluate(uiMal).catch(()=>'')
         if(r)mal.add(id+' '+r)
+        const jugarVisible=await page.locator('.cine-jugar:not([hidden])').count()
+        if(jugarVisible&&t>=e.dur+.2){
+          await page.screenshot({path:`local/cine-astra-${modo}-${id}-remate.png`})
+          break
+        }
         await page.waitForTimeout(40)
       }
       assert.deepEqual(await page.evaluate(()=>[...window.__globos]),e.lineas.map(l=>l.texto),id)
+      // Clic en ¡Jugar! sobre el remate abre el capítulo.
+      await page.locator('.cine-jugar').click()
+      assert.equal(await page.locator('.cine').count(),0,id+' no cerró al tocar ¡Jugar!')
       assert.ok(await page.locator('.saga-stage > *').count(),id+' no abrió el capítulo')
-      // La segunda vez entra directo; para eso se vuelve al mapa.
+      // La segunda vez entra directo sin repetir la cinemática.
       await page.waitForTimeout(400)
       await page.locator('[aria-label^="Volver al"]').first().dispatchEvent('click')
       await page.waitForSelector('.saga-map:not([hidden])')

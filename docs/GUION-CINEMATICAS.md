@@ -1,71 +1,62 @@
-# Guion · 6 mini-cinemáticas de «Operación Asado»
+# Guion · 6 transiciones de «Operación Asado» (versión comparativa · 49 s)
 
-Cada escena dura 8 o 9 segundos y termina en el gag que da pie a «¡Jugar!». Los nombres entre paréntesis son poses (`idle`, `talk`, `action`, `celebrate`) o archivos de `dist/saga/props/`.
+Seis transiciones · 49 segundos estimados. El botón **¡Jugar!** aparece sobre el remate, sin taparlo.
 
-## 1. ¡Falta todo! · Intro → Cap. 1 · 9 s
+## 1. Intro → ¡Falta el carbón! · 9 s
 
-- **Fondo:** `cap2-parrilla`, con las brasas tapadas por una sombra: está fría.
-- **Personajes:** Lale (`celebrate`, después `idle`) y Cepi (`talk`, después sus cuadros de corrida `cepi_run1–4`).
+- **Fondo:** Quincho, sábado al mediodía (`cap2-parrilla` con parrilla fría, sin ni un carbón).
+- **Personajes + pose:** Lale `action` → `talk`; Cepi `talk` → `celebrate` → `idle`; Mami en off.
 - **Diálogos:**
-  - **Lale:** ¡Hoy sale el asado del año!
-  - **Lale:** ¿Y el carbón? ¿Y el pan? ¡Falta todo!
-  - **Cepi:** Yo paso a comprar el carbón y resuelvo todo.
-- **Gag final:** Cepi sale disparado y se olvida la canasta (`canasta_cepi`). Medio segundo de nada. Vuelve marcha atrás, la manotea y ahora sí se va corriendo. → **¡Jugar!**
+  - **Lale:** «Che, ¿y el carbón?»
+  - **Cepi:** «Yo paso a comprar el carbón y resuelvo todo.»
+  - **Mami (off):** «¡Ya que vas…!»
+- **Gag final:** Sobre la canasta vacía de Cepi aparecen los cinco ítems de Compras (`bolsa_carbon_seco`, `pan_flauta`, `bolsa_hielo`, `botella_fernet`, `bolsa_ensalada`), uno atrás de otro. Con cada uno, la canasta baja un poquito, como si la lista ya pesara. **¡Jugar!**
 
-## 2. ¿Ya está? · Cap. 1 → Cap. 2 · 8 s
+## 2. Cap. 1 → Aplauso para el asador · 7 s
 
-- **Fondo:** `cap2-parrilla`, todavía fría.
-- **Personajes:** Cepi (`celebrate`, con la canasta), Lale (`action`, con el `abanico`) y Ze Lois (`idle`).
+- **Fondo:** Parrilla apagada (`cap2-parrilla` fría). Cepi vuelve con la canasta y el carbón.
+- **Personajes + pose:** Cepi `action` → `talk`; Lale `action` → `talk` → `idle`.
 - **Diálogos:**
-  - **Cepi:** ¿Alguien pidió carbón?
-  - **Lale:** Esto lleva paciencia. Acá nadie me apura.
-  - **Ze Lois:** ¿Ya está?
-- **Gag final:** Lale da un solo abanicazo y el humo tapa toda la pantalla. Cuando se despeja, Ze Lois está pegado a la parrilla con plato y cubiertos (`plato_cubiertos`). Ahí dice su línea. → **¡Jugar!**
+  - **Cepi:** «¡Llegó el carbón!»
+  - **Lale:** «¡Aplauso para el asador!»
+  - **Cepi:** «¿Prendemos el fuego primero?»
+- **Gag final:** La pala de Lale da dos golpecitos contra la parrilla fría. *Clanc, clanc.* Es el único aplauso. **¡Jugar!**
 
-## 3. ¿Dónde querés que coma? · Cap. 2 → Cap. 3 · 8 s
+## 3. Cap. 2 → Poner la mesa · 9 s
 
-- **Fondo:** `cap3-mesa`: el mantel puesto y nada arriba.
-- **Personajes:** Lale (`celebrate`), Ze Lois (`talk`, después `idle`) y Luisa en off.
+- **Fondo:** Asado a punto y mantel a cuadros todavía vacío (`cap3-mesa`).
+- **Personajes + pose:** Lale `action` con la tabla; Ze Lois `talk`; Luisa en off.
 - **Diálogos:**
-  - **Lale:** ¡Salió a punto! ¡Aplauso para el asador!
-  - **Ze Lois:** ¿Comiste, Luisa? ¿Comiste, Luisa?
-  - **Luisa (off):** ¿Dónde querés que coma, Ze Lois? ¡No hay platos!
-- **Gag final:** un solo vaso (`vaso_mesa`) cruza patinando toda la mesa vacía y se cae del otro lado. *¡Crash!* Ze Lois, sin perder la sonrisa, te señala a vos. → **¡Jugar!**
+  - **Ze Lois:** «¡La mesa, che, que ya salió!»
+  - **Ze Lois:** «¿Comiste, Luisa? ¿Comiste, Luisa?»
+  - **Luisa (off):** «¿En la mano querés que coma?»
+- **Gag final:** La tabla entra sobre el mantel, amaga a bajar y retrocede despacito. No hay ni un plato. **¡Jugar!**
 
-## 4. Qué tranquilas · Cap. 3 → Cap. 4 · 8 s
+## 4. Cap. 3 → ¡Quilombo con las mellis! · 9 s
 
-- **Fondo:** `cap4-sillitas`.
-- **Personajes:** Kichi (`idle`, después `kichi_cabron`), Ema y Valen atrás, en sus sillitas (`ema_fussy` y `valen_fussy`, después `ema_happy` y `valen_happy`), Luisa en off con el `tenedor_carne`.
+- **Fondo:** Mesa puesta (`cap4-sillitas`). En el comedor, Ema y Valen descubren el mismo plato.
+- **Personajes + pose:** Kichi `idle` → `talk`; Ema y Valen `idle` → `action`; Mami en off.
 - **Diálogos:**
-  - **Kichi:** Mesa puesta y las mellis tranquilas. Un milagro.
-  - **Luisa (off):** ¡Dejalas, Kichi, si es un pedacito re tiernito!
-  - **Kichi:** ¡Mami! ¡Que no pueden!
-- **Gag final:** detrás de Kichi, Ema y Valen vienen tironeando de la `panera` desde el primer segundo. Las dos la sueltan a la vez: la panera vuela y le cae de sombrero a Kichi. Arriba se prende el cartel **«¡CABRÓN!»**. → **¡Jugar!**
+  - **Kichi:** «¡Mami! ¡No les des carne a las mellis que no pueden!»
+  - **Mami (off):** «¡Dejalas, Kichi, si es un pedacito re tiernito!»
+- **Gag final:** Las dos quedan en pose de tironeo y el plato tiembla entre ellas. Ninguna afloja. **¡Jugar!**
 
-## 5. Hay que compartir · Cap. 4 → Cap. 5 · 8 s
+## 5. Cap. 4 → ¡A la mesa! (3D) · 8 s
 
-- **Fondo:** `cap3-mesa` en plano cerrado, con el borde del mantel abajo.
-- **Personajes:** Lale (`talk`), Facu (`celebrate`, con la tabla), Ema y Valen (`ema_kiss` y `valen_kiss`) y Lois (`lois_peek`).
+- **Fondo:** Quincho 3D (`fondo.webp`), con la parrilla a un lado y la mesa al otro, más faldón de mantel en primer plano para que Lois asome debajo.
+- **Personajes + pose:** Ema y Valen `talk` → `celebrate`, con beso al techo; Lale `action` → `talk` con la tabla estrella; Facu `talk`; Lois `idle` → `action` debajo de la mesa.
 - **Diálogos:**
-  - **Lale:** ¡Sale la tabla estrella! Facu, es toda tuya.
-  - **Facu:** ¡Paso libre, que quema!
-  - **Ema y Valen:** ¡Hay que compartir!
-- **Gag final:** las mellis tiran el beso al techo. Por debajo del mantel sube Lois, relamiéndose. Facu levanta la tabla un poco y Lois sube un poco. Facu la levanta más y Lois sube más. Se miran. → **¡Jugar!**
+  - **Ema y Valen (a coro):** «¡Hay que compartir!»
+  - **Lale:** «¿Quién me da una mano con la tabla?»
+  - **Facu:** «Vos no, Lois.»
+- **Gag final:** Se oye una relamida. Lale mueve la tabla a un lado y al otro. Debajo de la mesa, el hocico de Lois la sigue como si estuviera atado con un hilo. **¡Jugar!**
 
-## 6. Yo cociné · Cap. 5 → Cap. 6 · 8 s
+## 6. Cap. 5 → ¿Quién lava los platos? · 7 s
 
-- **Fondo:** `cap6-bacha`.
-- **Personajes:** Ze Lois (`celebrate`), Lale (`idle`), Facu (`action`) y Cepi (`celebrate`).
+- **Fondo:** Sobremesa (`postal-atardecer`). Corte a la bacha (`cap6-bacha`) con la pila de platos y la tabla engrasada.
+- **Personajes + pose:** Facu `celebrate` → `talk`; Lale `talk`; Cepi `talk` → `idle`.
 - **Diálogos:**
-  - **Ze Lois:** ¡Qué asado! ¿Y quién lava los platos?
-  - **Lale:** Yo cociné.
-  - **Facu:** Yo llevé la tabla.
-- **Gag final:** cada uno desaparece apenas termina su excusa. Ze Lois también. Queda Cepi solo, todavía festejando. Al lado caen los platos (`plato_sucio`), la fuente y, último, la tabla engrasada (`tabla_sucia`). La esponja (`esponja_espuma`) le aterriza en la gorra. → **¡Jugar!**
-
-## Para producirlas
-
-- **La pala de Lale es el abanico.** No hay sprite de pala, y el abanico es lo que el jugador usa enseguida en el Cap. 2.
-- **La tabla de la escena 5** se arma con `tabla_limpia` y los cortes cocidos encima (`vacio_cooked`, `tira_cooked`, `chorizo_cooked`).
-- **`kichi_cabron` es de medio cuerpo:** encuadrarlo de la cintura para arriba.
-- **Lois sube desde el borde inferior del cuadro,** porque la mesa está pintada en el fondo y no se puede meter nada debajo.
-- **Se saltean con un toque,** y los globos alcanzan para seguirlas sin sonido.
+  - **Facu:** «¿Quién lava los platos?»
+  - **Lale:** «Cepi, ¿vos no resolvías todo?»
+  - **Cepi:** «¡El carbón, Lale! ¡El carbón!»
+- **Gag final:** Cepi se esconde detrás de la pila. La pila se desliza hacia la bacha y lo deja solo en cuadro. **¡Jugar!**
