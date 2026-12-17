@@ -65,26 +65,26 @@ def ease_in_out(t):
     return 0.5 - 0.5 * math.cos(math.pi * t)
 
 
-# ---------- Paleta del jugador (idéntica a arte/taller.py) ----------
+# ---------- Paleta del jugador (contraste mejorado para lectura clara de articulaciones en iPhone) ----------
 PAL = {
-    "skin": "E8A77E",
-    "skinShadow": "D58C66",
+    "skin": "EAA87E",
+    "skinShadow": "D28760",
     "cheek": "DF8465",
     "stubble": "C58B6D",
     "stubbleDark": "8A5D4B",
     "lip": "D9846B",
     "hair": "1D1B21",
-    "hairSoft": "25232B",
-    "whiteLock": "EEF1F4",
-    "silverLock": "B9C0C9",
+    "hairSoft": "282530",
+    "whiteLock": "F4F6F9",
+    "silverLock": "BEC6D0",
     "eye": "21171B",
-    "ivory": "FFF6E4",
-    "tee": "23262F",
-    "teeDark": "171920",
-    "teeStitch": "373B48",
-    "pants": "1C1F27",
-    "pantsCuff": "2B303C",
-    "shoe": "242731",
+    "ivory": "FFF8E8",
+    "tee": "2B303D",
+    "teeDark": "1C2029",
+    "teeStitch": "4A5266",
+    "pants": "314A6E",
+    "pantsCuff": "496894",
+    "shoe": "262A34",
 }
 
 # ---------- Definición del esqueleto en espacio glTF (metros, pies en y=0, frente +Z) ----------
@@ -838,352 +838,342 @@ def bake_action(solver, name, num_frames, pose_fn, loop=True):
 
 
 def build_all_animations(solver):
-    # 1. IDLE (2.40s loop): respiración tranquila, leve cambio de peso, pies 100% plantados, mirada viva
+    # 1. IDLE (2.20s loop): respiración amplia, cambio de peso claro y mirada viva buscando a Lois/la parrilla
     def pose_idle(u):
         a = 2.0 * math.pi * u
         breath = math.sin(a)
-        shift = math.sin(a * 0.5)  # no, usar armónico entero para loop perfecto!
         shift = math.sin(a)
-        look = math.sin(a + 0.6)
+        look = math.sin(a + 0.55)
         arm_lag = math.sin(a - 0.5)
         return {
-            "pelvis_offset": (0.014 * shift, -0.008 + 0.004 * math.cos(2 * a), 0.0),
-            "pelvis_rot": (0.0, 2.5 * shift, -2.0 * shift),
-            "spine_rot": (1.5 - 1.2 * breath, -1.5 * shift, 1.5 * shift),
-            "chest_rot": (-2.0 * breath, -1.5 * shift, 0.8 * shift),
-            "neck_rot": (1.5 * breath, 4.0 * look, 0.0),
-            "head_rot": (-3.0 + 2.5 * math.sin(2 * a), 10.0 * look, 2.0 * shift),
+            "pelvis_offset": (0.022 * shift, -0.012 + 0.008 * math.cos(2 * a), 0.0),
+            "pelvis_rot": (1.0, 4.5 * shift, -3.5 * shift),
+            "spine_rot": (2.0 - 2.2 * breath, -2.5 * shift, 2.5 * shift),
+            "chest_rot": (-3.5 * breath, -2.5 * shift, 1.5 * shift),
+            "neck_rot": (2.0 * breath, 7.0 * look, 0.0),
+            "head_rot": (-3.0 + 3.5 * math.sin(2 * a), 18.0 * look, 3.5 * shift),
             "feet": {
-                "L": (Vector((0.145, 0.075, 0.015)), 0.0, 6.0),
-                "R": (Vector((-0.145, 0.075, -0.015)), 0.0, -6.0),
+                "L": (Vector((0.150, 0.075, 0.025)), 0.0, 8.0),
+                "R": (Vector((-0.150, 0.075, -0.025)), 0.0, -8.0),
             },
             "arms_fk": {
-                "L": ((4.0 + 2.0 * arm_lag, 0.0, 6.0 + 1.5 * breath), (-18.0 - 3.0 * arm_lag, 0.0, 0.0), (0.0, 0.0, -5.0)),
-                "R": ((4.0 - 2.0 * arm_lag, 0.0, -6.0 - 1.5 * breath), (-18.0 + 3.0 * arm_lag, 0.0, 0.0), (0.0, 0.0, 5.0)),
+                "L": ((6.0 + 5.0 * arm_lag, 0.0, 10.0 + 2.5 * breath), (-24.0 - 6.0 * arm_lag, 0.0, 0.0), (0.0, 0.0, -6.0)),
+                "R": ((6.0 - 5.0 * arm_lag, 0.0, -10.0 - 2.5 * breath), (-24.0 + 6.0 * arm_lag, 0.0, 0.0), (0.0, 0.0, 6.0)),
             },
         }
 
-    # 2. CAMINAR (0.60s loop): paso firme con rodillas, cadera, contrarrotación de torso y brazos con codos doblados
+    # 2. CAMINAR (0.567s loop): paso vivo y expresivo legible en celu (zancada amplia, rodillas altas, braceo marcado)
+    # Velocidad horneada: 2 * 0.56 / 0.567 ≈ 1.98 m/s (calibrado para trotar natural a 3.45 m/s sin efecto acelerado)
     def pose_caminar(u):
         a = 2.0 * math.pi * u
-        # Contacto en u=0 (izq) y u=0.5 (der) -> pelvis baja en 0 y 0.5, sube en passing 0.25 y 0.75
-        bounce = -math.cos(2.0 * a) * 0.022 - 0.020
-        sway = math.sin(a) * 0.022
-        hip_yaw = math.cos(a) * 11.0
-        hip_roll = -math.sin(a) * 4.5
+        # Contacto en u=0 (izq) y u=0.5 (der) -> rebote vertical bien legible (4.2 cm)
+        bounce = -math.cos(2.0 * a) * 0.032 - 0.038
+        sway = math.sin(a) * 0.032
+        hip_yaw = math.cos(a) * 18.0
+        hip_roll = -math.sin(a) * 7.5
         arm_sw = math.cos(a)
-        arm_lag = math.cos(a - 0.45)
+        arm_lag = math.cos(a - 0.42)
         return {
-            "pelvis_offset": (sway, bounce, 0.0),
-            "pelvis_rot": (4.0, hip_yaw, hip_roll),
-            "spine_rot": (6.0, -hip_yaw * 0.6, -hip_roll * 0.5),
-            "chest_rot": (4.0, -hip_yaw * 0.85, -hip_roll * 0.5),
-            "neck_rot": (-4.0, hip_yaw * 0.3, 0.0),
-            "head_rot": (-6.0 + 2.0 * math.cos(2 * a), hip_yaw * 0.2, 0.0),
+            "pelvis_offset": (sway, bounce, 0.015),
+            "pelvis_rot": (7.0, hip_yaw, hip_roll),
+            "spine_rot": (9.0, -hip_yaw * 0.65, -hip_roll * 0.55),
+            "chest_rot": (6.0, -hip_yaw * 0.90, -hip_roll * 0.50),
+            "neck_rot": (-6.0, hip_yaw * 0.35, 0.0),
+            "head_rot": (-9.0 + 3.5 * math.cos(2 * a), hip_yaw * 0.25, -hip_roll * 0.25),
             "feet": {
-                "L": walk_foot(u, 1.0, stride=0.46, lift_h=0.105, stance_x=0.138),
-                "R": walk_foot(u + 0.5, -1.0, stride=0.46, lift_h=0.105, stance_x=0.138),
+                "L": walk_foot(u, 1.0, stride=0.56, lift_h=0.145, stance_x=0.140),
+                "R": walk_foot(u + 0.5, -1.0, stride=0.56, lift_h=0.145, stance_x=0.140),
             },
             "arms_fk": {
-                # Brazo opuesto a la pierna: cuando L pisa adelante (u=0, cos=+1), ArmL va atrás (+X en glTF es hacia atrás? En rot X glTF: +X inclina hacia +Z? Verificado: Y apunta abajo (-Y), rot X positiva mueve -Y hacia +Z!)
-                # Ojo signos: brazo cuelga hacia -Y. Rotar +X (mano derecha alrededor de +X): +Y->+Z, -Y->-Z (hacia ATRÁS!).
-                # Rotar -X: -Y -> +Z (hacia ADELANTE!).
-                "L": ((arm_sw * 34.0, 0.0, 7.0), (-26.0 - max(0.0, -arm_lag) * 32.0, 0.0, 0.0), (-6.0, 0.0, 0.0)),
-                "R": ((-arm_sw * 34.0, 0.0, -7.0), (-26.0 - max(0.0, arm_lag) * 32.0, 0.0, 0.0), (-6.0, 0.0, 0.0)),
+                "L": ((arm_sw * 54.0, 0.0, 12.0), (-38.0 - max(0.0, -arm_lag) * 44.0, 0.0, 0.0), (-8.0, 0.0, 0.0)),
+                "R": ((-arm_sw * 54.0, 0.0, -12.0), (-38.0 - max(0.0, arm_lag) * 44.0, 0.0, 0.0), (-8.0, 0.0, 0.0)),
             },
         }
 
-    # 3. LEVANTAR (0.50s one-shot): se agacha, estira brazos a los bordes de la tabla, carga el peso y se acomoda
+    # 3. LEVANTAR (0.50s one-shot): agachada atlética clara, agarre firme y envión con peso real
     def pose_levantar(u):
-        # 0..0.32 agacharse y alcanzar; 0.32..0.72 levantar con peso; 0.72..1.0 asentarse en postura llevar
         if u < 0.32:
             k = smooth(u / 0.32)
-            squat = -0.075 * k
-            bend = 24.0 * k
-            grip_p = Vector((0.0, lerp(0.86, 0.78, k), lerp(0.56, 0.64, k)))
-            grip_r = (lerp(4.0, 12.0, k), 0.0, 0.0)
-            spread = lerp(0.08, 0.0, k)
+            squat = -0.105 * k
+            bend = 32.0 * k
+            grip_p = Vector((0.0, lerp(0.86, 0.74, k), lerp(0.56, 0.66, k)))
+            grip_r = (lerp(4.0, 16.0, k), 0.0, 0.0)
+            spread = lerp(0.10, 0.0, k)
         elif u < 0.72:
             k = smooth((u - 0.32) / 0.40)
-            # Pequeño esfuerzo extra al recibir el peso
             heave = math.sin(k * math.pi)
-            squat = lerp(-0.075, -0.025, k) - 0.018 * heave
-            bend = lerp(24.0, -3.0, k)
-            grip_p = Vector((0.0, lerp(0.78, 0.90, k), lerp(0.64, 0.55, k)))
-            grip_r = (lerp(12.0, -4.0, k), 0.0, 0.0)
+            squat = lerp(-0.105, -0.032, k) - 0.026 * heave
+            bend = lerp(32.0, -6.0, k)
+            grip_p = Vector((0.0, lerp(0.74, 0.93, k), lerp(0.66, 0.54, k)))
+            grip_r = (lerp(16.0, -7.0, k), 0.0, 0.0)
             spread = 0.0
         else:
             k = smooth((u - 0.72) / 0.28)
-            squat = lerp(-0.025, -0.018, k)
-            bend = lerp(-3.0, -2.0, k)
-            grip_p = Vector((0.0, lerp(0.90, 0.87, k), lerp(0.55, 0.55, k)))
-            grip_r = (lerp(-4.0, 0.0, k), 0.0, 0.0)
+            squat = lerp(-0.032, -0.024, k)
+            bend = lerp(-6.0, -4.0, k)
+            grip_p = Vector((0.0, lerp(0.93, 0.87, k), lerp(0.54, 0.55, k)))
+            grip_r = (lerp(-7.0, 0.0, k), 0.0, 0.0)
             spread = 0.0
         return {
-            "pelvis_offset": (0.0, squat, -0.03 * max(0.0, bend / 24.0)),
+            "pelvis_offset": (0.0, squat, -0.04 * max(0.0, bend / 32.0)),
             "pelvis_rot": (bend * 0.35, 0.0, 0.0),
             "spine_rot": (bend * 0.40, 0.0, 0.0),
             "chest_rot": (bend * 0.35, 0.0, 0.0),
             "neck_rot": (-bend * 0.3, 0.0, 0.0),
-            "head_rot": (-bend * 0.4 + 10.0 * smooth(1.0 - u), 0.0, 0.0),
+            "head_rot": (-bend * 0.4 + 12.0 * smooth(1.0 - u), 0.0, 0.0),
             "grip_pos": grip_p,
             "grip_rot": grip_r,
             "feet": {
-                "L": (Vector((0.155, 0.075, 0.04)), 0.0, 8.0),
-                "R": (Vector((-0.155, 0.075, -0.04)), 0.0, -8.0),
+                "L": (Vector((0.160, 0.075, 0.05)), 0.0, 10.0),
+                "R": (Vector((-0.160, 0.075, -0.05)), 0.0, -10.0),
             },
             "hands_ik": grip_hands_for_board(grip_p, grip_r, open_spread=spread),
         }
 
-    # 4. LLEVAR_IDLE (2.00s loop): parado firme sosteniendo la tabla caliente, mirando si viene Lois
+    # 4. LLEVAR_IDLE (2.00s loop): parado firme con la tabla caliente, mirando alerta a los costados
     def pose_llevar_idle(u):
         a = 2.0 * math.pi * u
         br = math.sin(a)
         look = math.sin(a + 0.5)
-        grip_p = Vector((0.008 * math.sin(a), 0.87 + 0.010 * br, 0.55))
-        grip_r = (-1.5 * br, 0.0, 1.5 * math.sin(a))
+        grip_p = Vector((0.014 * math.sin(a), 0.87 + 0.014 * br, 0.55))
+        grip_r = (-2.5 * br, 0.0, 2.5 * math.sin(a))
         return {
-            "pelvis_offset": (0.008 * math.sin(a), -0.018 + 0.004 * br, -0.01),
-            "pelvis_rot": (-2.0, 0.0, -1.0 * math.sin(a)),
-            "spine_rot": (-2.0, 0.0, 1.0 * math.sin(a)),
-            "chest_rot": (-2.0 - 1.5 * br, 0.0, 0.0),
-            "neck_rot": (2.0, 5.0 * look, 0.0),
-            "head_rot": (2.0, 12.0 * look, 0.0),
+            "pelvis_offset": (0.014 * math.sin(a), -0.024 + 0.006 * br, -0.015),
+            "pelvis_rot": (-3.0, 0.0, -2.0 * math.sin(a)),
+            "spine_rot": (-3.0, 0.0, 1.5 * math.sin(a)),
+            "chest_rot": (-3.0 - 2.0 * br, 0.0, 0.0),
+            "neck_rot": (3.0, 8.0 * look, 0.0),
+            "head_rot": (3.0, 18.0 * look, 2.0 * math.sin(a)),
             "grip_pos": grip_p,
             "grip_rot": grip_r,
             "feet": {
-                "L": (Vector((0.152, 0.075, 0.02)), 0.0, 7.0),
-                "R": (Vector((-0.152, 0.075, -0.02)), 0.0, -7.0),
+                "L": (Vector((0.156, 0.075, 0.03)), 0.0, 8.0),
+                "R": (Vector((-0.156, 0.075, -0.03)), 0.0, -8.0),
             },
             "hands_ik": grip_hands_for_board(grip_p, grip_r),
         }
 
-    # 5. LLEVAR (0.733s loop): caminata cargada con peso real, rodillas más flexionadas, ambas manos clavadas a la tabla
+    # 5. LLEVAR (0.633s loop): caminata cargada con peso y ritmo vivo, rodillas bien flexionadas y balanceo de la tabla
+    # Velocidad horneada: 2 * 0.46 / 0.633 ≈ 1.45 m/s (calibrado para 2.35 m/s)
     def pose_llevar(u):
         a = 2.0 * math.pi * u
-        bounce = -math.cos(2.0 * a) * 0.018 - 0.028
-        sway = math.sin(a) * 0.026
-        hip_yaw = math.cos(a) * 7.0
-        # Tabla tiene un retardo mínimo en fase (-0.35 rad) => sensación real de peso
-        board_bob = -math.cos(2.0 * a - 0.35) * 0.016
-        board_roll = -math.sin(a - 0.3) * 3.8
-        board_pitch = -2.0 + math.cos(2.0 * a - 0.35) * 2.2
-        grip_p = Vector((sway * 0.75, 0.875 + board_bob, 0.55))
+        bounce = -math.cos(2.0 * a) * 0.026 - 0.048
+        sway = math.sin(a) * 0.042
+        hip_yaw = math.cos(a) * 12.0
+        # Tabla con retardo de fase (-0.35 rad) -> peso real visible desde la cámara de celu
+        board_bob = -math.cos(2.0 * a - 0.35) * 0.026
+        board_roll = -math.sin(a - 0.30) * 6.5
+        board_pitch = -3.0 + math.cos(2.0 * a - 0.35) * 3.8
+        grip_p = Vector((sway * 0.85, 0.875 + board_bob, 0.55))
         grip_r = (board_pitch, 0.0, board_roll)
         return {
-            "pelvis_offset": (sway, bounce, -0.015),
-            "pelvis_rot": (-2.0, hip_yaw, -math.sin(a) * 4.0),
-            "spine_rot": (-3.0, -hip_yaw * 0.55, math.sin(a) * 2.5),
-            "chest_rot": (-3.0, -hip_yaw * 0.45, math.sin(a) * 1.5),
-            "neck_rot": (4.0, 0.0, 0.0),
-            "head_rot": (4.0 + 1.5 * math.cos(2 * a), 0.0, -math.sin(a) * 2.0),
+            "pelvis_offset": (sway, bounce, -0.02),
+            "pelvis_rot": (-4.0, hip_yaw, -math.sin(a) * 7.5),
+            "spine_rot": (-4.0, -hip_yaw * 0.6, math.sin(a) * 4.5),
+            "chest_rot": (-4.0, -hip_yaw * 0.5, math.sin(a) * 2.5),
+            "neck_rot": (5.0, 0.0, 0.0),
+            "head_rot": (5.0 + 2.5 * math.cos(2 * a), 0.0, -math.sin(a) * 3.5),
             "grip_pos": grip_p,
             "grip_rot": grip_r,
             "feet": {
-                "L": walk_foot(u, 1.0, stride=0.38, lift_h=0.085, stance_x=0.148),
-                "R": walk_foot(u + 0.5, -1.0, stride=0.38, lift_h=0.085, stance_x=0.148),
+                "L": walk_foot(u, 1.0, stride=0.46, lift_h=0.115, stance_x=0.152),
+                "R": walk_foot(u + 0.5, -1.0, stride=0.46, lift_h=0.115, stance_x=0.152),
             },
             "hands_ik": grip_hands_for_board(grip_p, grip_r),
         }
 
-    # 6. PATEAR (0.467s one-shot): planta pie izquierdo firme, arma patada derecha (impacto en u=0.20 = 0.09s) y vuelve
+    # 6. PATEAR (0.467s one-shot): anticipación amplia -> patada explosiva legible en celu (impacto clavado en 0.09s)
     def pose_patear(u):
-        # KICK_HIT = 0.09s / 0.467s ≈ 0.193
         if u < 0.19:
             k = smooth(u / 0.19)
-            r_ankle = Vector((-0.145, lerp(0.075, 0.17, k), lerp(0.0, -0.22, k)))
-            r_pitch = lerp(0.0, 32.0, k)
-            lean = 8.0 * k
-            hip_y = -0.025 - 0.015 * k
-        elif u < 0.44:
-            k = smooth((u - 0.19) / 0.25)
-            r_ankle = Vector((-0.140, lerp(0.17, 0.23, math.sin(k * math.pi * 0.85)), lerp(-0.22, 0.28, k)))
-            r_pitch = lerp(32.0, -28.0, k)
-            lean = lerp(8.0, -14.0, k)
-            hip_y = lerp(-0.04, -0.018, k)
+            r_ankle = Vector((-0.145, lerp(0.075, 0.21, k), lerp(0.0, -0.28, k)))
+            r_pitch = lerp(0.0, 42.0, k)
+            lean = 12.0 * k
+            hip_y = -0.032 - 0.020 * k
+        elif u < 0.45:
+            k = smooth((u - 0.19) / 0.26)
+            r_ankle = Vector((-0.135, lerp(0.21, 0.28, math.sin(k * math.pi * 0.85)), lerp(-0.28, 0.37, k)))
+            r_pitch = lerp(42.0, -38.0, k)
+            lean = lerp(12.0, -20.0, k)
+            hip_y = lerp(-0.052, -0.020, k)
         else:
-            k = smooth((u - 0.44) / 0.56)
-            r_ankle = Vector((-0.145, lerp(0.18, 0.075, k), lerp(0.28, 0.0, k)))
-            r_pitch = lerp(-28.0, 0.0, k)
-            lean = lerp(-14.0, -2.0, k)
-            hip_y = lerp(-0.018, -0.02, k)
+            k = smooth((u - 0.45) / 0.55)
+            r_ankle = Vector((-0.145, lerp(0.22, 0.075, k), lerp(0.37, 0.0, k)))
+            r_pitch = lerp(-38.0, 0.0, k)
+            lean = lerp(-20.0, -3.0, k)
+            hip_y = lerp(-0.020, -0.024, k)
 
-        grip_p = Vector((0.02, 0.89 + (0.02 if 0.19 <= u <= 0.44 else 0.0), 0.54))
-        grip_r = (lean * 0.3, 0.0, -4.0 if u < 0.5 else 0.0)
+        grip_p = Vector((0.03, 0.90 + (0.03 if 0.19 <= u <= 0.45 else 0.0), 0.53))
+        grip_r = (lean * 0.35, 0.0, -7.0 if u < 0.5 else 0.0)
         return {
-            "pelvis_offset": (0.04, hip_y, -0.01),
-            "pelvis_rot": (lean * 0.4, -10.0 * math.sin(min(1.0, u * 1.4) * math.pi), 5.0),
-            "spine_rot": (lean * 0.35, 8.0 * math.sin(min(1.0, u * 1.4) * math.pi), -3.0),
-            "chest_rot": (lean * 0.25, 0.0, -2.0),
+            "pelvis_offset": (0.055, hip_y, -0.015),
+            "pelvis_rot": (lean * 0.4, -20.0 * math.sin(min(1.0, u * 1.4) * math.pi), 8.0),
+            "spine_rot": (lean * 0.35, 14.0 * math.sin(min(1.0, u * 1.4) * math.pi), -5.0),
+            "chest_rot": (lean * 0.25, 0.0, -3.0),
             "neck_rot": (-lean * 0.3, 0.0, 0.0),
-            "head_rot": (6.0, 0.0, 0.0),
+            "head_rot": (8.0, 0.0, 0.0),
             "grip_pos": grip_p,
             "grip_rot": grip_r,
             "feet": {
-                "L": (Vector((0.155, 0.075, 0.02)), 0.0, 10.0),
-                "R": (r_ankle, r_pitch, -6.0),
+                "L": (Vector((0.160, 0.075, 0.03)), 0.0, 12.0),
+                "R": (r_ankle, r_pitch, -8.0),
             },
             "hands_ik": grip_hands_for_board(grip_p, grip_r),
         }
 
-    # 7. APOYAR (0.533s one-shot): se inclina hacia la mesa, baja la tabla suave sin saltos y suelta las manos
+    # 7. APOYAR (0.533s one-shot): se inclina orgulloso hacia la mesa, deposita la tabla y suelta
     def pose_apoyar(u):
         if u < 0.22:
-            # Pequeña anticipación antes de apoyar
             k = smooth(u / 0.22)
-            bend = -4.0 * k
-            squat = -0.018 + 0.012 * k
-            grip_p = Vector((0.0, lerp(0.87, 0.94, k), lerp(0.55, 0.54, k)))
-            grip_r = (-5.0 * k, 0.0, 0.0)
+            bend = -6.0 * k
+            squat = -0.022 + 0.016 * k
+            grip_p = Vector((0.0, lerp(0.87, 0.96, k), lerp(0.55, 0.53, k)))
+            grip_r = (-7.0 * k, 0.0, 0.0)
             spread = 0.0
         elif u < 0.72:
-            # Inclina torso y extiende brazos hacia la mesa depositando la tabla firme
             k = smooth((u - 0.22) / 0.50)
-            bend = lerp(-4.0, 22.0, k)
-            squat = lerp(-0.006, -0.055, k)
-            grip_p = Vector((0.0, lerp(0.94, 0.80, k), lerp(0.54, 0.65, k)))
-            grip_r = (lerp(-5.0, 6.0, k), 0.0, 0.0)
+            bend = lerp(-6.0, 28.0, k)
+            squat = lerp(-0.006, -0.075, k)
+            grip_p = Vector((0.0, lerp(0.96, 0.78, k), lerp(0.53, 0.67, k)))
+            grip_r = (lerp(-7.0, 9.0, k), 0.0, 0.0)
             spread = 0.0
         else:
-            # Suelta y se endereza listo para festejar
             k = smooth((u - 0.72) / 0.28)
-            bend = lerp(22.0, 0.0, k)
-            squat = lerp(-0.055, -0.01, k)
-            grip_p = Vector((0.0, 0.80, 0.65))
+            bend = lerp(28.0, 0.0, k)
+            squat = lerp(-0.075, -0.012, k)
+            grip_p = Vector((0.0, 0.78, 0.67))
             grip_r = (0.0, 0.0, 0.0)
-            spread = lerp(0.0, 0.14, k)
+            spread = lerp(0.0, 0.16, k)
         return {
-            "pelvis_offset": (0.0, squat, 0.02 * max(0.0, bend / 22.0)),
+            "pelvis_offset": (0.0, squat, 0.03 * max(0.0, bend / 28.0)),
             "pelvis_rot": (bend * 0.35, 0.0, 0.0),
             "spine_rot": (bend * 0.35, 0.0, 0.0),
             "chest_rot": (bend * 0.30, 0.0, 0.0),
             "neck_rot": (-bend * 0.3, 0.0, 0.0),
-            "head_rot": (8.0 * smooth(1.0 - u), 0.0, 0.0),
+            "head_rot": (10.0 * smooth(1.0 - u), 0.0, 0.0),
             "grip_pos": grip_p,
             "grip_rot": grip_r,
             "feet": {
-                "L": (Vector((0.155, 0.075, 0.05)), 0.0, 6.0),
-                "R": (Vector((-0.155, 0.075, -0.03)), 0.0, -6.0),
+                "L": (Vector((0.160, 0.075, 0.06)), 0.0, 8.0),
+                "R": (Vector((-0.160, 0.075, -0.04)), 0.0, -8.0),
             },
             "hands_ik": grip_hands_for_board(grip_p, grip_r, open_spread=spread),
         }
 
-    # 8. FESTEJO (1.20s loop): agachada de impulso -> salto alegre levantando brazos con codos doblados -> caída con rodillas -> vaivén feliz
+    # 8. FESTEJO (1.10s loop): agachada explosiva -> gran salto alegre con brazos en V -> caída con rodillas -> festejo
     def pose_festejo(u):
-        # 0..0.18 agachada; 0.18..0.58 aire; 0.58..0.76 caída con rodillas; 0.76..1.0 vaivén
         if u < 0.18:
             k = smooth(u / 0.18)
-            y_off = -0.085 * k
+            y_off = -0.105 * k
             air = 0.0
             foot_y = 0.075
             foot_p = 0.0
-            arm_up = lerp(-125.0, -95.0, k)
-            arm_out = lerp(24.0, 34.0, k)
-            elbow = lerp(-42.0, -68.0, k)
-            lean = 10.0 * k
+            arm_up = lerp(-128.0, -92.0, k)
+            arm_out = lerp(28.0, 38.0, k)
+            elbow = lerp(-44.0, -76.0, k)
+            lean = 14.0 * k
         elif u < 0.58:
             k = (u - 0.18) / 0.40
             air = math.sin(k * math.pi)
-            y_off = lerp(-0.085, 0.0, smooth(min(1.0, k * 3.0))) + 0.24 * air
-            foot_y = 0.075 + 0.22 * air
-            foot_p = 24.0 * air
-            arm_up = lerp(-135.0, -168.0, air)
-            arm_out = 26.0 + 12.0 * air
-            elbow = lerp(-48.0, -24.0, air)
-            lean = -8.0 * air
+            y_off = lerp(-0.105, 0.0, smooth(min(1.0, k * 3.0))) + 0.30 * air
+            foot_y = 0.075 + 0.27 * air
+            foot_p = 28.0 * air
+            arm_up = lerp(-138.0, -174.0, air)
+            arm_out = 30.0 + 16.0 * air
+            elbow = lerp(-50.0, -18.0, air)
+            lean = -12.0 * air
         elif u < 0.76:
             k = (u - 0.58) / 0.18
             squish = math.sin(k * math.pi)
-            y_off = -0.075 * squish
+            y_off = -0.095 * squish
             air = 0.0
             foot_y = 0.075
             foot_p = 0.0
-            arm_up = lerp(-135.0, -118.0, squish)
-            arm_out = 28.0
-            elbow = lerp(-40.0, -62.0, squish)
-            lean = 8.0 * squish
+            arm_up = lerp(-138.0, -112.0, squish)
+            arm_out = 34.0
+            elbow = lerp(-40.0, -70.0, squish)
+            lean = 12.0 * squish
         else:
             k = (u - 0.76) / 0.24
             sw = math.sin(k * math.pi)
-            y_off = -0.015 * sw
+            y_off = -0.02 * sw
             air = 0.0
             foot_y = 0.075
             foot_p = 0.0
-            arm_up = -125.0 - 15.0 * sw
-            arm_out = 24.0 + 8.0 * sw
-            elbow = -42.0 - 14.0 * sw
+            arm_up = -128.0 - 20.0 * sw
+            arm_out = 28.0 + 12.0 * sw
+            elbow = -44.0 - 18.0 * sw
             lean = 0.0
 
-        sway = math.sin(2.0 * math.pi * u) * 7.0
+        sway = math.sin(2.0 * math.pi * u) * 12.0
         return {
             "pelvis_offset": (0.0, y_off, 0.0),
-            "pelvis_rot": (lean * 0.4, sway, sway * 0.4),
-            "spine_rot": (lean * 0.3, -sway * 0.3, -sway * 0.2),
-            "chest_rot": (lean * 0.3, sway * 0.5, 0.0),
+            "pelvis_rot": (lean * 0.4, sway, sway * 0.45),
+            "spine_rot": (lean * 0.3, -sway * 0.35, -sway * 0.25),
+            "chest_rot": (lean * 0.3, sway * 0.55, 0.0),
             "neck_rot": (-lean * 0.4, 0.0, 0.0),
-            "head_rot": (-12.0 - 5.0 * air, math.sin(4.0 * math.pi * u) * 8.0, sway * 0.4),
+            "head_rot": (-14.0 - 6.0 * air, math.sin(4.0 * math.pi * u) * 12.0, sway * 0.5),
             "feet": {
-                "L": (Vector((0.16 + 0.03 * air, foot_y, 0.03 - 0.06 * air)), foot_p, 10.0),
-                "R": (Vector((-0.16 - 0.03 * air, foot_y, -0.02 + 0.05 * air)), foot_p, -10.0),
+                "L": (Vector((0.165 + 0.045 * air, foot_y, 0.04 - 0.09 * air)), foot_p, 12.0),
+                "R": (Vector((-0.165 - 0.045 * air, foot_y, -0.03 + 0.08 * air)), foot_p, -12.0),
             },
             "arms_fk": {
-                # Con brazo arriba (>90° en -X), roll Z negativo abre hacia afuera (+X en L, -X en R) en una V alegre
                 "L": ((arm_up, 0.0, -arm_out), (elbow, 0.0, 0.0), (0.0, 0.0, 8.0)),
                 "R": ((arm_up, 0.0, arm_out), (elbow, 0.0, 0.0), (0.0, 0.0, -8.0)),
             },
         }
 
-    # 9. TROPIEZO (0.90s one-shot): susto/retroceso alzando brazos al soltar la tabla -> paso atrás -> hombros caídos negando con cabeza
+    # 9. TROPIEZO (0.90s one-shot): susto grande saltando atrás con brazos abiertos -> bajón negando con la cabeza
     def pose_tropiezo(u):
         if u < 0.28:
             k = smooth(u / 0.28)
-            y_off = 0.04 * math.sin(k * math.pi)
-            z_off = -0.10 * k
-            lean = -22.0 * k
-            arm_l = lerp(-70.0, -142.0, k)
-            arm_r = lerp(-70.0, -128.0, k)
-            arm_out = lerp(8.0, 34.0, k)
-            elbow = lerp(-45.0, -22.0, k)
-            head_x = -16.0 * k
+            y_off = 0.065 * math.sin(k * math.pi)
+            z_off = -0.15 * k
+            lean = -28.0 * k
+            arm_l = lerp(-70.0, -155.0, k)
+            arm_r = lerp(-70.0, -142.0, k)
+            arm_out = lerp(10.0, 42.0, k)
+            elbow = lerp(-45.0, -18.0, k)
+            head_x = -20.0 * k
             head_y = 0.0
-            rf_z = lerp(0.0, -0.18, k)
-            rf_y = 0.075 + 0.07 * math.sin(k * math.pi)
+            rf_z = lerp(0.0, -0.22, k)
+            rf_y = 0.075 + 0.10 * math.sin(k * math.pi)
         elif u < 0.58:
             k = smooth((u - 0.28) / 0.30)
-            y_off = -0.045 * math.sin(k * math.pi) - 0.02 * k
-            z_off = lerp(-0.10, -0.14, k)
-            lean = lerp(-22.0, 10.0, k)
-            arm_l = lerp(-142.0, -12.0, k)
-            arm_r = lerp(-128.0, -12.0, k)
-            arm_out = lerp(34.0, 8.0, k)
-            elbow = lerp(-22.0, -32.0, k)
-            head_x = lerp(-16.0, 18.0, k)
+            y_off = -0.065 * math.sin(k * math.pi) - 0.03 * k
+            z_off = lerp(-0.15, -0.19, k)
+            lean = lerp(-28.0, 15.0, k)
+            arm_l = lerp(-155.0, -10.0, k)
+            arm_r = lerp(-142.0, -10.0, k)
+            arm_out = lerp(42.0, 10.0, k)
+            elbow = lerp(-18.0, -34.0, k)
+            head_x = lerp(-20.0, 24.0, k)
             head_y = 0.0
-            rf_z = -0.18
+            rf_z = -0.22
             rf_y = 0.075
         else:
             k = (u - 0.58) / 0.42
-            y_off = -0.025
-            z_off = -0.14
-            lean = 10.0 + 3.0 * smooth(k)
-            arm_l = -12.0
-            arm_r = -12.0
-            arm_out = 7.0
-            elbow = -28.0
-            head_x = 20.0
-            head_y = math.sin(k * 2.0 * math.pi) * 16.0
-            rf_z = -0.18
+            y_off = -0.035
+            z_off = -0.19
+            lean = 15.0 + 4.0 * smooth(k)
+            arm_l = -10.0
+            arm_r = -10.0
+            arm_out = 9.0
+            elbow = -30.0
+            head_x = 24.0
+            head_y = math.sin(k * 2.0 * math.pi) * 24.0
+            rf_z = -0.22
             rf_y = 0.075
         return {
             "pelvis_offset": (0.0, y_off, z_off),
-            "pelvis_rot": (lean * 0.35, 0.0, 4.0 * max(0.0, 1.0 - u * 2.0)),
+            "pelvis_rot": (lean * 0.35, 0.0, 6.0 * max(0.0, 1.0 - u * 2.0)),
             "spine_rot": (lean * 0.35, 0.0, 0.0),
             "chest_rot": (lean * 0.35, 0.0, 0.0),
             "neck_rot": (head_x * 0.3, 0.0, 0.0),
             "head_rot": (head_x * 0.7, head_y, 0.0),
             "feet": {
-                "L": (Vector((0.15, 0.075, 0.04)), 0.0, 8.0),
-                "R": (Vector((-0.16, rf_y, rf_z)), 0.0, -12.0),
+                "L": (Vector((0.155, 0.075, 0.05)), 0.0, 10.0),
+                "R": (Vector((-0.165, rf_y, rf_z)), 0.0, -14.0),
             },
             "arms_fk": {
                 "L": ((arm_l, 0.0, -arm_out if arm_l < -85.0 else arm_out), (elbow, 0.0, 0.0), (0.0, 0.0, 0.0)),
@@ -1191,14 +1181,14 @@ def build_all_animations(solver):
             },
         }
 
-    bake_action(solver, "idle", 72, pose_idle, loop=True)
-    bake_action(solver, "caminar", 18, pose_caminar, loop=True)
+    bake_action(solver, "idle", 66, pose_idle, loop=True)
+    bake_action(solver, "caminar", 17, pose_caminar, loop=True)
     bake_action(solver, "levantar", 15, pose_levantar, loop=False)
     bake_action(solver, "llevar_idle", 60, pose_llevar_idle, loop=True)
-    bake_action(solver, "llevar", 22, pose_llevar, loop=True)
+    bake_action(solver, "llevar", 19, pose_llevar, loop=True)
     bake_action(solver, "patear", 14, pose_patear, loop=False)
     bake_action(solver, "apoyar", 16, pose_apoyar, loop=False)
-    bake_action(solver, "festejo", 36, pose_festejo, loop=True)
+    bake_action(solver, "festejo", 33, pose_festejo, loop=True)
     bake_action(solver, "tropiezo", 27, pose_tropiezo, loop=False)
 
     # Dejar idle como acción activa por defecto

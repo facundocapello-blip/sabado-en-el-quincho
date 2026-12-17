@@ -22,9 +22,9 @@ export const RIG_CLIPS = [
   { name: 'tropiezo', loop: false },
 ]
 
-// Velocidad de zancada horneada en cada clip de marcha (m/s a velocidad 1.0) para evitar pies patinando.
-const WALK_CLIP_SPEED = 1.53
-const CARRY_CLIP_SPEED = 1.04
+// Velocidad de zancada horneada en cada clip de marcha (m/s a velocidad 1.0) calibrada a Facu v2 (3.45 / 2.35 m/s).
+const WALK_CLIP_SPEED = 1.98
+const CARRY_CLIP_SPEED = 1.45
 
 const BLEND_TIME = {
   idle: 0.14,
@@ -154,9 +154,9 @@ export function setupRigPlayer(pc, root, containerResource) {
     // Velocidad de reproducción sincronizada con el desplazamiento real para evitar patinaje de pies
     let playSpeed = 1
     if (currentState === 'caminar') {
-      playSpeed = clamp(speed / WALK_CLIP_SPEED, 0.55, 1.85)
+      playSpeed = clamp(speed / WALK_CLIP_SPEED, 0.65, 1.95)
     } else if (currentState === 'llevar') {
-      playSpeed = clamp(speed / CARRY_CLIP_SPEED, 0.55, 1.65)
+      playSpeed = clamp(speed / CARRY_CLIP_SPEED, 0.65, 1.85)
     } else if (reduced && (currentState === 'idle' || currentState === 'llevar_idle' || currentState === 'festejo')) {
       playSpeed = 0.5
     }
@@ -180,7 +180,7 @@ export function setupRigPlayer(pc, root, containerResource) {
 
     // Nunca escalar huesos con skin; el movimiento vertical vive en los clips para mantener pies plantados.
     wrap.setPosition(pX, 0, pZ)
-    const bank = (currentState === 'caminar' || currentState === 'llevar') && !reduced ? clamp(rollDeg * 0.45, -6, 6) : 0
+    const bank = (currentState === 'caminar' || currentState === 'llevar') && !reduced ? clamp(rollDeg * 0.65, -9, 9) : 0
     qa.setFromEulerAngles(0, heading, 0)
     qb.setFromEulerAngles(0, 0, bank)
     wrap.setLocalRotation(qa.mul(qb))
