@@ -3,21 +3,29 @@
 ## Continuidad
 
 - Fecha: 2026-12-17
-- Herramienta: Antigravity (Gemini 4 Neon High)
-- Rama de trabajo: `cap5/rig-piloto` (worktree `C:\Users\fcapello\work\proyectos\Sabado-rig-piloto`, base `3759cf8`)
-- Publicado: sin publicar esta rama experimental (Pages principal sigue en `saga/w1-mapa-y-cap5` `3759cf8`, V1 rollback en `main` / `entrega-1` `cd93606`)
-- Commit base: `3759cf8`
+- Herramienta: Antigravity (Gemini 4 Neon High) + Astra 6.3 (Codex, Pista B) + Opus 5.5 (Claude Code, Pista C)
+- Rama de trabajo: `cap5/rig-piloto` (worktree `C:\Users\fcapello\work\proyectos\Sabado-rig-piloto`, commit base `6267126`)
+- Publicado: rama experimental integrada publicada en `/rig-piloto/` sobre `saga/w1-mapa-y-cap5` (`https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/` y `?rig=a`); Pages principal (`dist/`) sigue intacto en `saga/w1-mapa-y-cap5`, V1 rollback intacto en `main` / `entrega-1` (`cd93606`)
+- Commit base: `6267126`
 - Sin commitear: nada
-- En curso: piloto A/B del actor articulado con esqueleto en Cap. 5 listo para revisión visual y prueba en iPhone físico
-- **Qué se hizo en `cap5/rig-piloto`:**
-  - `arte/rig_jugador.py` + `arte/jugador-rig.blend` → `dist/modelos/jugador-rig.glb` (`568 KB`, 1 skin, 21 huesos, 1 primitiva con `COLOR_0`, 9 clips a 30 fps construidos con Blender 5.2.2 LTS + IK analítico de 2 huesos en pies y manos): `idle`, `caminar`, `levantar`, `llevar_idle`, `llevar`, `patear`, `apoyar`, `festejo`, `tropiezo`.
-  - `dist/rig-jugador.mjs` + conexión aislada en `dist/escena.mjs`: `AnimComponent` + `AnimStateGraph` de PlayCanvas 2.24.4 con transiciones suaves, velocidad de marcha sincronizada a la zancada real para evitar patinaje de pies, y comparación A/B inmediata (`?rig=a` = procedural original, default/`?rig=b` = rig Blender).
-  - `tests/rig-ab.cjs`: verificación A/B automatizada en Chrome real con GPU (`1280×720` y `844×390` táctil) probando movimiento real de joints no-raíz en los 9 clips y midiendo fluidez.
-- **Pruebas reales (verificadas sobre `cap5/rig-piloto`):**
-  - `node --test tests/*.mjs` → **146/146 pasaron** (`0` fallos).
-  - `node tests/partida.cjs escritorio`, `movil`, `reducido`, `cpu` → **OK todos sin solapes ni errores**.
-  - `node tests/rig-ab.cjs` → **9/9 clips verificados en vivo**, manos simétricas sobre `Grip` (`0.456–0.457 m`), `FootL` plantado en `y=0.075` (`minY=0.000`), y fluidez medida en Chrome GPU: escritorio Rig B `p50=16.7 ms / p95=16.9 ms` vs Rig A `16.7 / 33.3 ms`; móvil emulado `844×390` Rig B `p50=16.7 ms / p95=17.2 ms` vs Rig A `16.7 / 17.3 ms`. Falta validar por separado en **Safari de iPhone físico**.
-- **Próxima tarea:** que Facundo compare A vs B (y si quiere publicamos una ruta temporal de Pages `/rig-piloto/` para probar en su iPhone físico) antes de replicar el mismo esqueleto y clips a Lois y Kichi.
+- En curso:
+- **Qué se hizo en `cap5/rig-piloto` (integración unificada 3 IAs — salto de calidad Cap. 5 «¡A la mesa!»):**
+  - **Pista A — Personajes 3D articulados (Antigravity, `07843dc`, `f1583a6`):**
+    - `jugador-rig.glb` v2 (21 huesos, 9 clips más expresivos y calibrados a velocidad ágil), `lois-rig.glb` (22 huesos cuadrúpedos, 6 clips: `idle`, `acechar`, `trotar`, `galopar`, `saltar_comer`, `festejo`) y `kichi-rig.glb` (20 huesos, 5 clips: `sentado`, `tension`, `pararse_gol`, `volver_sillon`, `festejo`), generados con Blender 5.2.2 LTS y paleta/AO horneados en vértices (`COLOR_0 UINT16`).
+    - `dist/rig-elenco.mjs` + `dist/rig-jugador.mjs`: controladores `AnimComponent` + `AnimStateGraph` para Facu, Lois y Kichi con respaldo A/B intacto (`?rig=a`).
+  - **Pista B — Jugabilidad, velocidad «punto justo» y tacto (Astra 6.3, `cd9745a`, `2c5d305`, merge `861ca3c`):**
+    - `dist/reglas.mjs` + `dist/juego.mjs` + `tests/jugabilidad.mjs`: `SPEEDS` (`walk: 3.45`, `carry: 2.35`, `dogChase: 3.35`, `dogPatrol: 5.4`, `dogYield: 3.4`), aceleración suave independiente de FPS, acecho de Lois de `0,28 s` (`dogStalk`), 4 fases de Kichi (`kichiPhase`), impulso `+18%` (`dashBoost`) tras esquive justo, joystick táctil con deadzone/curva suave (`shapeStickInput`) e input buffering de `160 ms`.
+  - **Pista C — Gráficos, rim-light, VFX y cámara legible (Opus 5.5, `1a59a92`, `8af8df4`, merge `487c8ad`):**
+    - `dist/camara-quincho.mjs`: cámara ortográfica más cercana en móvil horizontal (`playOrtho = 4.65` en `844×390`), look-ahead con deadzone, sesgo suave hacia amenaza activa, soft-clamp al patio y respeto a `prefers-reduced-motion`.
+    - `dist/vfx-quincho.mjs` + `dist/estilo.css` + `tests/visual-cap5.cjs`: rim-light cálido de atardecer compatible con skinning WebGL2/PlayCanvas 2.24.4 en los 3 personajes y la tabla, pool fijo sin asignaciones por cuadro (polvo direccional, estela de vapor/brasas de la tabla, anillo de acecho de Lois, destello celeste/blanco de gol de Kichi, brasas vivas) y pulso visual en `#action`.
+  - **Integración y optimización (`0707dd5`, `6267126`):**
+    - Cableado completo en `dist/escena.mjs` con `window.__rigDebug()` (`{ facu, lois, kichi }`) y `window.__cap5`, más optimización de `spriteBatch` a `VertexBuffer` `BUFFER_DYNAMIC` sin asignaciones por cuadro (CPU bajó a `3,9 ms p50 / 8,6 ms p95` en móvil emulado DPR 2).
+- **Pruebas reales (verificadas sobre `6267126`):**
+  - `node --test tests/*.mjs` → **156/156 pasaron** (`0` fallos).
+  - `node tests/partida.cjs escritorio`, `movil`, `reducido`, `cpu` → **4/4 OK sin solapes ni errores**.
+  - `node tests/rig-ab.cjs elenco`, `desk`, `mob` → **ALL A/B RIG CHECKS PASSED** (`p50=16.7 / p95=16.8–16.9 ms` en escritorio y móvil DPR 2; 9 clips de Facu + Lois y Kichi verificados en vivo).
+  - `node tests/visual-cap5.cjs` (`contrato` 28/28 + `gpu escritorio`, `movil`, `reducido`, `rig-a`) → **TODO OK** (`0.0 B/frame` steady, `0` errores WebGL/shader, `0` solapes HUD, rim cálido medido `5163–6259 px`, `p50=16.7 / p95=16.8–17.0 ms` en los 4 modos).
+- **Próxima tarea:** validación de Facundo en **Safari de iPhone físico** comparando `/rig-piloto/` (nuevo) vs `/rig-piloto/?rig=a` (anterior) antes de promover a la URL principal (`saga/w1-mapa-y-cap5`) y pasar a Fase 5.
 - **Worktrees en disco (todos ya integrados en `saga/w1-mapa-y-cap5`, listos para podar cuando Facundo confirme):**
   - `Sabado-w6-cap5-3d` (`saga/w6-cap5-3d-aaa`, `ad77bd4` — integrado en `11749f2`)
   - `Sabado-w6-polish-audio` (`saga/w6-polish-y-juice`, `3880e45` — integrado en `9b1a9e7`)
