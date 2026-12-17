@@ -1,0 +1,130 @@
+export const spots = {
+  start:{x:-4.85,z:2.7}, grill:{x:5.62,z:-4.22}, pick:{x:6.28,z:-3.36},
+  serve:{x:-2,z:1.16}, tv:{x:-6.35,z:-4.36}, seat:{x:-6.7,z:-1.38},
+  ball:{x:4.76,z:-2.55}, east:{x:5.05,z:1.65}, west:{x:-1.9,z:-2.65}
+}
+const {start,pick,serve,ball,seat,east,west}=spots
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z)
+const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x))
+export const furniture=[
+  [0,0,4.08,1.22], [5.62,-4.22,1.3,.65],[-6.35,-4.36,1.36,.42],
+  [-6.7,-1.38,.69,.61],[-7.83,3.95,.68,.62],[7.73,3.9,.66,.75],
+  [-8,-3.94,.52,.62],[7.76,-4,.59,.67]
+]
+// El pie llega a la pelota un instante después de apretar: anticipación visible.
+export const KICK_HIT=.09
+export function blocked(x,z,r=.39){
+  return Math.abs(x)>8.6-r||Math.abs(z)>4.92-r||furniture.some(([cx,cz,w,d])=>
+    Math.max(0,Math.abs(cx-x)-w)**2 + Math.max(0,Math.abs(cz-z)-d)**2 < r*r)
+}
+export function fresh(round=0){
+  const onWest=Boolean(round%2)
+  return {phase:'walk',round,p:{...start,yaw:0,walk:0,speed:0},reason:'',route:'',
+    dog:{...onWest?west:east,yaw:onWest?1.45:0,walk:0,speed:0},onWest,following:false,
+    ball:{...ball,y:.29},kickTime:-1,kichiTriggered:false,cheer:0,kichi:{...seat,raise:0},
+    elapsed:0,time:0,winTime:0,loseTime:0,
+    esquives:0,esquive:'',roceLois:Infinity,roceKichi:Infinity}
+}
+export function intent(s){
+  if(s.phase==='won'||s.phase==='lost')return 'again'
+  if(s.phase==='walk')return dist(s.p,pick)<1.67?'pick':''
+  if(dist(s.p,serve)<1.72&&s.p.z>1.2)return 'serve'
+  if(s.kickTime<0&&dist(s.p,ball)<1.88)return 'kick'
+  return ''
+}
+export function act(s){
+  const action=intent(s)
+  if(action==='again') Object.assign(s,fresh(s.round+Number(s.phase==='won')))
+  if(action==='pick'){s.phase='carry';s.p.yaw=0}
+  if(action==='kick'){
+    if(s.following)zafar(s,'lois')
+    s.kickTime=0;s.p.yaw=Math.atan2(ball.x-s.p.x,ball.z-s.p.z);s.onWest=!s.onWest;s.following=false
+  }
+  if(action==='serve'){s.phase='won'; s.p.yaw=Math.PI;s.winTime=s.time;s.p.speed=0}
+  return action
+}
+function advance(a,dx,dz,speed,dt,r){
+  const oldX=a.x,oldZ=a.z
+  if(!blocked(a.x+dx*speed*dt,a.z,r))a.x+=dx*speed*dt
+  if(!blocked(a.x,a.z+dz*speed*dt,r))a.z+=dz*speed*dt
+  dx=a.x-oldX;dz=a.z-oldZ
+  a.speed=Math.hypot(dx,dz)/dt
+  if(a.speed>.01){
+    const angle=Math.atan2(dx,dz)-a.yaw
+    a.yaw+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*15)
+    a.walk+=a.speed*dt
+  }
+}
+function approach(d,target,speed,dt){
+  const n=Math.max(speed*dt,dist(d,target))
+  advance(d,(target.x-d.x)/n,(target.z-d.z)/n,speed,dt,.29)
+}
+function zafar(s,quien){s.esquives++;s.esquive=quien;s.roceLois=s.roceKichi=Infinity}
+function lose(s,reason){s.phase='lost';s.loseTime=s.time;s.reason=reason;s.p.speed=0;s.dog.speed=0}
+function updateLois(s,dt){
+  const d=s.dog,p=s.p,b=s.ball
+  if(s.kickTime>=0){
+    s.kickTime+=dt
+    const f=clamp((s.kickTime-KICK_HIT)/(1.42-KICK_HIT)),end=s.onWest?west:east
+    b.x=ball.x+(end.x-ball.x)*f;b.z=ball.z+(end.z-ball.z)*f
+    b.y=.29+Math.abs(Math.sin(f*Math.PI*3))*(1-f)*.87
+  }
+  if(s.kickTime<0||s.kickTime>2.25){
+    if(s.onWest?p.z< -1.35&&p.x<1.25:p.z>-.78&&p.x>3.65)s.following=true
+    if(s.onWest?p.z>-.1||p.x>3.3:p.z< -1.65||p.x<1.95)s.following=false
+  }
+  // Esquive justo: Lois te tuvo cerca y la dejaste atrás sin perder la tabla.
+  if(s.following)s.roceLois=Math.min(s.roceLois,dist(p,d))
+  else{if(s.roceLois<1.6)zafar(s,'lois');s.roceLois=Infinity}
+  const t=s.following?p:s.onWest?west:east
+  // Reach the outside corner first so Lois cannot cut through the tabletop.
+  const corner={x:4.85,z:-2.55}
+  const turn=(d.z> -1.57&&t.x<4.4&&t.z<0)||(d.x<4.42&&t.z> -1.5&&d.z<0)
+  approach(d,turn?corner:t,s.following?2.67:4.7,dt)
+  if(s.following&&dist(p,d)<.88)lose(s,'lois')
+}
+function updateKichi(s,dt){
+  const k=s.kichi
+  if(!s.kichiTriggered&&s.p.x< -2.75&&s.p.z< -1.3)s.kichiTriggered=true
+  if(!s.kichiTriggered)return
+  s.cheer+=dt
+  const t=s.cheer
+  k.raise=clamp(t*2.8)*clamp((3.12-t)*2.9)
+  const f=clamp((t-.36)*1.5)*clamp((2.93-t)*1.6)
+  k.x=seat.x+1.42*f;k.z=seat.z-1.1*f
+  if(f>.25){
+    s.roceKichi=Math.min(s.roceKichi,dist(k,s.p))
+    if(s.roceKichi<.92)lose(s,'kichi')
+  }else if(t>1&&s.roceKichi<Infinity){
+    if(s.roceKichi<1.4)zafar(s,'kichi')
+    s.roceKichi=Infinity
+  }
+}
+export function step(s,x,z,dt){
+  if(!(dt>0))return
+  if(dt>1/50){const n=Math.ceil(dt*60);for(let i=0;i<n;i++)step(s,x,z,dt/n);return}
+  s.time+=dt
+  if(s.phase==='won'||s.phase==='lost')return
+  const len=Math.max(1,Math.hypot(x,z))
+  const carrying=s.phase==='carry'
+  if(x||z||s.elapsed)s.elapsed+=dt
+  advance(s.p,x/len,z/len,carrying?1.38:2.32,dt,.39)
+  if(!carrying){
+    const d=s.dog,p=s.p,n=dist(d,p)
+    if(n<1.08){
+      const a=Math.atan2(d.z-p.z,d.x-p.x)
+      for(const delta of [0,.52,-.52,1,-1,1.45,-1.45]){
+        const dx=Math.cos(a+delta),dz=Math.sin(a+delta)
+        if(!blocked(d.x+.16*dx,d.z+.16*dz,.33)){
+          advance(d,dx,dz,2.9,dt,.33);break
+        }
+      }
+    }else if(n>1.72)approach(d,s.onWest?west:east,2.1,dt)
+    else d.speed=0
+    return
+  }
+  if(s.p.z>.1&&!s.route)s.route=s.p.x>0?'atajo':'tele'
+  if(s.p.z<-.5)s.route=''
+  updateLois(s,dt)
+  if(s.phase==='carry')updateKichi(s,dt)
+}

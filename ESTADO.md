@@ -6,6 +6,7 @@
 - Herramienta: Antigravity (integrando ola paralela W6 con Opus y Astra 6.3 Ultra)
 - Rama de trabajo: `saga/w1-mapa-y-cap5`
 - Publicado: https://facundocapello-blip.github.io/sabado-en-el-quincho/ (GitHub Pages público, auto-deploy desde `saga/w1-mapa-y-cap5` → `./dist/`; V1 rollback en `main` / etiqueta `entrega-1` y ChatGPT Site `https://sabado-en-el-quincho.facucape.chatgpt.site`)
+- Otra versión: `/cinematicas/` es una copia de `dist/` de la rama `saga/w7-cinematicas` (las seis cinemáticas). No editarla acá; si Facundo la aprueba, mergear esa rama y borrar la carpeta
 - Commit base: `9b1a9e7`
 - Sin commitear: nada (carpeta `Capellos Game/` sin rastrear conservada intacta)
 - En curso: nada (ola paralela W6 100% integrada y verificada en `saga/w1-mapa-y-cap5`)
