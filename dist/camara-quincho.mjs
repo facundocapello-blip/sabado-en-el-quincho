@@ -82,7 +82,8 @@ export function createQuinchoCamera(pc,camera,arm,camRight,camUp){
       // ----- anticipo: solo cambia de idea si el rumbo se movió en serio -----
       const reach=Math.min(AHEAD_MAX,p.speed*(carrying?AHEAD_CARRY:AHEAD_WALK))
       const lx=Math.sin(p.yaw)*reach,lz=Math.cos(p.yaw)*reach
-      if(Math.hypot(lx-c.goalX,lz-c.goalZ)>DEADZONE*Math.max(reach,.3)){c.goalX=lx;c.goalZ=lz}
+      const ox=lx-c.goalX,oz=lz-c.goalZ,dead=DEADZONE*Math.max(reach,.3)
+      if(ox*ox+oz*oz>dead*dead){c.goalX=lx;c.goalZ=lz}
       const lead=1-Math.exp(-LEAD_RATE*dt)
       c.leadX+=(c.goalX-c.leadX)*lead;c.leadZ+=(c.goalZ-c.leadZ)*lead
 
