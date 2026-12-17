@@ -2,11 +2,12 @@
 
 ## Continuidad
 
-- Fecha: 2026-12-16
+- Fecha: 2026-12-17
 - Herramienta: Claude Code (cinemáticas entre capítulos)
-- Rama de trabajo: `saga/w1-mapa-y-cap5`
+- Rama de trabajo: `saga/w7-cinematicas` (versión con cinemáticas, separada por pedido de Facundo; worktree `Sabado-w7-cinematicas`)
 - Publicado: https://facundocapello-blip.github.io/sabado-en-el-quincho/ (GitHub Pages público, auto-deploy desde `saga/w1-mapa-y-cap5` → `./dist/`; V1 rollback en `main` / etiqueta `entrega-1` y ChatGPT Site `https://sabado-en-el-quincho.facucape.chatgpt.site`)
-- Commit base: el commit `feat(cine)` posterior a `2252be9`, **local, sin pushear** (lo publicado sigue en `2252be9`)
+- Versión con cinemáticas: https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ — Pages sirve una sola rama, así que es una **copia** de `dist/` de esta rama en la carpeta `cinematicas/` de `saga/w1-mapa-y-cap5`; no se actualiza sola
+- Commit base: `213010f` (cinemáticas), solo en esta rama; el juego principal sigue sin ellas
 - Sin commitear: nada (carpeta `Capellos Game/` sin rastrear conservada intacta)
 - En curso: nada (ola paralela W6 100% integrada y verificada en `saga/w1-mapa-y-cap5`)
 - **Worktrees en disco (todos ya integrados en `saga/w1-mapa-y-cap5`, listos para podar cuando Facundo confirme):**
@@ -34,4 +35,4 @@
   - Prohibido pegar sprites estáticos parados cortados detrás de muebles; todos los personajes en escena deben estar vivos y animados.
   - En Cap. 1, esquivar el carbón mojado es siempre una decisión activa (vereda/teclado/otro puesto), nunca auto-esquiva por tocar el producto.
   - Ninguna foto real ni `Capellos Game/` en el repositorio. Facundo autorizó (2026-12-16) el repo público `facundocapello-blip/sabado-en-el-quincho` y GitHub Pages continuo: **todas las IAs deben pushear cada avance verificado a `origin saga/w1-mapa-y-cap5`** para mantener el link siempre actualizado.
-- **Próxima tarea:** publicar las cinemáticas cuando Facundo dé el OK; después, prueba en celular físico real sobre el link en vivo de GitHub Pages; si Facundo trae observaciones del móvil o las 3 fotos faltantes (Luisa, Mery, Martu), aplicarlas y podar los worktrees ya integrados.
+- **Próxima tarea:** Facundo prueba la versión con cinemáticas y decide si pasa al juego principal (merge de esta rama en `saga/w1-mapa-y-cap5` y borrar `cinematicas/`); después, prueba en celular físico real sobre el link en vivo de GitHub Pages; si Facundo trae observaciones del móvil o las 3 fotos faltantes (Luisa, Mery, Martu), aplicarlas y podar los worktrees ya integrados.
