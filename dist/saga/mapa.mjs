@@ -7,6 +7,7 @@ import {
 } from './contrato.mjs'
 import { ELENCO, createCastHelper } from './elenco.mjs'
 import { getBackdrop } from './fondos.mjs'
+import { mountCine } from './cine.mjs'
 import { createAudio } from '../audio.mjs'
 
 /**
@@ -211,6 +212,8 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
   let quoteIndex = 0
   let activeHandle = null
   let activeChapterId = null
+  // Cada cinemática se ve una vez por sábado, la primera vez que se entra al capítulo.
+  const cinesVistas = new Set()
 
   const { availability, cache } = await probeAvailableModules()
   const listeners = new AbortController()
@@ -350,6 +353,21 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
     mapLayer.hidden = true
     stageLayer.hidden = false
 
+    if (cinesVistas.has(chapterId)) {
+      openChapter(chapterId, mod)
+      return
+    }
+    cinesVistas.add(chapterId)
+    activeHandle = mountCine({
+      container: stageLayer,
+      chapterId,
+      audio,
+      cast,
+      onDone: () => openChapter(chapterId, mod),
+    })
+  }
+
+  function openChapter(chapterId, mod) {
     activeHandle = runChapterMount(mod, {
       chapterId,
       container: stageLayer,
@@ -385,6 +403,7 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
         summary: session.summary(),
         onReplay() {
           session.reset()
+          cinesVistas.clear()
           exitActiveStage()
         },
         onBack() {

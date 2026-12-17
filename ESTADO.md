@@ -3,10 +3,10 @@
 ## Continuidad
 
 - Fecha: 2026-12-16
-- Herramienta: Antigravity (integrando ola paralela W6 con Opus y Astra 6.3 Ultra)
+- Herramienta: Claude Code (cinemáticas entre capítulos)
 - Rama de trabajo: `saga/w1-mapa-y-cap5`
 - Publicado: https://facundocapello-blip.github.io/sabado-en-el-quincho/ (GitHub Pages público, auto-deploy desde `saga/w1-mapa-y-cap5` → `./dist/`; V1 rollback en `main` / etiqueta `entrega-1` y ChatGPT Site `https://sabado-en-el-quincho.facucape.chatgpt.site`)
-- Commit base: `9b1a9e7`
+- Commit base: el commit `feat(cine)` posterior a `2252be9`, **local, sin pushear** (lo publicado sigue en `2252be9`)
 - Sin commitear: nada (carpeta `Capellos Game/` sin rastrear conservada intacta)
 - En curso: nada (ola paralela W6 100% integrada y verificada en `saga/w1-mapa-y-cap5`)
 - **Worktrees en disco (todos ya integrados en `saga/w1-mapa-y-cap5`, listos para podar cuando Facundo confirme):**
@@ -14,6 +14,7 @@
   - `Sabado-w6-polish-audio` (`saga/w6-polish-y-juice`, `3880e45` — integrado en `9b1a9e7`)
   - `Sabado-w2-mellis` (W2), `Sabado-w4-cap1-cap3` (W4), `Sabado-w5-cap6-postal` (W5).
 - **Qué se hizo:**
+  - **Seis mini-cinemáticas, una antes de cada capítulo** (guion aprobado por Facundo en `docs/GUION-CINEMATICAS.md`; la versión larga descartada queda en `docs/GUION-CINEMATICAS-LARGO.md`): 8–9 s, solo con sprites y props existentes. `dist/saga/cine-guion.mjs` tiene los datos y `evaluar(escena, t)` puro; `dist/saga/cine.mjs`, la vista; `mapa.mjs` las muestra la primera vez que se entra a cada capítulo en la sesión. Se saltean con toque, Espacio, Enter o Esc; M silencia; con movimiento reducido son cuadros fijos. Pruebas: `tests/saga-cine.mjs` y `tests/cine.cjs` en Chrome real (`escritorio`, `movil`, `reducido`).
   - **Integración unificada AAAA de toda la saga 6/6 + Mapa + Postal + Audio (`11749f2`, `9b1a9e7`):** merge limpio con 0 conflictos de las tres ramas paralelas sobre `saga/w1-mapa-y-cap5`:
     - **Cap. 5 «¡A la mesa!» 3D AAAA (`saga/w6-cap5-3d-aaa`, Opus · 4 commits `fbbf7d7..ad77bd4`):** sol bajo de atardecer horneado con sombras largas y guirnalda/brasas sin luces extra por cuadro; Facu con inclinación/peso y tabla con inercia; Lois canela con pecho blanco (acecho, galope, seguimiento visual y aviso «!») y Kichi pelo oscuro (tensión antes del gol, festejo con papelitos y aviso «!»); patada con anticipación de 0,09 s, esquive justo («¡Dejaste pagando a Lois!»), hit-stop, cámara acompañante, humo/brasas/vapor/papelitos, remate visible 1,75 s antes de la tarjeta, reloj visible, título que se retira al jugar y HUD táctil ampliado (`#pad`, `#action`); `tests/partida.cjs` y `tests/escena.cjs` actualizados para entrar desde el mapa.
     - **Cap. 6 «¿Quién lava los platos?» + Postal Final + Mapa + Audio AAAA (`saga/w6-polish-y-juice`, Astra 6.3 Ultra · 6 commits `7402022..3880e45`):** audio diferenciado por gesto (frotar, enjuagar, brillo, navegación del mapa, disparo de postal) con corte real al mutear y recuperación tras suspensión; Cap. 6 con espuma por trazo acotada al área lavable, plato sin recorte, vuelo limpio al escurridor y control táctil recuperable; Mapa con señales numeradas sobre el camino sin solapes ni corte en móvil; Postal Final revelada con cámara, globos despejados de los 11 retratos y márgenes estables al volver con foco.
@@ -33,4 +34,4 @@
   - Prohibido pegar sprites estáticos parados cortados detrás de muebles; todos los personajes en escena deben estar vivos y animados.
   - En Cap. 1, esquivar el carbón mojado es siempre una decisión activa (vereda/teclado/otro puesto), nunca auto-esquiva por tocar el producto.
   - Ninguna foto real ni `Capellos Game/` en el repositorio. Facundo autorizó (2026-12-16) el repo público `facundocapello-blip/sabado-en-el-quincho` y GitHub Pages continuo: **todas las IAs deben pushear cada avance verificado a `origin saga/w1-mapa-y-cap5`** para mantener el link siempre actualizado.
-- **Próxima tarea:** prueba en celular físico real sobre el link en vivo de GitHub Pages; si Facundo trae observaciones del móvil o las 3 fotos faltantes (Luisa, Mery, Martu), aplicarlas y podar los worktrees ya integrados.
+- **Próxima tarea:** publicar las cinemáticas cuando Facundo dé el OK; después, prueba en celular físico real sobre el link en vivo de GitHub Pages; si Facundo trae observaciones del móvil o las 3 fotos faltantes (Luisa, Mery, Martu), aplicarlas y podar los worktrees ya integrados.

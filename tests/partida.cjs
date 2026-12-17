@@ -28,6 +28,7 @@ async function abrir({ancho=1280,alto=720,tactil=false,cpu=false,reducido=false}
 }
 async function entrar(page){
   await page.locator('[data-chapter=cap5]').click()
+  await page.locator('.cine-saltear').click()
   await page.waitForSelector('#hud:not([hidden])',{timeout:30000})
 }
 module.exports={abrir,entrar}
