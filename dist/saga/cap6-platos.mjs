@@ -28,6 +28,7 @@ import {
 } from './cap6-reglas.mjs'
 import { prefersReducedMotion } from './contrato.mjs'
 import { getBackdrop } from './fondos.mjs'
+import { createFeel } from './feel.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
 const FONT_NUNI = new URL('../vendor/nunito-latin-900-normal.woff2', import.meta.url).href
@@ -336,8 +337,8 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
   let destroyed = false
   let reported = false
   let endAt = 0
-  let hitstop = 0
-  let trauma = 0
+  // Temblor sobre la escena completa, destello sobre el cuadro 16:9.
+  const feel = createFeel({ win, shakeTarget: stage, flashHost: board, reduce })
   let nextSplash = 0
   let L = null
   let dpr = 1
@@ -586,11 +587,13 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
   })
 
   // ---------- Feel ----------
+  // Capa común (saga/feel.mjs): respeta los ajustes de temblor, destellos y vibración.
   function addTrauma(amount) {
-    if (!reduce) trauma = clamp(trauma + amount, 0, 1)
+    feel.addTrauma(amount)
+    feel.haptic(amount >= 0.4 ? 'medium' : 'small')
   }
   function hitStop(sec) {
-    if (!reduce && hitstop <= 0) hitstop = sec
+    feel.hitStop(sec)
   }
   function floatText(cls, text, life) {
     // Una sola línea de respuesta, fuera de la zona que toca el jugador.
@@ -706,8 +709,8 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
           break
         case 'clean':
           v.cleanAt = now
-          hitStop(e.boss ? 0.05 : 0.04)
-          addTrauma(e.boss ? 0.42 : 0.2)
+          // Pieza limpia: acierto medio; la tabla del asado es el remate grande.
+          feel.feedback(e.boss ? 'large' : 'medium', e.boss ? { stop: 0.1, flash: 0.22 } : { trauma: 0.28, stop: 0.045 })
           spawn('star', right.x, right.y, e.boss ? 34 : 14, L.boxW * 0.6)
           pop(e.boss ? '¡Brilla la tabla!' : '¡Impecable!', 'good')
           if (e.boss) sfx('fanfare', 3)
@@ -716,6 +719,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
           mode = 'ending'
           endAt = now
           resetPointer()
+          feel.feedback(e.result.flags.cocinaImpecable ? 'large' : 'medium', { stop: 0, flash: e.result.flags.cocinaImpecable ? 0.2 : false })
           if (e.result.flags.cocinaImpecable) banner('¡Cocina impecable!')
           else {
             banner('¡Se fue la hora!')
@@ -808,8 +812,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     sfx('ui', true)
     game = createLavado()
     mode = 'play'
-    hitstop = 0
-    trauma = 0
+    feel.reset()
     particles.length = 0
     layers.clear()
     views.clear()
@@ -964,10 +967,6 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
 
     for (const c of Object.values(cards)) if (c.until && now >= c.until) hush(c)
 
-    if (trauma > 0 && !reduce) {
-      const mag = trauma * trauma * 10
-      stage.style.transform = `translate3d(${(Math.sin(now * 44) * mag).toFixed(1)}px,${(Math.cos(now * 57) * mag * 0.75).toFixed(1)}px,0)`
-    } else if (stage.style.transform) stage.style.transform = ''
   }
 
   // ---------- Dibujo ----------
@@ -1230,15 +1229,14 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     lastTs = ts
     if (paused || mode === 'intro' || mode === 'done') return
     now += dt
-    trauma = Math.max(0, trauma - dt * 2.4)
     for (let i = popList.length - 1; i >= 0; i--) {
       if (now >= popList[i].until) popList.splice(i, 1)[0].node.remove()
     }
-    // El hit-stop frena el juego, no las partículas ni la cámara
-    const slow = hitstop > 0 ? 0.08 : 1
-    hitstop = Math.max(0, hitstop - dt)
+    // La pausa de impacto frena el juego (y después devuelve el tiempo),
+    // no las partículas ni el temblor.
+    const gameDt = feel.advance(dt)
     if (mode === 'play') {
-      step(game, dt * slow)
+      step(game, gameDt)
       flush()
     } else if (mode === 'ending' && now - endAt >= 1.6) showSummary(game.result)
     // Burbujas que suben solas de la bacha para que la escena respire
@@ -1271,6 +1269,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
     destroy() {
       if (destroyed) return
       destroyed = true
+      feel.destroy()
       resetPointer()
       ac.abort()
       ro?.disconnect()

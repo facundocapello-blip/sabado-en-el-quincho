@@ -141,6 +141,10 @@ test('vibración: respeta el ajuste y no apila zumbidos', () => {
   assert.equal(haptic('large', win), false)
   assert.equal(calls.length, 2)
   assert.equal(haptic('small', fakeWin()), false, 'sin API de vibración no rompe')
+  const cold = fakeWin({ vibrate: () => { throw new Error('no debería llamarse') } })
+  cold.navigator.userActivation = { hasBeenActive: false }
+  cold.tick(500)
+  assert.equal(haptic('large', cold), false, 'antes del primer gesto no se pide vibración')
 })
 
 test('squash termina exactamente en 1 1 y cancela el anterior en el mismo nodo', () => {

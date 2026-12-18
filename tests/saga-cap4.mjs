@@ -666,7 +666,11 @@ test('vista: prefers-reduced-motion apaga el shake; sin esa preferencia hay micr
     assert.equal(dom.container.children[0].classList.contains('c4--rm'), reduceMotion)
     dom.fire(dom.byAct('start'), 'click')
     let any = false
-    framesUntil(dom, () => dom.byAct('seguir'), () => { any ||= Boolean(dom.byCls('c4-stage').style.transform) })
+    framesUntil(dom, () => dom.byAct('seguir'), () => {
+      // El temblor común (saga/feel.mjs) usa las propiedades independientes translate/rotate.
+      const st = dom.byCls('c4-stage').style
+      any ||= Boolean(st.translate || st.rotate)
+    })
     handle.destroy()
     return any
   }

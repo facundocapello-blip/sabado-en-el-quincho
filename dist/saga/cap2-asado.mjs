@@ -25,6 +25,7 @@ import {
   toFinishPayload,
 } from './cap2-reglas.mjs'
 import { getBackdrop } from './fondos.mjs'
+import { createFeel } from './feel.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
 const FONT_NUNI = new URL('../vendor/nunito-latin-900-normal.woff2', import.meta.url).href
@@ -364,8 +365,8 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
   let reported = false
   let lastResult = null
   let endAt = 0
-  let hitstop = 0
-  let trauma = 0
+  // Temblor sobre la escena completa, destello sobre el cuadro 16:9.
+  const feel = createFeel({ win, shakeTarget: stage, flashHost: board, reduce })
   let dispHeat = 0
   let nextSizzle = 0
   let fanSwingAt = -9
@@ -510,11 +511,13 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
   }
 
   // ---------- Game Feel & Feedback ----------
+  // Capa común (saga/feel.mjs): respeta los ajustes de temblor, destellos y vibración.
   function addTrauma(amount) {
-    if (!reduce) trauma = clamp(trauma + amount, 0, 1)
+    feel.addTrauma(amount)
+    feel.haptic(amount >= 0.4 ? 'medium' : 'small')
   }
   function triggerHitStop(sec) {
-    if (!reduce && hitstop <= 0) hitstop = sec
+    feel.hitStop(sec)
   }
   function pop(text, x, y, kind = '') {
     const n = el('div', `c2-pop${kind ? ` c2-pop--${kind}` : ''}`, { text })
@@ -597,8 +600,8 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           break
         }
         case 'flare': {
-          addTrauma(0.45)
-          triggerHitStop(0.045)
+          // Llamarada: golpe medio con destello cálido.
+          feel.feedback('medium', { trauma: 0.45, flash: 0.16, color: '#ffc27a' })
           spawn('spark', L.bw * 0.5, L.bh * 0.82, 24)
           spawn('smoke', L.bw * 0.5, L.bh * 0.72, 10)
           pop('¡Llamarada!', L.bw * 0.5, L.bh * 0.42, 'bad')
@@ -690,8 +693,8 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           tongFx = { x: p.x, y: p.y, at: now, kind: 'serve' }
           boardBadge.textContent = `Tabla · ${servedCount}/4`
           if (e.perfect) {
-            triggerHitStop(0.055)
-            addTrauma(0.36)
+            // El corte a punto es el acierto estrella del capítulo.
+            feel.feedback('medium', { trauma: 0.42, stop: 0.07, flash: 0.12 })
             spawn('star', p.x, p.y - 14, 16)
             pop('¡A PUNTO!', p.x, p.y - L.cutSize * 0.48, 'good c2-pop--big')
           } else {
@@ -712,8 +715,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           const c = game.cuts.find((x) => x.id === e.id)
           const p = L.slots[c.slot]
           vcut(e.id).leave = { kind: 'burn', at: now, fromX: p.x, fromY: p.y }
-          addTrauma(0.42)
-          triggerHitStop(0.05)
+          feel.feedback('large', { trauma: 0.55, stop: 0.08, flash: 0.14, color: '#ff9a6b' })
           spawn('smoke', p.x, p.y - 10, 18)
           pop('¡Al carbón!', p.x, p.y - L.cutSize * 0.48, 'bad c2-pop--big')
           sfx('lose')
@@ -745,7 +747,8 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           const c = game.cuts.find((x) => x.id === e.id)
           const p = L.slots[c.slot]
           vcut(e.id).leave = { kind: 'steal', at: now, fromX: p.x, fromY: p.y, side: loisView.side }
-          addTrauma(0.42)
+          // Robo de Lois: pausa marcada para que se lea quién se llevó qué.
+          feel.feedback('large', { trauma: 0.55, stop: 0.09, flash: 0.14, color: '#ffb199' })
           pop('¡Se lo llevó Lois!', p.x, p.y - L.cutSize * 0.48, 'bad c2-pop--big')
           sfx('loisBark')
           break
@@ -756,6 +759,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           endAt = now
           const good = e.result.stars >= 2
           banner(good ? '¡Aplauso para el asador!' : '¡A la mesa igual!')
+          feel.feedback(good ? 'large' : 'medium', { stop: 0, flash: good ? 0.2 : false })
           if (good) {
             spawn('star', L.bw * 0.35, L.bh * 0.4, 16)
             spawn('star', L.bw * 0.65, L.bh * 0.4, 16)
@@ -862,8 +866,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     dispHeat = game.heat
     mode = 'play'
     lastResult = null
-    hitstop = 0
-    trauma = 0
+    feel.reset()
     servedCount = 0
     tongFx = null
     particles.length = 0
@@ -1046,15 +1049,6 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       loisBtn.style.transform = `translate3d(0,${Math.round(drop - hop)}px,0) scale(${1 - u * 0.15})`
     }
 
-    // Trauma screen shake suave sobre `.c2-stage` (solo visual, sin mover hitboxes lógicos)
-    if (trauma > 0 && !reduce) {
-      const mag = trauma * trauma * 10
-      const ox = Math.sin(now * 44) * mag
-      const oy = Math.cos(now * 57) * mag * 0.75
-      stage.style.transform = `translate3d(${ox.toFixed(1)}px,${oy.toFixed(1)}px,0)`
-    } else if (stage.style.transform) {
-      stage.style.transform = ''
-    }
   }
 
   // ---------- Dibujo Canvas AAA (solo efectos de fuego, cortes Pixar, tabla, pinzas y partículas) ----------
@@ -1478,7 +1472,6 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     if (paused) return
 
     now += rawDt
-    if (trauma > 0) trauma = Math.max(0, trauma - rawDt * 2.4)
 
     // Popups DOM vencidos
     for (let i = popList.length - 1; i >= 0; i--) {
@@ -1488,12 +1481,9 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
       }
     }
 
-    // Hit-stop escala el gameplay pero deja decaer el trauma y animar partículas suavemente
-    let dt = rawDt
-    if (hitstop > 0) {
-      hitstop = Math.max(0, hitstop - rawDt)
-      dt = rawDt * 0.08
-    }
+    // Pausa de impacto: el juego va lento y después recupera ese tiempo;
+    // temblor y partículas siguen en tiempo real.
+    const dt = feel.advance(rawDt)
 
     if (mode === 'play' && game) {
       step(game, dt)
@@ -1552,6 +1542,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
     destroy() {
       if (destroyed) return
       destroyed = true
+      feel.destroy()
       ac.abort()
       ro?.disconnect?.()
       if (raf) win.cancelAnimationFrame?.(raf)

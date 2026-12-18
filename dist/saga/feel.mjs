@@ -69,6 +69,8 @@ export function haptic(kind = 'small', win = globalThis) {
   if (!settings.haptics) return false
   const nav = win?.navigator
   if (typeof nav?.vibrate !== 'function') return false
+  // Chrome bloquea (y lo anota en consola) toda vibración antes del primer toque.
+  if (nav.userActivation && !nav.userActivation.hasBeenActive) return false
   const t = (win.performance?.now?.() ?? Date.now())
   // Dos impactos casi juntos se sienten como uno: no apilar zumbidos.
   if (t - lastBuzz < 55 && kind !== 'large') return false
