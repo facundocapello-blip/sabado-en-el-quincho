@@ -2,28 +2,25 @@
 
 ## Continuidad
 
-- Fecha: 2026-12-16
-- Herramienta: Antigravity (integrando ola paralela W6 con Opus y Astra 6.3 Ultra)
-- Rama de trabajo: `saga/w1-mapa-y-cap5`
+- Fecha: 2026-12-18
+- Herramienta: Claude Code (Opus 5.5) · pasada de game feel AAA en toda la saga
+- Rama de trabajo: `saga/w1-mapa-y-cap5` (trabajo hecho en `feel/juice-aaa`, worktree `proyectos/Sabado-feel`, integrado por fast-forward)
 - Publicado: https://facundocapello-blip.github.io/sabado-en-el-quincho/ (GitHub Pages público, auto-deploy desde `saga/w1-mapa-y-cap5` → `./dist/`; V1 rollback en `main` / etiqueta `entrega-1` y ChatGPT Site `https://sabado-en-el-quincho.facucape.chatgpt.site`)
-- Otra versión: `/cinematicas/` es una copia de `dist/` de la rama `saga/w7-cinematicas` (las seis cinemáticas). No editarla acá; si Facundo la aprueba, mergear esa rama y borrar la carpeta
-- Commit base: `9b1a9e7`
-- Sin commitear: nada (carpeta `Capellos Game/` sin rastrear conservada intacta)
-- En curso: nada (ola paralela W6 100% integrada y verificada en `saga/w1-mapa-y-cap5`)
-- **Worktrees en disco (todos ya integrados en `saga/w1-mapa-y-cap5`, listos para podar cuando Facundo confirme):**
-  - `Sabado-w6-cap5-3d` (`saga/w6-cap5-3d-aaa`, `ad77bd4` — integrado en `11749f2`)
-  - `Sabado-w6-polish-audio` (`saga/w6-polish-y-juice`, `3880e45` — integrado en `9b1a9e7`)
-  - `Sabado-w2-mellis` (W2), `Sabado-w4-cap1-cap3` (W4), `Sabado-w5-cap6-postal` (W5).
-- **Qué se hizo:**
-  - **Integración unificada AAAA de toda la saga 6/6 + Mapa + Postal + Audio (`11749f2`, `9b1a9e7`):** merge limpio con 0 conflictos de las tres ramas paralelas sobre `saga/w1-mapa-y-cap5`:
-    - **Cap. 5 «¡A la mesa!» 3D AAAA (`saga/w6-cap5-3d-aaa`, Opus · 4 commits `fbbf7d7..ad77bd4`):** sol bajo de atardecer horneado con sombras largas y guirnalda/brasas sin luces extra por cuadro; Facu con inclinación/peso y tabla con inercia; Lois canela con pecho blanco (acecho, galope, seguimiento visual y aviso «!») y Kichi pelo oscuro (tensión antes del gol, festejo con papelitos y aviso «!»); patada con anticipación de 0,09 s, esquive justo («¡Dejaste pagando a Lois!»), hit-stop, cámara acompañante, humo/brasas/vapor/papelitos, remate visible 1,75 s antes de la tarjeta, reloj visible, título que se retira al jugar y HUD táctil ampliado (`#pad`, `#action`); `tests/partida.cjs` y `tests/escena.cjs` actualizados para entrar desde el mapa.
-    - **Cap. 6 «¿Quién lava los platos?» + Postal Final + Mapa + Audio AAAA (`saga/w6-polish-y-juice`, Astra 6.3 Ultra · 6 commits `7402022..3880e45`):** audio diferenciado por gesto (frotar, enjuagar, brillo, navegación del mapa, disparo de postal) con corte real al mutear y recuperación tras suspensión; Cap. 6 con espuma por trazo acotada al área lavable, plato sin recorte, vuelo limpio al escurridor y control táctil recuperable; Mapa con señales numeradas sobre el camino sin solapes ni corte en móvil; Postal Final revelada con cámara, globos despejados de los 11 retratos y márgenes estables al volver con foco.
-    - **Cap. 4 «¡Quilombo con las mellis!» AAAA (`fcdd052`, `6d1714d`, Antigravity):** defringe en 17 sprites `.webp`, globo de Luisa en carril izquierdo sin invadir a Ema, «¡Hay que compartir!» arriba de ambas sillitas, popups acotados/escalonados, corazones sobre las cabezas, vaso sobre bandeja con halo de ventana de atajada, tangente en cuchara/tenedor, animación Disney y Kichi GPU (`--jx`, sin layout thrash).
-  - **Cap. 1 (`635a9a8`, `5ca4c67`), Cap. 2 (`e6ca44e`) y Cap. 3 (`bd5c8e4`):** auditados AAA y verificados en smoke E2E tras el merge unificado sin regresiones.
-- **Pruebas reales (ejecutadas sobre el árbol unificado `9b1a9e7`):**
-  - `node --test tests/*.mjs` (`rutas`, `saga-cap1-3`, `saga-cap2`, `saga-cap4`, `saga-cap6`, `saga-contrato`, `saga-mapa`) → **146/146 pasaron** (`0` fallos, 5,8 s).
-  - `node tests/partida.cjs escritorio` y `node tests/partida.cjs movil` en Chrome real con GPU (mapa → Cap. 5 atajo → tarjeta → revancha → mapa) → **OK escritorio y móvil sin solapes ni errores**.
-  - QA E2E en Chrome real (`1280×720` y `844×390` táctil) recorriendo Mapa → Cap. 1–6 → Postal Final → **`0` errores/advertencias de consola, `0` fallos de red/404, `0` imágenes rotas**, y revisión visual de 10 capturas clave.
+- Otra versión: `/cinematicas/` es una copia de `dist/` de la rama `saga/w7-cinematicas` (las seis cinemáticas). No editarla acá
+- Commit base: `c49abc8`
+- Sin commitear: nada (carpeta `Capellos Game/` sin rastrear conservada intacta en la carpeta principal)
+- En curso: nada
+- **Qué se hizo (game feel AAA, 4 commits `d8fcd4b..c49abc8`):**
+  - **`dist/saga/feel.mjs` (nuevo):** capa común de feel por tiers (`small` / `medium` / `large`): temblor por trauma² con senos y giro sobre `translate`/`rotate`/`scale` (no pisa ningún `transform`), pausa de impacto que se extiende sin reiniciarse (máx. 0,15 s) y `advance()` que **devuelve el tiempo** (el reloj de la partida queda exacto), destellos limitados a 3/s (WCAG 2.3.1) con modo tinte, vibración corta que espera el primer gesto, squash que vuelve exacto a reposo y `installPressFeel` (todos los botones se hunden y rebotan).
+  - **Ajustes «Efectos» en el mapa** (botón de deslizadores junto al sonido): temblor Fuerte/Suave/Nada, destellos Normales/Suaves, vibración Sí/No (sólo si el equipo vibra), con demo en vivo; en memoria de sesión (sin persistencia). Con `prefers-reduced-motion` el temblor queda apagado.
+  - **Cap. 1 y 3** (escenario común de `cap1-compras.mjs`): tiers por evento (producto nuevo medio, lista completa y mesa servida grandes, errores medios con tinte), chispas proporcionales, estrellas del resultado que entran de a una con tic y vibración; se quitó el congelado de un cuadro que saltaba.
+  - **Cap. 2, 4 y 6:** sus tres temblores/pausas propios pasan a la capa común; remates con su tier (corte a punto, robo de Lois, al carbón, atajadón, carne a las mellis, tabla limpia, finales). Abanico de Cap. 2 con squash (acción repetida: casi sin cámara).
+  - **Cap. 5:** sólo vibración (patada, esquive, pérdida, servida) y la fuerza de temblor respeta el ajuste (`escena.mjs`, una línea). **Ojo integración `cap5/rig-piloto`:** esa rama reemplaza el temblor por `camara.shake(n)`; al mergear, aplicar `shakeScale()` de `saga/feel.mjs` sobre la magnitud de `camara-quincho.mjs`.
+  - Postal: vibra al revelarse.
+- **Pruebas reales (árbol `c49abc8`):**
+  - `node --test tests/*.mjs` → **158/158** (incluye `tests/saga-feel.mjs`, 12 pruebas: dos golpes a 30 ms, trauma a 0 en 1/decay, reposo exacto, 3 destellos/s, reloj exacto con `advance`).
+  - `node tests/feel.cjs escritorio|movil|reducido` (Chrome real, nuevo) → **OK los tres**: cabecera sin solapes, presión que vuelve a reposo, demo de ajustes viva, Cap. 1/2/3/4/6 sin errores de consola.
+  - `node tests/partida.cjs escritorio` y `movil` → **OK** (el primer intento de cada uno falló por tiempos con la PC cargada; los reintentos pasan limpios). `node tests/escena.cjs` → sin errores.
 - **Errores pendientes:**
   - Probar en **celular físico real** (iOS/Android horizontal) desde la URL pública de GitHub Pages para validar tacto, audio en WebKit/Chrome móvil y 60/30 fps reales en Cap. 5 3D.
   - Sumar fotos de **Mami (Luisa), Mery y Martu** para reemplazar sus iniciales (`LU`, `ME`, `MA`) y completar 11/11 retratos Pixar.
@@ -34,4 +31,4 @@
   - Prohibido pegar sprites estáticos parados cortados detrás de muebles; todos los personajes en escena deben estar vivos y animados.
   - En Cap. 1, esquivar el carbón mojado es siempre una decisión activa (vereda/teclado/otro puesto), nunca auto-esquiva por tocar el producto.
   - Ninguna foto real ni `Capellos Game/` en el repositorio. Facundo autorizó (2026-12-16) el repo público `facundocapello-blip/sabado-en-el-quincho` y GitHub Pages continuo: **todas las IAs deben pushear cada avance verificado a `origin saga/w1-mapa-y-cap5`** para mantener el link siempre actualizado.
-- **Próxima tarea:** prueba en celular físico real sobre el link en vivo de GitHub Pages; si Facundo trae observaciones del móvil o las 3 fotos faltantes (Luisa, Mery, Martu), aplicarlas y podar los worktrees ya integrados.
+- **Próxima tarea:** probar el feel en celular físico real (vibración Android, temblor y destellos; ajustar tiers si algo marea o queda corto) y prueba en celular físico real sobre el link en vivo de GitHub Pages; si Facundo trae observaciones del móvil o las 3 fotos faltantes (Luisa, Mery, Martu), aplicarlas y podar los worktrees ya integrados.
