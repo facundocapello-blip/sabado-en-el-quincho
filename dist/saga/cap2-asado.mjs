@@ -595,6 +595,8 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           spawnGust()
           spawn('spark', L.bw * 0.5, L.bh * 0.84, e.zone === 'verde' ? 12 : 7)
           addTrauma(e.zone === 'verde' ? 0.14 : 0.08)
+          // Toque repetido: lo vende el abanico que se aplasta, no la cámara.
+          feel.squash(fanBtn, e.zone === 'verde' ? 0.16 : 0.1, 220)
           sfx('ui', e.zone === 'verde')
           if (e.combo >= 2) pop(`¡Ritmo x${e.combo}!`, L.bw * 0.5, L.bh * 0.39, 'good')
           break

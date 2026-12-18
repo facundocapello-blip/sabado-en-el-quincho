@@ -1,6 +1,7 @@
 import * as pc from './vendor/playcanvas.min.mjs'
 import {furniture,blocked,KICK_HIT} from './reglas.mjs'
 import {tenir} from './cpu.mjs'
+import {shakeScale} from './saga/feel.mjs'
 
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const lerp=(a,b,t)=>a+(b-a)*t
@@ -608,7 +609,7 @@ export async function stage(canvas,update){
     cam.punch=still?0:Math.max(0,cam.punch-rdt*.12)
     trauma=Math.max(0,trauma-rdt*2.3)
     cam.shakeT+=rdt*30
-    const mag=still?0:trauma*trauma*.26
+    const mag=still?0:trauma*trauma*.26*shakeScale()
     frame(Math.sin(cam.shakeT*1.7)*mag,Math.sin(cam.shakeT*2.3)*mag)
 
     ps.setPosition(p.x,.015,p.z);ring.setPosition(p.x,.024,p.z)

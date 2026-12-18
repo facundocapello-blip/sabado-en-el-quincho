@@ -331,7 +331,10 @@ export function installPressFeel(root, { win = globalThis, reduce = false } = {}
     if (b) press(b)
   }, opts)
   const up = () => { const b = held; held = null; release(b) }
-  for (const name of ['pointerup', 'pointercancel']) win.addEventListener?.(name, up, opts)
+  // Cualquier fin de gesto suelta el botón: con emulación táctil o un scroll,
+  // algunos navegadores no mandan pointerup al mismo objetivo.
+  for (const name of ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup', 'blur']) win.addEventListener?.(name, up, opts)
+  root.addEventListener('click', up, opts)
   root.addEventListener('keydown', (e) => {
     if (e.repeat || (e.key !== 'Enter' && e.key !== ' ')) return
     const b = pick(e.target)
