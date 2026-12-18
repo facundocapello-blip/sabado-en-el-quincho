@@ -140,11 +140,18 @@ Todos salen sonriendo, aun en la peor foto. Dos botones: **Otra vez** (arranca e
 
 ## 6. Entrada y límites con el juego actual
 
-- Botón secundario **«En un minuto»** junto a «Postal» en el mapa, disponible siempre. Si el módulo no carga, el botón no aparece.
+- **Página propia con link propio.** No hay botón en el mapa. Sumarlo al juego principal es una decisión posterior de Facundo, coordinada con Antigravity.
 - No se agrega a la lista de capítulos: cambiaría el 6/6 y las estrellas de la campaña. No da ni quita estrellas, ni desbloquea nada.
 - Carpeta propia (`dist/saga/minuto/`), con la misma firma de montaje y limpieza que los capítulos y la postal.
 - Reglas puras separadas de la vista, probadas con `node --test`. El azar sale de una semilla: misma semilla, misma partida.
-- Reutiliza la capa de efectos (`feel.mjs`), el sonido (`audio.mjs`) y los fondos existentes. Si falta un sonido, se agrega sin cambiar los actuales.
+- Reutiliza la capa de efectos (`feel.mjs`), el sonido (`audio.mjs`) y los fondos existentes.
+
+### Convivencia con Antigravity
+
+- **[F]** Este modo va por aparte, porque Antigravity está trabajando en el mismo proyecto. Según `local/produccion-visual/ESTADO-ARTE.md` (18/12), tiene a cargo el proyecto completo y un piloto propio de «La Parrilla» con un Lale nuevo.
+- Este modo trabaja solo en la rama `saga/minuto` y la carpeta `proyectos/Sabado-minuto`. No escribe en `local/`, ni en las otras ramas, ni en la carpeta principal.
+- Los archivos del juego actual se usan sin modificarlos. Lo nuevo va en archivos nuevos; si hace falta otro sonido, va en la carpeta del modo. De los archivos compartidos solo cambia `ESTADO.md`, para registrar el avance en esta rama.
+- **[P]** Las escenas 1 y 4 usan a Lale y quedan en espera: no se dibuja otro Lale ni se construye otra parrilla hasta que Facundo cierre el piloto de Antigravity. Ahí se decide si la escena 1 toma ese Lale, se simplifica o se saca.
 
 ## 7. Arte
 
@@ -153,23 +160,22 @@ Ya está: las 6 caras de cada melli en la sillita, la cuchara, el vaso volando, 
 | Etapa | Dibujos nuevos |
 |---|---|
 | 1 | Valen señalando a Ema; Valen señalándose; mancha de puré; Lois echado con 4 panzas |
-| 2 | Lale de medio cuerpo con pinza: espera, voltea, esconde; ristra de chorizos; cola de Lois |
-| 3 | Martu: 4 cuadros caminando, agachada, baile de equilibrio, festejo; sillón; Kichi sentado, tenso y en el salto; Kichi con Martu a los hombros; almohadón |
-| 4 | Lale con la tabla: 4 cuadros corriendo, 2 saltando, 1 trastabillando; Martu corriendo (4) y con el brazo en alto; pelota; panorámica; poses y manchas de la foto |
+| 2 | Martu: 4 cuadros caminando, agachada, baile de equilibrio, festejo; sillón; Kichi sentado, tenso y en el salto; Kichi con Martu a los hombros; almohadón |
+| 3 (en espera) | Lale de medio cuerpo con pinza: espera, voltea, esconde; ristra de chorizos; cola de Lois |
+| 3 (en espera) | Lale con la tabla: 4 cuadros corriendo, 2 saltando, 1 trastabillando; Martu corriendo (4) y con el brazo en alto; pelota; panorámica; poses y manchas de la foto |
 
 - Cada personaje nuevo se dibuja a partir de su pose actual como referencia. Misma altura, luz y apoyo de pies en todos los cuadros.
-- **Martu [P]:** personaje original de 4 años con delantal naranja, sin usar ninguna foto. El nombre ya figura en el juego publicado. Si Facundo prefiere que se le parezca, lo decide antes de la etapa 3; ninguna foto entra al repositorio.
+- **Martu [P]:** personaje original de 4 años con delantal naranja, sin usar ninguna foto. El nombre ya figura en el juego publicado. Si Facundo prefiere que se le parezca, lo decide antes de la etapa 2; ninguna foto entra al repositorio.
 - Nadie queda quieto: respiración, parpadeo o rebote siempre.
 - Peso máximo agregado por todo el modo: 2 MB. Cada escena carga lo suyo mientras se juega la anterior.
 
 ## 8. Etapas
 
-1. **Prueba del toque:** solo la escena 3, con su remate, la panza de Lois y «Otra vez». Como hay solo 7 errores posibles, la panza usa una escala provisoria: 0, 1–2, 3–4, 5 o más. Facundo la prueba en su iPhone. Si el toque no divierte, se cambia la mecánica antes de dibujar más.
-2. **La parrilla** y el pase entre escenas.
-3. **La tele**, con Martu.
-4. **¡A la mesa!**, la foto final y el botón del mapa.
+1. **Prueba del toque:** solo la escena 3 (las mellis), con su remate, la panza de Lois y «Otra vez». Como hay solo 7 errores posibles, la panza usa una escala provisoria: 0, 1–2, 3–4, 5 o más. Facundo la prueba en su iPhone. Si el toque no divierte, se cambia la mecánica antes de dibujar más.
+2. **La tele**, con Martu, y el pase entre escenas.
+3. **En espera del piloto de Antigravity:** la parrilla, ¡A la mesa! y la foto final.
 
-Hasta la etapa 4 el botón no aparece en el mapa: se entra por un link propio. **Publicar ese link necesita el OK de Facundo cada vez.**
+**Publicar el link de prueba necesita el OK de Facundo cada vez.**
 
 **Dependencia:** la rama sale de `feel/juice-aaa`, que tiene 5 commits todavía sin publicar. Integrar este modo lleva también esos cambios.
 
