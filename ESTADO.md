@@ -9,7 +9,7 @@
 - Otra versión: `/cinematicas/` es una copia de `dist/` de la rama `saga/w7-cinematicas` (las seis cinemáticas). No editarla acá
 - Commit base: `c49abc8`
 - Sin commitear: nada (carpeta `Capellos Game/` sin rastrear conservada intacta en la carpeta principal)
-- En curso: nada
+- En curso: Claude Code · rama `saga/minuto` (worktree `proyectos/Sabado-minuto`) · modo corto «El sábado en un minuto»; solo diseño, pendiente de aprobación: `docs/superpowers/specs/2026-12-18-sabado-en-un-minuto-design.md`
 - **Qué se hizo (game feel AAA, 4 commits `d8fcd4b..c49abc8`):**
   - **`dist/saga/feel.mjs` (nuevo):** capa común de feel por tiers (`small` / `medium` / `large`): temblor por trauma² con senos y giro sobre `translate`/`rotate`/`scale` (no pisa ningún `transform`), pausa de impacto que se extiende sin reiniciarse (máx. 0,15 s) y `advance()` que **devuelve el tiempo** (el reloj de la partida queda exacto), destellos limitados a 3/s (WCAG 2.3.1) con modo tinte, vibración corta que espera el primer gesto, squash que vuelve exacto a reposo y `installPressFeel` (todos los botones se hunden y rebotan).
   - **Ajustes «Efectos» en el mapa** (botón de deslizadores junto al sonido): temblor Fuerte/Suave/Nada, destellos Normales/Suaves, vibración Sí/No (sólo si el equipo vibra), con demo en vivo; en memoria de sesión (sin persistencia). Con `prefers-reduced-motion` el temblor queda apagado.
