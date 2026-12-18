@@ -109,17 +109,19 @@ export function createFeel({
   shakeTarget = null,
   flashHost = null,
   reduce = false,
-  maxOffset = [11, 7],
-  maxRoll = 0.55,
+  maxOffset = [16, 11],
+  maxRoll = 0.7,
   decay = 1.6,
 } = {}) {
   let trauma = 0
-  let phase = 0
+  // Fase al azar: el primer cuadro de un temblor nunca cae en cero.
+  let phase = Math.random() * 100
   let stopLeft = 0
   let stopSlow = 1
   let zoom = 0
   let clock = 0
   let dirty = false
+  let debt = 0
   let flashNode = null
   let destroyed = false
   const flashTimes = []
@@ -185,6 +187,27 @@ export function createFeel({
     return scale
   }
 
+  /**
+   * Delta de juego para este cuadro: lento durante la pausa de impacto y, al
+   * terminar, devuelve ese tiempo de a poco (hasta +50 %). El reloj de la
+   * partida suma exactamente el tiempo real y no hay salto de un cuadro.
+   */
+  function advance(rawDt = 0.016) {
+    // Sin recortar: el capítulo decide cómo tratar un cuadro largo.
+    const dt = Math.max(0, rawDt)
+    const scale = update(dt)
+    if (scale < 1) {
+      debt += dt * (1 - scale)
+      return dt * scale
+    }
+    if (debt > 0) {
+      const pay = Math.min(debt, dt * 0.5)
+      debt -= pay
+      return dt + pay
+    }
+    return dt
+  }
+
   function ensureFlash() {
     if (flashNode || !doc) return flashNode
     const host = flashHost || shakeTarget?.parentNode
@@ -240,6 +263,7 @@ export function createFeel({
 
   function reset() {
     trauma = 0
+    debt = 0
     stopLeft = 0
     stopSlow = 1
     zoom = 0
@@ -257,7 +281,7 @@ export function createFeel({
   }
 
   return {
-    addTrauma, hitStop, flash, feedback, update, reset, destroy, timeScale,
+    addTrauma, hitStop, flash, feedback, update, advance, reset, destroy, timeScale,
     squash: (node, amount, ms) => squash(node, amount, ms, reduce),
     haptic: (kind) => haptic(kind, win),
     get trauma() { return trauma },

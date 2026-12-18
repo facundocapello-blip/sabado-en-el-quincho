@@ -60,6 +60,23 @@ test('dos golpes a 30 ms: el tiempo vuelve a 1,0 justo después de la pausa más
   assert.ok(feel.stopLeft <= MAX_HIT_STOP + 1e-9, 'pausa recortada a 0,15 s')
 })
 
+test('advance: la pausa de impacto no regala ni roba tiempo de partida', () => {
+  const feel = createFeel({ win: fakeWin(), shakeTarget: fakeNode() })
+  let game = 0, real = 0
+  const dt = 1 / 60
+  for (let i = 0; i < 120; i++) {
+    if (i === 10 || i === 11 || i === 40) feel.feedback(i === 40 ? 'large' : 'medium')
+    game += feel.advance(dt)
+    real += dt
+  }
+  assert.ok(Math.abs(game - real) < 1e-9, `reloj ${game} vs real ${real}`)
+  feel.hitStop(0.1)
+  assert.ok(feel.advance(dt) < dt * 0.1, 'durante la pausa el juego casi no avanza')
+  for (let i = 0; i < 6; i++) feel.advance(dt)
+  assert.ok(feel.advance(dt) > dt, 'al salir devuelve el tiempo')
+  assert.ok(feel.advance(dt) <= dt * 1.5 + 1e-9, 'sin saltos de más de 50 %')
+})
+
 test('el trauma llega a 0 en 1/decay segundos y la capa vuelve exactamente a reposo', () => {
   const target = fakeNode()
   const feel = createFeel({ win: fakeWin(), shakeTarget: target, decay: 1.6 })
