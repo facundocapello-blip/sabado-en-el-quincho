@@ -1,6 +1,6 @@
 # El sábado en un minuto · diseño
 
-Fecha: 2026-12-18 · Rama: `saga/minuto` (sale de `feel/juice-aaa`, `896a430`) · Estado: **pendiente de aprobación de Facundo**
+Fecha: 2026-12-18 · Rama: `saga/minuto` (sale de `feel/juice-aaa`, `896a430`) · Estado: **aprobado por Facundo el 2026-12-18; etapa 1 construida, falta su prueba en iPhone**
 
 Marcas: **[F]** lo decidió Facundo · **[P]** propuesta de Claude, corregible.
 
@@ -97,8 +97,8 @@ Los tiempos son puntos de partida **[P]**; se ajustan jugando.
 
 1. La cuchara vuela de un lado al otro por arriba de las dos. Ida y vuelta completa: 1,6 s.
 2. Abre la boca una sola por vez. Son 6 bocados, con orden variado según la semilla y nunca más de 2 seguidos para la misma.
-3. **Valen avisa:** 0,5 s antes señala a quién le toca; si le toca a ella, se señala a sí misma.
-4. **Tocar sobre la boca abierta:** la cuchara aterriza y ella mastica feliz. Cuenta como «sobre la boca» el último 25 % del recorrido de ese lado.
+3. **Valen avisa:** 0,5 s antes señala a quién le toca; si le toca a ella, levanta el dedo («¡yo!»).
+4. **Tocar sobre la boca abierta:** la cuchara aterriza y ella mastica feliz. Cuenta como «sobre la boca» el último 25 % del recorrido de ese lado. Un aro punteado marca el lugar y se pone dorado cuando hay que tocar.
 5. **Ema acelera:** cuando come, aplaude y la cuchara va un 8 % más rápido, con un tope de 1,3 s por ida y vuelta.
 6. **Tocar mal:** puré en la nariz de la más cercana, que se ríe; lo que cae es para Lois. **No tocar en 2,2 s:** pone cara de fastidio y el bocado es para Lois.
 7. **Remate jugable, «compartir»:** las dos abren la boca juntas y la cuchara baja a 2,2 s por ida y vuelta. Tocando en el centro se parte en dos, comen a la vez, miran al techo y tiran un beso. Si a los 3,5 s no salió, comparten igual pero con puré en las dos narices, y cuenta un error.
@@ -159,7 +159,7 @@ Ya está: las 6 caras de cada melli en la sillita, la cuchara, el vaso volando, 
 
 | Etapa | Dibujos nuevos |
 |---|---|
-| 1 | Valen señalando a Ema; Valen señalándose; mancha de puré; Lois echado con 4 panzas |
+| 1 | Valen señalando a Ema; Valen con el dedo levantado; mancha de puré; Lois echado con 4 panzas |
 | 2 | Martu: 4 cuadros caminando, agachada, baile de equilibrio, festejo; sillón; Kichi sentado, tenso y en el salto; Kichi con Martu a los hombros; almohadón |
 | 3 (en espera) | Lale de medio cuerpo con pinza: espera, voltea, esconde; ristra de chorizos; cola de Lois |
 | 3 (en espera) | Lale con la tabla: 4 cuadros corriendo, 2 saltando, 1 trastabillando; Martu corriendo (4) y con el brazo en alto; pelota; panorámica; poses y manchas de la foto |

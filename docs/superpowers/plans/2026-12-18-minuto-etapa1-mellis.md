@@ -1,6 +1,6 @@
 # Etapa 1 · Las mellis — plan de implementación
 
-> **Para quien lo ejecute:** usar superpowers:executing-plans, tarea por tarea. Los pasos usan casillas (`- [ ]`).
+> **Para quien lo ejecute:** usar superpowers:executing-plans, tarea por tarea. Los pasos usan casillas (`- [x]`).
 
 **Goal:** la escena de las mellis, jugable con un toque en una página propia, para que Facundo pruebe el toque en su iPhone.
 
@@ -42,11 +42,11 @@
 - `s.fase`: `muestra | aviso | bocado | reaccion | avisoCompartir | compartir | remate | fin`; además `s.edad`, `s.quien`, `s.orden`, `s.errores`, `s.manchas.{ema,valen}`, `s.periodo`
 - Eventos: `muestra, aviso, abre, acierto, pure, fastidio, compartir, beso, fin`, con `quien` cuando corresponde
 
-- [ ] Escribir las pruebas: orden de 6 sin 3 iguales seguidas; misma semilla, misma partida; borde 0,75 de la zona; acierto, puré y fastidio; un solo resultado por bocado; toque ignorado fuera de `bocado`/`compartir`; aceleración con tope; compartir bien, mal y por tiempo; partida sin tocar = 7 errores; un `dt` enorme no saltea bocados; tocar sin parar rinde peor que jugar mirando en 200 semillas.
-- [ ] `node --test tests/minuto-mellis.mjs` → falla porque falta el módulo
-- [ ] Implementar
-- [ ] `node --test tests/minuto-mellis.mjs` → todo pasa
-- [ ] Commit
+- [x] Escribir las pruebas: orden de 6 sin 3 iguales seguidas; misma semilla, misma partida; borde 0,75 de la zona; acierto, puré y fastidio; un solo resultado por bocado; toque ignorado fuera de `bocado`/`compartir`; aceleración con tope; compartir bien, mal y por tiempo; partida sin tocar = 7 errores; un `dt` enorme no saltea bocados; tocar sin parar rinde peor que jugar mirando en 200 semillas.
+- [x] `node --test tests/minuto-mellis.mjs` → falla porque falta el módulo
+- [x] Implementar
+- [x] `node --test tests/minuto-mellis.mjs` → todo pasa
+- [x] Commit
 
 ### Task 2: Arte derivado
 
@@ -54,9 +54,9 @@
 
 **Produces:** Valen del mismo tamaño y anclaje que `valen_idle.webp`; las 4 panzas con el mismo lienzo y las patas en el mismo lugar.
 
-- [ ] Componer Valen desde `valen_idle`, `valen_hungry` y sus poses de pie; puré desde `cuchara_pure`; panzas deformando `lois/pose1`
-- [ ] Mirar la lámina ampliada: sin brazos de más, cortes visibles ni bordes sucios
-- [ ] Commit
+- [x] Componer Valen desde `valen_idle`, `valen_hungry` y sus poses de pie; puré desde `cuchara_pure`; panzas deformando `lois/pose1`
+- [x] Mirar la lámina ampliada: sin brazos de más, cortes visibles ni bordes sucios
+- [x] Commit
 
 ### Task 3: Escena y página
 
@@ -65,14 +65,14 @@
 **Interfaces — Consumes:** todo lo de Task 1; `createAudio()`, `createFeel()`, `prefersReducedMotion()`, `getBackdrop('cap4')`.
 **Produces:** `montarMellis({ container, audio, seed, muestra, onSalir }) → { destroy(), estado }`
 
-- [ ] Escribir `tests/minuto.cjs [escritorio|movil|safari|reducido]`: partida completa mirando (0 errores) y sin tocar (7); dos dedos; pausa que congela; girar pausa; 5 revanchas sin nodos de más; elementos clave dentro de pantalla; consola limpia; capturas en `local/`
-- [ ] Correrlo → falla porque falta la página
-- [ ] Implementar
-- [ ] Los cuatro modos pasan; revisar las capturas a ojo
-- [ ] Commit
+- [x] Escribir `tests/minuto.cjs [escritorio|movil|safari|reducido]`: partida completa mirando (0 errores) y sin tocar (7); dos dedos; pausa que congela; girar pausa; 5 revanchas sin nodos de más; elementos clave dentro de pantalla; consola limpia; capturas en `local/`
+- [x] Correrlo → falla porque falta la página
+- [x] Implementar
+- [x] Los cuatro modos pasan; revisar las capturas a ojo
+- [x] Commit
 
 ### Task 4: Cierre
 
-- [ ] `node --test tests/*.mjs` completo, sin regresiones sobre las 158
-- [ ] Repasar el diff completo contra el diseño
-- [ ] Actualizar `ESTADO.md` de la rama y commit. Sin push: publicar el link necesita el OK de Facundo
+- [x] `node --test tests/*.mjs` completo, sin regresiones sobre las 158
+- [x] Repasar el diff completo contra el diseño
+- [x] Actualizar `ESTADO.md` de la rama y commit. Sin push: publicar el link necesita el OK de Facundo

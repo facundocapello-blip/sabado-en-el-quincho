@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#2b1710">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="En un minuto">
+<meta name="robots" content="noindex">
+<title>El sábado en un minuto · Las mellis</title>
+<link rel="icon" href="data:,">
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#2b1710;overscroll-behavior:none}#app{position:fixed;inset:0}</style>
+</head>
+<body>
+<div id="app"></div>
+<script type="module">
+import { createAudio } from '../audio.mjs'
+import { montarMellis } from '../saga/minuto/mellis-escena.mjs'
+
+const q = new URLSearchParams(location.search)
+const escena = montarMellis({
+  container: document.querySelector('#app'),
+  audio: createAudio(),
+  seed: q.has('semilla') ? Number(q.get('semilla')) : undefined,
+})
+if (q.has('prueba')) globalThis.__minuto = escena
+</script>
+</body>
+</html>
