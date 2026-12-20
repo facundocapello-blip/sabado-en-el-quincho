@@ -4,7 +4,7 @@ Copiá todo lo que está abajo de la línea.
 
 ---
 
-Vas a continuar «Las mellis y Lois», un juego web corto de un toque, para celular acostado. El trabajo no es agregar cosas: es que **se sienta bien**. La versión 1.0.0 funciona, pero a Facundo, el dueño del proyecto, no lo convenció.
+Vas a continuar «Las mellis y Lois», un juego web corto de un toque, para celular acostado. El trabajo no es agregar cosas: es que **se sienta bien**. La versión 1.0.1 funciona, pero a Facundo, el dueño del proyecto, no lo convenció.
 
 ## Lo que dijo Facundo (esto manda)
 
@@ -30,6 +30,7 @@ Ema y Valen piden comida con un anillo que se llena; tocarlas en la zona dorada 
 - Pidiendo: `sin(t*(7+6a))`, de 2 a 4 rebotes por segundo, y al final un temblor `sin(t*43)`, casi 7 por segundo.
 - Cambio de gesto: corte seco a los 37 ms, sin preparación. Antes era un fundido que mostraba dos caras; el corte lo resolvió, pero puede haber sumado brusquedad.
 - Ritmo: cada pedido dura de 2 s a 1 s, con descansos de 0,2 a 1 s, y las dos pueden pedir a la vez.
+- Visto en la versión publicada: a los 6 segundos de empezar, sin tocar nada, la barra de Kichi ya pasó la mitad, hay un vaso cayendo, Lois saltando y dos carteles encimados («¡Se cansó!» y «¡Al piso!»). Es demasiado para alguien que recién abre el juego.
 
 **Lois** (`src/lois.mjs`)
 - Son cuatro dibujos (sentada, agachada, trote, salto) deformados con huesos. Entre dibujo y dibujo hay un corte con las caras alineadas: no existen poses intermedias.
@@ -49,7 +50,7 @@ Hipótesis para comprobar, no certezas: las mellis repiten un vaivén mecánico 
 ## Cuándo está terminado
 
 Cuando Facundo lo juega y dice que se siente bien. Antes de mostrárselo:
-- Un video de la versión 1.0.0 contra la nueva, a velocidad normal.
+- Un video de la versión 1.0.1 contra la nueva, a velocidad normal.
 - Alguien que no lo conozca entiende qué hacer en los primeros 10 segundos, sin explicación. Si no lo probaste con nadie, decilo.
 - `npm run probar` pasa y no hay errores de consola.
 

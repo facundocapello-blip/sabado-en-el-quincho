@@ -1,7 +1,7 @@
 // Teclado, mouse, caricia a Lois, pausa al girar y encuadre en varios tamaños.
 const { chromium } = require('playwright'), { ARCHIVO } = require('./partida.cjs'), assert = require('assert/strict')
 ;(async () => {
-  const out = process.argv[2], b = await chromium.launch({ channel: 'msedge' })
+  const out = process.argv[2] || require('os').tmpdir(), b = await chromium.launch({ channel: 'msedge' })
   try {
     const U = require('url').pathToFileURL(ARCHIVO.despues).href + '?prueba&semilla=21'
     for (const [w, h] of [[1366, 768], [667, 375], [1024, 768], [932, 430]]) {

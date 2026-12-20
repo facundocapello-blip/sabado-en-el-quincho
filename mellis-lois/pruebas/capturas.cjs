@@ -1,6 +1,6 @@
 const { abrir, jugarNueva } = require('./partida.cjs'), fs = require('fs')
 ;(async () => {
-  const out = process.argv[2], { b, p, errores, red } = await abrir('despues')
+  const out = process.argv[2] || require('os').tmpdir(), { b, p, errores, red } = await abrir('despues')
   try {
     await p.waitForFunction(() => window.__juego); await p.waitForTimeout(900)
     await p.screenshot({ path: out + '/c-titulo.png' })

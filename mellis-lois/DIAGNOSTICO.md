@@ -1,4 +1,4 @@
-# Las mellis y Lois: diagnóstico de la versión 1.0.0 (2026-12-20)
+# Las mellis y Lois: diagnóstico de la versión 1.0.1 (2026-12-20)
 
 **Opinión de Facundo después de jugarla:** las mellis se mueven muy rápido, Lois no termina de convencer y el juego no se siente bien. Lo de abajo es solo la parte técnica; el plan está en `PROMPT.md`.
 
