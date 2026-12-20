@@ -39,6 +39,12 @@ jobs:
           ref: cap5/rig-piloto
           path: rig
 
+      - name: Checkout rama Las mellis y Lois
+        uses: actions/checkout@v4
+        with:
+          ref: saga/mellis-lois
+          path: mellis
+
       - name: Armar sitio estático con todas las versiones
         run: |
           mkdir -p _site/cine-astra _site/rig-piloto
@@ -47,6 +53,8 @@ jobs:
           if [ -d v1/cinematicas ]; then cp -r v1/cinematicas _site/cinematicas; fi
           cp -r v2/dist/. _site/cine-astra/
           cp -r rig/dist/. _site/rig-piloto/
+          mkdir -p _site/mellis-lois
+          cp -r mellis/mellis-lois/publicar/. _site/mellis-lois/
           touch _site/.nojekyll
 
       - name: Configurar GitHub Pages
