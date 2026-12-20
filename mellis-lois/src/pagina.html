@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>Las mellis y Lois · Prueba</title>
+<style>
+@font-face{font-family:Lilita;src:url(%LILITA%)}
+@font-face{font-family:Nunito9;src:url(%NUNITO%);font-weight:900}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#2b1710;color:#fff4d2;font:400 18px/1.15 Lilita,system-ui,sans-serif;overscroll-behavior:none}
+#lienzo,#capa{position:fixed;inset:0;width:100%;height:100%}
+#lienzo{opacity:0;transition:opacity .25s;touch-action:none;display:block;cursor:pointer}
+body.listo #lienzo{opacity:1}
+#capa{pointer-events:none;overflow:hidden}
+.ficha{background:#2d1438ee;border:2px solid #ffe2a6;border-radius:14px;padding:5px 13px}
+#izq{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:flex;flex-direction:column;align-items:flex-start;gap:6px}
+#puntos{font-size:26px;line-height:1;min-width:74px;text-align:center}
+#racha{font-size:15px;color:#ffd443;transform-origin:0 50%}
+#enojo{position:absolute;right:calc(max(12px,env(safe-area-inset-right)) + 58px);top:max(10px,env(safe-area-inset-top));display:flex;align-items:center;gap:8px;padding:3px 12px 3px 4px}
+#enojo img{width:38px;height:38px;border-radius:50%;object-fit:cover;background:#e9c58f}
+#enojo b{display:block;font-weight:400;font-size:13px;margin-bottom:4px}
+#enojo span{display:block;width:112px;height:8px;border-radius:5px;background:#785a70;overflow:hidden}
+#enojo i{display:block;height:100%;border-radius:5px;background:#6edb8f;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s}
+#enojo[data-n="1"] i{background:#ffc23b}
+#enojo[data-n="2"] i{background:#ff5a3c}
+#aviso{position:absolute;left:50%;top:max(12px,env(safe-area-inset-top));transform:translate(-50%,-90px);background:#fff4d2;color:#49281f;border:3px solid #49281f;border-radius:16px;padding:6px 16px;font-size:18px;white-space:nowrap;transition:transform .2s cubic-bezier(.3,1.5,.5,1)}
+#aviso.ver{transform:translate(-50%,0)}
+#aviso.ojo{background:#ff8f3a;color:#2b1208}
+#aviso.bien{background:#ffd443}
+.cartel{position:absolute;left:0;top:0;opacity:0;font-size:25px;white-space:nowrap;color:#fff4d2;-webkit-text-stroke:5px #3a1a10;paint-order:stroke fill;will-change:transform}
+.cartel.bien{color:#ffd443;font-size:29px}
+.cartel.mal{color:#ff9a7d}
+.cartel.lois{color:#ffcf9a;font-size:31px}
+#onda{position:absolute;left:-32px;top:-32px;width:64px;height:64px;border:4px solid #fff4d2;border-radius:50%;opacity:0}
+/* Casi opaca a propósito: si tapara del todo, el navegador no dibujaría lo de abajo. */
+#telon{position:fixed;inset:0;background:#2b1710;opacity:.985;pointer-events:none}
+button{font:inherit;color:#49281f;background:#ffc63f;border:3px solid #49281f;border-radius:18px;min-height:52px;padding:8px 26px;box-shadow:0 5px 0 #8d482a;cursor:pointer;touch-action:manipulation}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #8d482a}
+button:focus-visible{outline:4px solid #fff;outline-offset:3px}
+button:disabled{filter:grayscale(.6);cursor:default}
+button.sec{background:#f8e8c2}
+button.gran{font-size:clamp(24px,7vh,36px);padding:10px 40px}
+#bpausa{position:fixed;right:max(12px,env(safe-area-inset-right));top:max(9px,env(safe-area-inset-top));width:48px;height:48px;min-height:0;padding:0;border-radius:50%;display:grid;place-items:center}
+#bpausa svg{width:20px}
+.tapa{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;background:#2b1710a8;padding:12px max(16px,env(safe-area-inset-right)) 12px max(16px,env(safe-area-inset-left))}
+#titulo{justify-content:space-between;background:linear-gradient(#2b1710cc,#2b171000 42%);pointer-events:none;padding-top:max(14px,4vh);padding-bottom:max(12px,3vh)}
+#titulo button{pointer-events:auto}
+#abajo{align-self:flex-end}
+.tapa h1{margin:0;font-weight:400;font-size:clamp(34px,12vh,76px);line-height:.95;text-shadow:0 4px 0 #49281f}
+.tapa p{margin:4px 0 0;font:900 clamp(14px,4.2vh,19px)/1.3 Nunito9,system-ui,sans-serif;text-shadow:0 1px 3px #000a}
+.fila{display:flex;flex-wrap:wrap;gap:14px;justify-content:center}
+.total{font-size:clamp(48px,17vh,96px);line-height:1;color:#ffd443;text-shadow:0 4px 0 #49281f}
+#final{background:#2b1710c4;gap:10px}
+#final .fila{align-items:center}
+#kichifin{height:clamp(56px,19vh,110px);border-radius:50%;background:#e9c58f;border:3px solid #ffe2a6}
+.detalle b{color:#ffd443}
+body:not([data-modo=juega]) .solo-juego{visibility:hidden}
+@media(max-width:780px){#enojo b{display:none}#enojo span{width:64px}#aviso{font-size:15px;padding:6px 12px;top:max(15px,env(safe-area-inset-top))}}
+#girar{position:fixed;inset:0;display:none;place-items:center;background:#16382f;font-size:28px;text-align:center;padding:30px}
+@media(orientation:portrait) and (max-width:700px){#girar{display:grid}}
+</style>
+</head>
+<body data-modo="titulo">
+<canvas id="lienzo" role="img" aria-label="Las mellis piden comida. Flecha izquierda: Ema. Flecha derecha: Valen. Espacio: atajar o frenar."></canvas>
+<div id="capa">
+ <div class="solo-juego">
+  <div id="izq"><div class="ficha" id="puntos">0</div><div class="ficha" id="racha" hidden></div></div>
+  <div class="ficha" id="enojo"><img id="kichi" alt=""><div><b>Enojo de Kichi</b><span><i></i></span></div></div>
+  <div id="aviso" role="status"></div>
+ </div>
+ <div id="onda"></div>
+</div>
+<button id="bpausa" class="sec solo-juego" aria-label="Pausa"><svg viewBox="0 0 20 20"><path d="M4 2h4v16H4zM12 2h4v16h-4z" fill="currentColor"/></svg></button>
+<div id="telon"></div>
+<div class="tapa" id="titulo"><div><h1>Las mellis y Lois</h1><p>Dales de comer a tiempo. Lo que se cae, es de Lois.</p></div><div id="abajo"><button id="jugar" class="gran" disabled>Cargando…</button><p id="record"></p><p id="version">versión %VERSION%</p></div></div>
+<div class="tapa" id="pausa" hidden><h1>Pausa</h1><div class="fila"><button id="seguir">Seguir</button><button id="sonido" class="sec">Sonido: sí</button><button id="de-nuevo" class="sec">Empezar de nuevo</button></div></div>
+<div class="tapa" id="final" hidden><div class="fila"><img id="kichifin" alt="Kichi enojado"><h1></h1></div><div class="total"></div><p class="detalle"></p><button id="otra" class="gran">Otra vez</button></div>
+<div id="girar">Girá el celu para jugar</div>
+<script>%JS%</script>
+</body>
+</html>

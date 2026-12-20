@@ -1,5 +1,12 @@
 # ESTADO · Sábado en el quincho
 
+## Las mellis y Lois (rama `saga/mellis-lois`, 2026-12-20, Claude Code)
+
+- Juego suelto en `mellis-lois/`, versión 1.0.0. Publicado en `/mellis-lois/`, sin reemplazar ninguna otra versión.
+- Opinión de Facundo: las mellis se mueven muy rápido, Lois no convence, el juego no se siente bien. No está aprobado.
+- Próxima tarea: seguir `mellis-lois/PROMPT.md`.
+- Publicar: push a esta rama y después `gh workflow run pages.yml --ref saga/cine-astra`.
+
 ## Continuidad
 
 - Fecha: 2026-12-16
