@@ -64,3 +64,14 @@ test('los tres sucesos aparecen y ninguna melli queda trabada', () => {
   for (const que of ['vaso', 'tenedor', 'pizza']) assert(ev.some((e) => e.tipo === 'especial' && e.que === que), que)
   assert(s.bocados > 60, String(s.bocados))
 })
+test('antes de la pizza se avisa que hay que compartir, y tocar en el aviso no castiga', () => {
+  const s = crear({ seed: 11 }), ev = []
+  while (s.especial?.tipo !== 'comparte' && s.t < 120) { experto(s); avanzar(s, 1 / 60) }
+  assert.equal(s.especial.tipo, 'comparte')
+  const { puntos, enojo } = s, desde = s.t
+  sacar(s)
+  while (s.especial.tipo === 'comparte') { tocar(s, 'ema'); tocar(s, 'valen'); assert.equal(frenar(s), false); avanzar(s, 1 / 60); ev.push(...sacar(s)) }
+  assert(s.t - desde > R.comparte - .05)
+  assert.deepEqual(ev, [{ tipo: 'especial', que: 'pizza', quien: null }])
+  assert.equal(s.puntos, puntos); assert.equal(s.enojo, enojo)
+})

@@ -58,6 +58,7 @@ Cuando Facundo lo juega y dice que se siente bien. Antes de mostrárselo:
 
 - Trabajá solo en `mellis-lois/`, en la rama `saga/mellis-lois`. No toques los otros capítulos ni las otras versiones publicadas.
 - No subas fotos reales de la familia ni generes imágenes de ella en servicios externos sin permiso de Facundo.
+- Decidido por Facundo: primero el cartel «¡Hay que compartir!», después aparece la pizza y, recién cuando comparten, los besos salen hacia arriba. No cambiar ese orden.
 - Conservá lo que ya anda: un toque, dos mellis, sin cuentas, un solo archivo sin pedidos a la red, y una sola Lois en pantalla en cada cuadro.
 - No digas «listo» ni «mejor» por una medición. Contá qué cambiaste, qué sentiste al jugar y qué no probaste.
 

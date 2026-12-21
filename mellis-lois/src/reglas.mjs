@@ -6,7 +6,7 @@ export const R = Object.freeze({
   zona: .58,            // desde acá el toque es justo
   vuela: .26, come: .55, enoja: .85,
   dosManos: .4, dosManosMouse: .7,
-  vaso: 1.75, tenedor: 2.3, pizza: 3.4, besos: 1.15,
+  vaso: 1.75, tenedor: 2.3, pizza: 3.4, comparte: 1.3, besos: 1.15,
   falla: 17, alivio: 2.5, alivioBeso: 14,
 })
 export const LADOS = Object.freeze(['ema', 'valen'])
@@ -54,6 +54,7 @@ function fallar(s, motivo, quien, roba) {
 export function tocar(s, q, { mouse = false } = {}) {
   if (s.fin) return
   const esp = s.especial
+  if (esp?.tipo === 'comparte') return // todavía no llegó la pizza
   if (esp?.tipo === 'pizza') {
     if (esp.lista) return
     s.toques[q] = s.t
@@ -88,7 +89,7 @@ export function tocar(s, q, { mouse = false } = {}) {
 /** Toque sobre el vaso o el tenedor. */
 export function frenar(s) {
   const esp = s.especial
-  if (s.fin || !esp || esp.lista || esp.tipo === 'pizza') return false
+  if (s.fin || !esp || esp.lista || ['pizza', 'comparte'].includes(esp.tipo)) return false
   esp.lista = true; esp.alFrenar = esp.e / esp.dur; esp.e = 0; esp.dur = .45
   racha(s)
   emitir(s, 'frenado', { que: esp.tipo, quien: esp.quien, puntos: sumar(s, 120) })
@@ -109,7 +110,7 @@ export function avanzar(s, dt) {
   if (s.fin || !(dt > 0)) return
   dt = Math.min(.1, dt)
   s.t += dt
-  const pizza = s.especial?.tipo === 'pizza'
+  const pizza = ['pizza', 'comparte'].includes(s.especial?.tipo)
   // Si nadie pide nada, el próximo pedido se apura: no hay ratos muertos.
   const quieto = !s.especial && LADOS.every((q) => s.mellis[q].fase !== 'pide')
   for (const q of LADOS) {
@@ -133,7 +134,13 @@ export function avanzar(s, dt) {
   const esp = s.especial
   if (esp) {
     esp.e += dt
-    if (esp.e >= esp.dur) {
+    if (esp.tipo === 'comparte') {
+      if (esp.e >= esp.dur) {
+        s.toques = {}
+        s.especial = { tipo: 'pizza', quien: null, e: 0, dur: R.pizza * (1 - .22 * nivel(s)), lista: false }
+        emitir(s, 'especial', { que: 'pizza', quien: null })
+      }
+    } else if (esp.e >= esp.dur) {
       s.especial = null
       s.proximo = s.t + (2.6 + 2.6 * azar(s)) * (1 - .4 * nivel(s))
       if (esp.tipo === 'pizza') for (const q of LADOS) if (['espera', 'besa'].includes(s.mellis[q].fase)) fase(s, q, 'juega', .25 + descanso(s))
@@ -147,11 +154,12 @@ export function avanzar(s, dt) {
     s.espera ||= sacarCarta(s)
     const libres = LADOS.every((q) => ['juega', 'espera'].includes(s.mellis[q].fase))
     if (s.espera !== 'pizza' || libres) {
-      const tipo = s.espera
+      // Antes de la pizza se avisa que hay que compartir.
+      const tipo = s.espera === 'pizza' ? 'comparte' : s.espera
       s.espera = null
       s.toques = {}
-      const quien = tipo === 'pizza' ? null : LADOS[Math.floor(azar(s) * 2)]
-      s.especial = { tipo, quien, e: 0, dur: R[tipo] * (1 - .22 * nivel(s)), lista: false }
+      const quien = tipo === 'comparte' ? null : LADOS[Math.floor(azar(s) * 2)]
+      s.especial = { tipo, quien, e: 0, dur: tipo === 'comparte' ? R.comparte : R[tipo] * (1 - .22 * nivel(s)), lista: false }
       emitir(s, 'especial', { que: tipo, quien })
     }
     // Vaso y tenedor no frenan el hambre: solo la pizza hace esperar.

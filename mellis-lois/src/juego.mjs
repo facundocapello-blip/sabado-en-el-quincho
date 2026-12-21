@@ -83,7 +83,7 @@ async function iniciar() {
   const frenazo = (n) => { if (!reduce) congela = Math.max(congela, n) }
   const carteles = Array.from({ length: 6 }, () => { const n = document.createElement('div'); n.className = 'cartel'; $('#capa').append(n); return n })
   let iCartel = 0
-  function cartel(texto, x, y, clase = '') {
+  function cartel(texto, x, y, clase = '', dura = 950) {
     const n = carteles[iCartel = (iCartel + 1) % carteles.length], [px, py] = aPantalla(x, y)
     n.getAnimations().forEach((a) => a.cancel())
     n.textContent = texto; n.className = 'cartel ' + clase
@@ -94,7 +94,7 @@ async function iniciar() {
       { transform: b + ' translateY(-10px) scale(1)', opacity: 1, offset: .3 },
       { transform: b + ' translateY(-18px) scale(1)', opacity: 1, offset: .75 },
       { transform: b + ' translateY(-32px) scale(1)', opacity: 0 },
-    ], { duration: 950 / LENTO, easing: 'ease-out', fill: 'both' })
+    ], { duration: dura / LENTO, easing: 'ease-out', fill: 'both' })
   }
   const aviso = $('#aviso')
   let avisoHasta = 0
@@ -170,6 +170,7 @@ async function iniciar() {
           if (esp?.tipo === 'vaso') { chispa('gota', esp.x, PISO - 26, 16, { v: 420, s: 19 }); son('splash', false); lois.asustar() }
           break
         case 'especial':
+          if (e.que === 'comparte') { avisoHasta = reloj; cartel('¡HAY QUE COMPARTIR!', 640, 270, 'grande', R.comparte * 1000); son('ui', true); break }
           esp = { tipo: e.que, quien: e.quien, x: 640, y: 300, r: 0, u: 0, v: 0 }
           son('ui', true)
           avisar({ vaso: '¡Atajá el vaso!', tenedor: '¡Frená el tenedor!', pizza: matchMedia('(pointer:coarse)').matches ? '¡Pizza! Tocá a las dos juntas' : '¡Pizza! Tocá a las dos: ← y →' }[e.que], 1.8, 'ojo')
@@ -182,8 +183,7 @@ async function iniciar() {
           break
         case 'mitad': mellis[e.quien].golpe(2); son('ui', true); break
         case 'beso':
-          son('kiss'); son('fanfare', 3); avisoHasta = reloj; cartel('¡Besos! +' + e.puntos, 640, 250, 'bien'); sacudir(.2)
-          for (const q of LADOS) chispa('corazon', mellis[q].centro[0], 320, 7, { v: 260, g: -120, s: 36, vida: 1.1, gira: 2, roce: 1.6 })
+          son('fanfare', 3); avisoHasta = reloj; cartel('¡Besos! +' + e.puntos, 640, 250, 'bien'); sacudir(.2)
           lois.festejar()
           break
         case 'fin': terminar(); break
@@ -247,6 +247,11 @@ async function iniciar() {
       const k = 1 - (1 - lim(e.e / .45)) ** 3
       esp.y = e.lista ? 300 : mez(-120, 300, k) + 8 * Math.sin(e.e * 5)
       esp.r = e.e * .5
+      // Cuando las dos ya mordieron su porción, los besos salen de la boca hacia arriba.
+      if (e.lista && v >= .42 && !esp.besos) {
+        esp.besos = true; son('kiss')
+        for (const q of LADOS) chispa('corazon', ...mellis[q].boca, 8, { v: 470, abre: .55, ancho: 60, g: -160, s: 38, vida: 1.3, gira: 1.5, roce: 1.5 })
+      }
     }
   }
 
@@ -435,6 +440,7 @@ async function iniciar() {
     }
     await tanda(() => { avisar('¡Atajá el vaso!', 9, 'ojo'); onda(W * .3, H * .5); cartel('★ +100', 396, 226, 'bien') })
     await tanda(() => { cartel('¡Todavía no!', 396, 226, 'mal'); cartel('¡Ñam!', 560, 298, 'lois'); cartel('+50', 884, 226); s.combo = 3; hud() })
+    await tanda(() => { cartel('¡HAY QUE COMPARTIR!', 640, 270, 'grande') })
     await tanda(() => { avisoHasta = 0; aviso.className = ''; s.enojo = 40; s.puntos = 1250; hud() })
     await tanda(() => { s.enojo = 80; hud(); cartel('¡Todavía no!', 396, 226, 'mal'); cartel('★ +100', 420, 236, 'bien') })
     s.combo = s.enojo = s.puntos = 0; hud()
