@@ -6,7 +6,7 @@ export const R = Object.freeze({
   zona: .58,            // desde acá el toque es justo
   vuela: .26, come: .55, enoja: .85,
   dosManos: .4, dosManosMouse: .7,
-  vaso: 1.75, tenedor: 2.3, pizza: 3.4, comparte: 1.3, besos: 1.15,
+  vaso: 1.75, tenedor: 2.3, pizza: 3.4, comparte: 2.2, besos: 1.15,
   falla: 17, alivio: 2.5, alivioBeso: 14,
 })
 export const LADOS = Object.freeze(['ema', 'valen'])
@@ -100,8 +100,8 @@ function sacarCarta(s) {
   if (!s.mazo.length) {
     s.mazo = ['vaso', 'tenedor', 'pizza', azar(s) < .5 ? 'vaso' : 'tenedor']
     for (let i = 3; i > 0; i--) { const j = Math.floor(azar(s) * (i + 1)); [s.mazo[i], s.mazo[j]] = [s.mazo[j], s.mazo[i]] }
-    // La primera vez se presentan de a uno y la pizza al final.
-    if (s.t < 8) s.mazo = ['pizza', 'tenedor', 'vaso']
+    // La primera vez se presentan de a uno y la pizza va primero, para que nadie se la pierda.
+    if (s.t < 8) s.mazo = ['tenedor', 'vaso', 'pizza']
   }
   return s.mazo.pop()
 }

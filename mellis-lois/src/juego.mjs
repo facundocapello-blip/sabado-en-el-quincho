@@ -90,11 +90,11 @@ async function iniciar() {
     const b = `translate(${lim(px, 70, W - 70)}px,${Math.max(66, py)}px) translate(-50%,-50%)`
     n.animate([
       { transform: b + ' translateY(0px) scale(.4)', opacity: 0 },
-      { transform: b + ' translateY(-6px) scale(1.18)', opacity: 1, offset: .16 },
-      { transform: b + ' translateY(-10px) scale(1)', opacity: 1, offset: .3 },
-      { transform: b + ' translateY(-18px) scale(1)', opacity: 1, offset: .75 },
+      { transform: b + ' translateY(-6px) scale(1.18)', opacity: 1, offset: clase === 'grande' ? .07 : .16 },
+      { transform: b + ' translateY(-10px) scale(1)', opacity: 1, offset: clase === 'grande' ? .13 : .3 },
+      { transform: b + ' translateY(-18px) scale(1)', opacity: 1, offset: clase === 'grande' ? .93 : .75 },
       { transform: b + ' translateY(-32px) scale(1)', opacity: 0 },
-    ], { duration: dura / LENTO, easing: 'ease-out', fill: 'both' })
+    ], { duration: dura / LENTO, easing: clase === 'grande' ? 'linear' : 'ease-out', fill: 'both' })
   }
   const aviso = $('#aviso')
   let avisoHasta = 0

@@ -4,18 +4,19 @@ import { crear, avanzar, tocar, frenar, sacar, enZona, avance, R, LADOS } from '
 
 function jugar(seed, bot, tope = 400, dt = 1 / 60) {
   const s = crear({ seed }), ev = []
-  let vacio = 0, peor = 0, dobles = 0
+  let vacio = 0, peor = 0, dobles = 0, aviso = 0
   while (!s.fin && s.t < tope) {
     bot(s)
     avanzar(s, dt)
     ev.push(...sacar(s))
     const pide = LADOS.filter((q) => s.mellis[q].fase === 'pide').length
     const algo = pide || s.especial
+    if (s.especial?.tipo === 'comparte') aviso += dt // pausa a propósito: no cuenta como juego
     vacio = algo ? 0 : vacio + dt
     peor = Math.max(peor, vacio)
     if (pide === 2 || (pide && s.especial)) dobles += dt
   }
-  return { s, ev, peor, dobles: dobles / s.t }
+  return { s, ev, peor, dobles: dobles / (s.t - aviso) }
 }
 const experto = (s) => {
   for (const q of LADOS) if (enZona(s.mellis[q]) && avance(s.mellis[q]) > .7) tocar(s, q)
@@ -63,6 +64,13 @@ test('los tres sucesos aparecen y ninguna melli queda trabada', () => {
   const { ev, s } = jugar(11, experto, 120)
   for (const que of ['vaso', 'tenedor', 'pizza']) assert(ev.some((e) => e.tipo === 'especial' && e.que === que), que)
   assert(s.bocados > 60, String(s.bocados))
+})
+test('el aviso de compartir llega en los primeros 8 segundos', () => {
+  for (let seed = 1; seed < 200; seed++) {
+    const s = crear({ seed })
+    while (s.especial?.tipo !== 'comparte' && !s.fin) avanzar(s, 1 / 60)
+    assert(!s.fin && s.t < 8, `seed ${seed}: ${s.t}`)
+  }
 })
 test('antes de la pizza se avisa que hay que compartir, y tocar en el aviso no castiga', () => {
   const s = crear({ seed: 11 }), ev = []
