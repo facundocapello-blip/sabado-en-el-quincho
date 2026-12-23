@@ -1,0 +1,263 @@
+<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=robots content=noindex><title>Que salga todo junto</title>
+<style>
+@font-face{font-family:L;src:url(@fuente)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:#1b0f14;color:#fff3cd;font-family:L,sans-serif;overflow:hidden;overscroll-behavior:none}
+#caja{position:fixed;inset:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);display:grid;place-items:center}
+canvas{display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.capa{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:min(2.4vh,16px);padding:12px 20px;text-align:center;background:#1b0f14d9;overflow:auto}
+[hidden]{display:none!important}
+h1{margin:0;font-weight:400;font-size:clamp(28px,10vh,70px);line-height:1;color:#ffdb65;text-shadow:0 .08em #7a2d12}
+p{margin:0;font-size:clamp(15px,4.4vh,25px);line-height:1.5;max-width:34em}
+button,input{font:inherit}
+.ir{border:3px solid #fff4bc;border-radius:16px;padding:.35em 1.4em;font-size:clamp(20px,6.4vh,38px);color:#39162a;background:linear-gradient(#ffea88,#ffa62a);box-shadow:0 5px #b24a18;cursor:pointer}
+.ir:active{transform:translateY(3px)}
+:focus-visible{outline:3px solid #7fe8ff;outline-offset:2px}
+label{font-size:clamp(14px,3.8vh,20px)}
+input{width:9em;padding:.3em .6em;border-radius:10px;border:2px solid #ffcd72;background:#382232;color:#fff3cd;font-size:max(16px,1em)}
+ol{margin:0;padding:0;list-style:none;font-size:clamp(14px,4vh,21px);display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;max-width:40em}
+li.yo{color:#ffdb65}
+.chico{font-size:clamp(12px,3.2vh,16px);opacity:.78}
+#giro{display:none;z-index:9;background:#1b0f14}
+@media(orientation:portrait) and (max-width:700px){#giro{display:flex}}
+</style>
+<div id=caja><canvas id=c aria-label="Parrilla. Teclas: Q W E ponen cortes, 1 a 4 tocan la parrilla, espacio sirve."></canvas></div>
+<div class=capa id=inicio><h1>Que salga todo junto</h1>
+<p>Cada corte caliente que sirvas junto duplica el aplauso.<br>Poné primero lo lento y al final lo rápido.</p>
+<label>¿Quién asa? <input id=quien maxlength=12 autocomplete=off></label>
+<button class=ir id=jugar>¡A la parrilla!</button><span class=chico id=semana></span></div>
+<div class=capa id=final hidden><h1 id=total></h1><p id=detalle></p><ol id=tabla></ol>
+<label>¿Quién sigue? <input id=quien2 maxlength=12 autocomplete=off></label>
+<button class=ir id=otra>¡Revancha!</button></div>
+<div class=capa id=pausa hidden><h1>Pausa</h1><button class=ir id=seguir>Seguir</button></div>
+<div class=capa id=giro><h1>Girá el celular</h1><p>La parrilla entra acostada.</p></div>
+<script>@reglas</script>
+<script>
+const { CORTES, R } = Reglas, SRC = @cortes, $ = s => document.querySelector(s), cv = $('#c'), g = cv.getContext('2d')
+const calmo = matchMedia('(prefers-reduced-motion:reduce)').matches
+let W = 1280, H = 720, esc = 1
+function medir() { const b = $('#caja').getBoundingClientRect(), a = Math.min(2.2, Math.max(1.6, b.width / b.height)); let w = b.width, h = w / a; if (h > b.height) { h = b.height; w = h * a } const d = Math.min(2, devicePixelRatio || 1); cv.style.width = w + 'px'; cv.style.height = h + 'px'; cv.width = w * d; cv.height = h * d; W = H * a; esc = h * d / H }
+addEventListener('resize', medir); medir()
+
+// --- cortes: crudo, cocido y quemado con la misma silueta
+const IMG = {}
+for (const k in SRC) { IMG[k] = {}; SRC[k].forEach((u, i) => { const im = new Image(); im.onload = () => { IMG[k][i ? 'hecho' : 'crudo'] = im; if (i) for (const [n, col] of [['negro', '#43322ddd'], ['frio', '#6f8fb0a0']]) { const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); IMG[k][n] = c } }; im.src = u }) }
+const nube = osc => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), q = x.createRadialGradient(32, 32, 2, 32, 32, 32), m = osc ? '40,34,36' : '255,250,240'; q.addColorStop(0, `rgba(${m},1)`); q.addColorStop(.45, `rgba(${m},.5)`); q.addColorStop(1, `rgba(${m},0)`); x.fillStyle = q; x.fillRect(0, 0, 64, 64); return c }
+const NUBES = [nube(0), nube(1)]
+const ANCHO = { vacio: 205, asado: 205, chori: 180, morci: 172, provo: 150 }
+
+// --- sonido sintético (provisorio)
+let ac, bus, chirrido, mudo = false
+function audio() {
+  if (!window.AudioContext) return
+  if (!ac) {
+    ac = new AudioContext(); bus = ac.createGain(); bus.gain.value = .8; bus.connect(ac.destination)
+    const b = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = b.getChannelData(0); let gr = 0
+    for (let i = 0; i < d.length; i++) { if (Math.random() < .0009) gr = 1; gr *= .996; d[i] = (Math.random() - .5) * (.22 + gr) }
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(); s.buffer = b; s.loop = true; f.type = 'highpass'; f.frequency.value = 2600; chirrido = ac.createGain(); chirrido.gain.value = 0; s.connect(f).connect(chirrido).connect(bus); s.start()
+  }
+  ac.resume()
+}
+function nota(hz, d = .14, v = .13, t0 = 0, tipo = 'triangle') { if (!ac) return; const t = ac.currentTime + t0, o = ac.createOscillator(), a = ac.createGain(); o.type = tipo; o.frequency.value = hz; a.gain.setValueAtTime(v, t); a.gain.exponentialRampToValueAtTime(.0001, t + d); o.connect(a).connect(bus); o.start(t); o.stop(t + d) }
+function ruido(d, v, hz, t0 = 0, q = .8) { if (!ac) return; const t = ac.currentTime + t0, n = Math.ceil(ac.sampleRate * d), b = ac.createBuffer(1, n, ac.sampleRate), x = b.getChannelData(0); for (let i = 0; i < n; i++) x[i] = (Math.random() * 2 - 1) * (1 - i / n) ** 2; const s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); f.type = 'bandpass'; f.frequency.value = hz; f.Q.value = q; a.gain.value = v; s.buffer = b; s.connect(f).connect(a).connect(bus); s.start(t) }
+function aplauso(n) { const dur = .5 + n * .55, m = [0, 5, 16, 45, 100, 130, 150][n] || 0; for (let i = 0; i < m; i++) ruido(.045, .1 + Math.random() * .13, 900 + Math.random() * 1500, Math.random() ** 1.4 * dur, 1.5) }
+
+// --- estado de la vista
+let s = null, modo = 'inicio', jugador = 'Ale', vuelos = [], chispas = [], humo = [], textos = [], manos = [], anim = {}, golpe = 0, reloj = 0, visto = 0, consejo = 0, consejoHasta = 0, ultSeg = 0, cartel = null, pausaImpacto = 0
+const CLAVE = 'prueba-asado-2', leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || [] } catch { return [] } }
+const sem = (() => { const d = new Date(), j = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); j.setUTCDate(j.getUTCDate() + 4 - (j.getUTCDay() || 7)); return { n: Math.ceil(((j - Date.UTC(j.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7), a: j.getUTCFullYear() } })()
+$('#semana').textContent = 'Parrilla de la semana ' + sem.n + ': los mismos cortes para todos · 60 segundos · versión 0.1'
+const PERS = @personajes, SPR = {}; for (const q in PERS) { SPR[q] = new Image(); SPR[q].src = PERS[q] }
+let pose = { ale: ['idle', 0], facu: ['idle', 0], lois: ['idle', 0] }, cambio = { ale: -9, facu: -9, lois: -9 }
+const actuar = (q, n, seg) => { if (pose[q][0] !== n) cambio[q] = reloj; pose[q] = [n, reloj + seg] }
+const lugarX = i => 244 + (W - 488) * (i + .5) / R.lugares, LY = 280
+const carta = i => ({ x: 34 + i * 166, y: 500, w: 156, h: 196 })
+const tablaR = () => ({ x: 556, y: 500, w: W - 556 - 300, h: 196 }), boton = () => ({ x: W - 284, y: 500, w: 250, h: 196 })
+const enTabla = (i, n) => { const t = tablaR(), paso = Math.min(112, (t.w - 130) / Math.max(1, n - 1)); return { x: t.x + t.w / 2 + (i - (n - 1) / 2) * paso, y: t.y + 92 } }
+const miles = n => Math.round(n).toLocaleString('es-AR')
+
+function empezar(nombre) {
+  audio(); jugador = (nombre || '').trim() || 'Ale'
+  s = Reglas.nuevo(sem.a * 100 + sem.n); modo = 'juego'; visto = 0; vuelos = []; textos = []; manos = []; chispas = []; humo = []; anim = {}; cartel = null; ultSeg = 0; pausaImpacto = 0
+  consejo = leer().some(r => r.j.toLowerCase() === jugador.toLowerCase()) ? 9 : 0
+  $('#inicio').hidden = $('#final').hidden = true; document.activeElement?.blur(); nota(390); nota(520, .18, .13, .1)
+}
+function terminar() {
+  modo = 'final'; chirrido && chirrido.gain.setTargetAtTime(0, ac.currentTime, .2)
+  const rs = leer(), antes = Math.max(0, ...rs.filter(r => r.j === jugador).map(r => r.p))
+  rs.push({ j: jugador, p: s.puntos, n: s.mejor, q: s.quemados, sem: sem.a * 100 + sem.n, t: Date.now() }); try { localStorage.setItem(CLAVE, JSON.stringify(rs)) } catch { }
+  const mejores = {}; for (const r of rs) if (r.sem === sem.a * 100 + sem.n) mejores[r.j] = Math.max(mejores[r.j] || 0, r.p)
+  const orden = Object.entries(mejores).sort((a, b) => b[1] - a[1]), pos = orden.findIndex(o => o[0] === jugador)
+  $('#total').textContent = miles(s.puntos)
+  const lema = s.puntos > antes && antes ? '¡Récord de ' + jugador + '! Antes: ' + miles(antes) + '. ' : pos > 0 ? 'A ' + miles(orden[pos - 1][1] - mejores[jugador]) + ' de ' + orden[pos - 1][0] + '. ' : ''
+  $('#detalle').textContent = lema + (s.mejor < 3 ? 'Probá: poné un corte lento y, más tarde, uno rápido para que terminen a la vez.' : 'Tu mejor tanda: ' + s.mejor + ' cortes calientes juntos.')
+  $('#tabla').replaceChildren(...orden.slice(0, 6).map(([j, p], i) => { const li = document.createElement('li'); li.textContent = (i + 1) + '. ' + j + '  ' + miles(p); if (j === jugador) li.className = 'yo'; return li }))
+  $('#quien2').value = jugador; setTimeout(() => { if (modo === 'final') { $('#final').hidden = false } }, 900)
+}
+$('#jugar').onclick = () => empezar($('#quien').value); $('#otra').onclick = () => empezar($('#quien2').value)
+for (const [i, b] of [['#quien', '#jugar'], ['#quien2', '#otra']]) $(i).onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); $(b).click() } }
+function pausar() { if (modo !== 'juego') return; modo = 'pausa'; $('#pausa').hidden = false; ac?.suspend() }
+$('#seguir').onclick = () => { modo = 'juego'; $('#pausa').hidden = true; ac?.resume() }
+document.addEventListener('visibilitychange', () => document.hidden && pausar()); matchMedia('(orientation:portrait) and (max-width:700px)').addEventListener('change', e => e.matches && pausar())
+
+// --- eventos de las reglas → respuesta visual y sonora
+const texto = (x, y, t, col = '#fff3cd', tam = 34) => textos.push({ x, y, t, col, tam, v: 0 })
+const chispear = (x, y, n) => { if (calmo) n = Math.ceil(n / 4); for (let i = 0; i < n; i++) { const a = -Math.PI * (.1 + Math.random() * .8), v = 120 + Math.random() * 320; chispas.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, v: 0, d: .35 + Math.random() * .4 }) } }
+function atender(e) {
+  if (e.e === 'poner') actuar('ale', 'mirando', .5)
+  if (e.e === 'vuelta' || e.e === 'sacar') actuar('ale', 'dando-vuelta', .55)
+  if (e.e === 'quemar') { actuar('ale', 'quemado', 1.7); actuar('lois', 'robando', 1.5); actuar('facu', 'enojado', 1.7) }
+  if (e.e === 'tirar') actuar('ale', 'panico', 1.2)
+  if (e.e === 'frio') actuar('lois', 'culpable', 1.4)
+  if (e.e === 'servir') { const n = e.n; actuar('ale', n >= 4 ? 'aplauso' : n >= 2 ? 'llamando' : n === 1 ? 'probando' : 'panico', 2); actuar('facu', n >= 4 ? 'aplaudiendo' : n === 3 ? 'riendo' : n === 2 ? 'brindando' : n === 1 ? 'esperando' : 'enojado', 2); actuar('lois', n >= 3 ? 'sentada' : 'sospechosa', 2) }
+  const x = e.lugar != null ? lugarX(e.lugar) : 0
+  if (e.e === 'poner') { const c = s.parrilla[e.lugar], o = carta(e.i); anim[c.id] = { t: 0, d: .24, de: { x: o.x + 78, y: o.y + 80 }, tipo: 'poner' }; ruido(.5, .3, 3800, .2); nota(210, .1, .12, .2); if (consejo === 0) consejo = 1 }
+  if (e.e === 'vuelta') { anim[e.c.id] = { t: 0, d: .34, tipo: 'vuelta' }; ruido(.4, .34, 3400, .28); nota(330, .1); juzgar(x, e.nota); if (consejo === 1) consejo = 2 }
+  if (e.e === 'sacar') { anim[e.c.id] = { t: 0, d: .28, de: { x, y: LY }, tipo: 'sacar' }; nota(440); nota(587, .12, .12, .06); juzgar(x, Reglas.nota(e.c.lados[1] / CORTES[e.c.k].lado)); if (consejo === 2) consejo = 3 }
+  if (e.e === 'punto') { nota(e.c.lado ? 988 : 784, .16, .07, 0, 'sine') }
+  if (e.e === 'quemar') { nota(110, .4, .2, 0, 'sawtooth'); texto(x, LY - 70, '¡Carbón!', '#ff8f6b', 42); golpe = Math.max(golpe, .5) }
+  if (e.e === 'tirar') { nota(150, .15); for (let i = 0; i < 8; i++) humear(x, LY, 1) }
+  if (e.e === 'frio') { nota(196, .16, .07, 0, 'sine') }
+  if (e.e === 'lleno' || e.e === 'tablaLlena') { nota(140, .1); texto(W / 2, 386, e.e === 'lleno' ? 'No entra nada más en la parrilla' : 'La tabla está llena: ¡a la mesa!', '#ffcf8a', 30) }
+  if (e.e === 'servir') {
+    e.cortes.forEach((c, i) => vuelos.push({ c, ...enTabla(i, e.cortes.length), t: -i * .05 }))
+    const b = boton(), frases = ['Salió fría…', 'Bien ahí', '¡Buena mano!', '¡Qué asador!', '¡Un aplauso para el asador!', '¡Aplauso de pie!', '¡Leyenda del quincho!']
+    cartel = { t: 0, n: e.n, x: e.x, txt: frases[e.n], pts: e.total, base: e.base }
+    aplauso(e.n); for (let i = 0; i < Math.max(1, e.n); i++) nota([392, 494, 587, 784, 988, 1175][i], .3, .13, i * .09)
+    if (e.n >= 3) { golpe = Math.max(golpe, e.n >= 4 ? 1 : .6); pausaImpacto = .07 }
+    const m = calmo ? e.n : [0, 2, 8, 22, 46, 60, 70][e.n]; for (let i = 0; i < m; i++) manos.push({ x: Math.random() * W, y: 540 + Math.random() * 190, v: 380 + Math.random() * 340, f: Math.random() * 9, t: 46 + Math.random() * 34 })
+    if (consejo < 9) { consejo = e.n < 2 ? 4 : 9; consejoHasta = s.t + 6 }
+  }
+  if (e.e === 'fin') terminar()
+}
+function juzgar(x, n) { const t = n === 1 ? ['¡A punto!', '#b8ffb0', 14] : n === .6 ? ['Casi', '#ffe08a', 7] : n === .2 ? ['Crudo', '#ffb3b3', 4] : ['Se pasó', '#ffb07a', 5]; texto(x, LY - 64, t[0], t[1], 36); chispear(x, LY + 20, t[2]) }
+const humear = (x, y, osc) => humo.push({ x: x + (Math.random() - .5) * 90, y: y - 10, vx: (Math.random() - .5) * 20, v: 0, d: 1 + Math.random() * .7, osc, r: 14 + Math.random() * 16 })
+
+// --- controles
+const dentro = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h
+cv.addEventListener('pointerdown', e => {
+  if (modo !== 'juego') return; e.preventDefault(); audio()
+  const b = cv.getBoundingClientRect(), p = { x: (e.clientX - b.left) / b.width * W, y: (e.clientY - b.top) / b.height * H }
+  if (p.x > W - 96 && p.y < 84) return pausar()
+  if (p.x > W - 182 && p.y < 84) { mudo = !mudo; if (bus) bus.gain.value = mudo ? 0 : .8; return }
+  if (p.y > 92 && p.y < 474 && p.x > 236 && p.x < W - 236) return tocar(Math.min(R.lugares - 1, Math.max(0, Math.floor((p.x - 244) / (W - 488) * R.lugares))))
+  for (let i = 0; i < R.mano; i++) if (dentro(p, carta(i))) return poner(i)
+  if (dentro(p, boton())) servir()
+})
+const hundir = {}; const vaciar = () => { for (const e of s.ev.splice(0)) atender(e) }
+function poner(i) { hundir['c' + i] = 1; Reglas.poner(s, i); vaciar() }
+function tocar(i) { Reglas.tocar(s, i); vaciar() }
+function servir() { hundir.b = 1; if (!Reglas.servir(s)) nota(150, .08); vaciar() }
+addEventListener('keydown', e => {
+  if (e.repeat || e.target.tagName === 'INPUT') return
+  if (e.key === 'Escape') return modo === 'pausa' ? $('#seguir').click() : pausar()
+  if (modo !== 'juego') return
+  const k = e.key.toLowerCase(), m = 'qwe'.indexOf(k)
+  if (m >= 0) poner(m); else if (/^[1-4]$/.test(k)) tocar(+k - 1); else if (k === ' ') { e.preventDefault(); servir() }
+})
+
+// --- dibujo
+function caja(x, y, w, h, r, col, borde, gr = 4) { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = col; g.fill(); if (borde) { g.lineWidth = gr; g.strokeStyle = borde; g.stroke() } }
+function letra(t, x, y, tam, col, al = 'center', b = '#2a1018') { g.font = tam + 'px L,sans-serif'; g.textAlign = al; g.textBaseline = 'middle'; if (b) { g.lineWidth = tam * .2; g.lineJoin = 'round'; g.strokeStyle = b; g.strokeText(t, x, y) } g.fillStyle = col; g.fillText(t, x, y) }
+function corte(k, x, y, { coc = 0, neg = 0, frio = 0, sx = 1, sy = 1, rot = 0, esc: z = 1, sombra = 1 } = {}) {
+  const i = IMG[k]; if (!i.frio || !i.crudo) return
+  const w = ANCHO[k] * z, h = w * i.hecho.height / i.hecho.width
+  if (sombra) { g.fillStyle = '#0006'; g.beginPath(); g.ellipse(x, y + h * .4, w * .44, h * .16, 0, 0, 7); g.fill() }
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(sx, sy)
+  const p = (im, a) => { if (a > .01) { g.globalAlpha = Math.min(1, a); g.drawImage(im, -w / 2, -h / 2, w, h) } }
+  p(i.crudo, coc >= 1 ? 0 : 1); p(i.hecho, coc); p(i.negro, neg); p(i.frio, frio); g.restore()
+}
+const pasar = t => t * t * (3 - 2 * t)
+function personajes() {
+  const quien = (q, x, alto) => {
+    if (pose[q][1] && reloj > pose[q][1]) { pose[q] = ['idle', 0]; cambio[q] = reloj }
+    const im = SPR[q + '/' + pose[q][0]]; if (!im || !im.complete || !im.width) return
+    const u = Math.min(1, (reloj - cambio[q]) / .18), pop = 1 + (1 - u) * (1 - u) * .09 * (reloj > 1 ? 1 : 0), resp = calmo ? 0 : Math.sin(reloj * 2.3 + x) * .008
+    const h = alto * pop * (1 + resp), w = h * im.width / im.height
+    g.fillStyle = '#0005'; g.beginPath(); g.ellipse(x, 470, w * .38, 12, 0, 0, 7); g.fill()
+    g.drawImage(im, x - w / 2, 474 - h, w, h)
+  }
+  quien('ale', 116, 340); quien('facu', W - 94, 250); quien('lois', W - 194, 118)
+}
+function fondo() {
+  const f = g.createLinearGradient(0, 0, 0, H); f.addColorStop(0, '#3a2030'); f.addColorStop(1, '#20121a'); g.fillStyle = f; g.fillRect(0, 0, W, H)
+  for (const x0 of [14, W - 226]) { caja(x0, 94, 212, 380, 22, '#2e1b27', '#4a2c3c', 5); g.fillStyle = '#3a2230'; g.fillRect(x0 + 6, 420, 200, 48) }
+  caja(236, 94, W - 472, 380, 26, '#140c0c', '#6d4632', 8); g.save(); g.beginPath(); g.roundRect(242, 100, W - 484, 368, 20); g.clip()
+  for (let i = 0; i < 46; i++) { const x = 250 + (i * .61803 % 1) * (W - 500), y = 120 + (i * .75488 % 1) * 330, p = .5 + .5 * Math.sin(reloj * 1.7 + i * 2.1), r = 34 + i % 5 * 9; const q = g.createRadialGradient(x, y, 2, x, y, r); q.addColorStop(0, `rgba(255,${110 + 60 * p},30,${.35 + .3 * p})`); q.addColorStop(1, 'rgba(160,20,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2) }
+  for (let x = 252; x < W - 240; x += 30) { g.fillStyle = '#241815'; g.fillRect(x, 96, 11, 378); g.fillStyle = '#8a5a3f'; g.fillRect(x, 96, 3, 378) }
+  g.restore()
+  personajes()
+}
+function enParrilla(c, i, dt) {
+  let x = lugarX(i), y = LY, sx = 1, sy = 1, rot = 0; const v = Reglas.coccion(c), L = CORTES[c.k].lado, a = anim[c.id]
+  const uno = Math.min(1, c.lados[0] / L), dos = Math.min(1, c.lados[1] / L)
+  let coc = c.lado ? .62 + dos * .38 : uno * .5
+  const neg = c.quemado ? 1 : Math.max(0, (Math.max(c.lados[0], c.lados[1]) / L - R.punto1) / (R.quema - R.punto1)) * .7
+  if (a) {
+    a.t += dt; const u = Math.min(1, a.t / a.d), q = pasar(u)
+    if (a.tipo === 'poner') { x = a.de.x + (x - a.de.x) * q; y = a.de.y + (y - a.de.y) * q - Math.sin(u * Math.PI) * 90; rot = (1 - q) * -.3 }
+    else { y -= Math.sin(u * Math.PI) * 105; sy = Math.cos(u * Math.PI * 2) * .5 + .5; sy = Math.max(.06, Math.abs(Math.cos(u * Math.PI))); rot = Math.sin(u * Math.PI) * .16; if (u < .5) coc = uno * .5 }
+    if (u >= 1) { delete anim[c.id]; a.tipo && (c.cae = .2); chispear(x, LY + 24, 7) }
+  } else if (c.cae > 0) { c.cae -= dt; const k = Math.sin(Math.max(0, c.cae) / .2 * Math.PI) * .13; sx = 1 + k; sy = 1 - k }
+  const listo = !c.quemado && v >= R.punto0 && v <= R.punto1, quieto = !a
+  if (listo && quieto && !calmo) { y += Math.sin(reloj * 34) * 1.6 }
+  if (listo && quieto) { g.save(); g.globalAlpha = .5 + .18 * Math.sin(reloj * 9); const r = ANCHO[c.k] * .72, q = g.createRadialGradient(x, y, r * .4, x, y, r); q.addColorStop(0, '#ffc94d'); q.addColorStop(1, '#ffc94d00'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); g.restore() }
+  corte(c.k, x, y, { coc, neg, sx, sy, rot, esc: 1.12 })
+  if (quieto && !c.quemado && v > .6 && v < 1.45) { // gotitas de jugo: la señal de dar vuelta
+    const n = Math.round(Math.min(1, (v - .6) / .28) * 11), w = ANCHO[c.k] * .36
+    for (let j = 0; j < n; j++) { const f = (reloj * 2.6 + j * .37) % 1, gx = x + Math.sin(j * 4.1 + c.id) * w, gy = y + Math.cos(j * 2.7) * 34 - f * (listo ? 26 : 7); g.globalAlpha = (1 - f * .7) * (v > 1.22 ? .4 : 1); g.fillStyle = '#fff6d0'; g.beginPath(); g.arc(gx, gy, (listo ? 5.4 : 3.6) * (1 - f * .4), 0, 7); g.fill() } g.globalAlpha = 1
+  }
+  if (!a && Math.random() < dt * (c.quemado ? 9 : v > R.punto1 ? 14 : v > R.punto0 ? 5 : 1.6)) humear(x, y - 20, c.quemado || v > R.punto1 ? 1 : 0)
+  if (c.quemado) letra('Sacalo', x, y + 92, 28, '#ffb07a')
+}
+const CONSEJOS = ['Tocá un corte para ponerlo al fuego', 'Cuando salten gotitas, tocalo para darlo vuelta', 'Gotitas otra vez: tocalo y va a la tabla', 'Se enfría en 4 segundos. ¡A la mesa!', 'Ahora hacé que dos o más terminen a la vez']
+function dibujar(dt) {
+  g.setTransform(esc, 0, 0, esc, 0, 0); g.clearRect(0, 0, W, H)
+  if (golpe > 0) { golpe = Math.max(0, golpe - dt * 2.2); if (!calmo) { const q = golpe * golpe * 13; g.translate(Math.sin(reloj * 61) * q, Math.sin(reloj * 47) * q) } }
+  fondo(); if (!s) return
+  // tablero superior
+  const resta = Math.max(0, R.segundos - s.t), poco = resta < 10 && modo === 'juego'
+  visto += (s.puntos - visto) * Math.min(1, dt * 9); if (s.puntos - visto < 1) visto = s.puntos
+  letra(miles(visto), 34, 48, 50, '#ffdb65', 'left'); letra(Math.ceil(resta) + '', W / 2, 46, poco ? 62 + 6 * Math.sin(reloj * 12) : 52, poco ? '#ff8f6b' : '#fff3cd')
+  caja(W - 92, 18, 62, 58, 14, '#382232', '#ffcd72', 3); g.fillStyle = '#fff3cd'; g.fillRect(W - 72, 34, 8, 26); g.fillRect(W - 58, 34, 8, 26)
+  caja(W - 172, 18, 62, 58, 14, '#382232', '#ffcd72', 3); letra('♫', W - 141, 49, 32, mudo ? '#8d7480' : '#fff3cd', 'center', null); if (mudo) { g.strokeStyle = '#ff8f6b'; g.lineWidth = 5; g.beginPath(); g.moveTo(W - 160, 66); g.lineTo(W - 122, 28); g.stroke() }
+  s.parrilla.forEach((c, i) => c && enParrilla(c, i, dt))
+  manos = manos.filter(p => (p.y -= p.v * dt) > -60); for (const p of manos) { g.font = p.t * (1 + .14 * Math.sin(reloj * 22 + p.f)) + 'px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText('👏', p.x + Math.sin(p.y / 70 + p.f) * 16, p.y) }
+  caja(0, 482, W, H - 482, 0, '#20121a')
+  // cortes para elegir
+  s.mano.forEach((k, i) => { const r = carta(i), q = hundir['c' + i] = Math.max(0, (hundir['c' + i] || 0) - dt * 7), y = r.y + q * 6, entra = !s.parrilla.includes(null); caja(r.x, y, r.w, r.h, 20, '#4a2c3c', '#ffcd72', 4); g.globalAlpha = entra ? .45 : 1; corte(k, r.x + r.w / 2, y + 80, { esc: .68, sombra: 0 }); g.globalAlpha = 1; letra(CORTES[k].nombre, r.x + r.w / 2, y + 144, 25, '#fff3cd'); letra(Math.round(CORTES[k].lado * 2) + ' s', r.x + r.w / 2, y + 174, 25, '#ffcf6a') })
+  // tabla
+  const t = tablaR(); caja(t.x, t.y, t.w, t.h, 26, '#9a6236', '#5b341b', 6); g.strokeStyle = '#7d4d2a'; g.lineWidth = 3; for (let i = 1; i < 4; i++) { g.beginPath(); g.moveTo(t.x + 16, t.y + i * 49); g.lineTo(t.x + t.w - 16, t.y + i * 49 + 5); g.stroke() }
+  if (!s.tabla.length) letra('Tabla', t.x + t.w / 2, t.y + t.h / 2, 34, '#5b341b', 'center', null)
+  s.tabla.forEach((c, i) => {
+    let { x, y } = enTabla(i, s.tabla.length); const h = Reglas.calor(s, c), a = anim[c.id]
+    if (a) { a.t += dt; const u = Math.min(1, a.t / a.d), q = pasar(u); x = a.de.x + (x - a.de.x) * q; y = a.de.y + (y - a.de.y) * q - Math.sin(u * Math.PI) * 50; if (u >= 1) delete anim[c.id] }
+    corte(c.k, x, y, { coc: .4 + c.cal * .6, frio: h > 0 ? 0 : 1, esc: .7 }); if (!a && h > 0 && Math.random() < dt * 5 * h) humear(x, y - 20, 0)
+    if (!a) { caja(x - 42, y + 62, 84, 14, 7, '#3a1d10'); if (h > 0) caja(x - 40, y + 64, 80 * h, 10, 5, c.cal < .6 ? '#a99a90' : h < .35 ? '#ff5d3a' : '#ffb52e'); else letra('frío', x, y + 69, 22, '#cfe4ff') }
+  })
+  // botón
+  const b = boton(), v = Reglas.valor(s), hay = s.tabla.length > 0, qb = hundir.b = Math.max(0, (hundir.b || 0) - dt * 7), pul = hay && !calmo ? 1 + Math.sin(reloj * (4 + v.n * 2)) * .012 * v.n : 1
+  g.save(); g.translate(b.x + b.w / 2, b.y + b.h / 2 + qb * 6); g.scale(pul, pul); caja(-b.w / 2, -b.h / 2, b.w, b.h, 28, hay ? ['#8b6a55', '#e08a34', '#f09a2c', '#ff8a1f', '#ff5a2a', '#ff3d3d', '#ff2d6a'][v.n] : '#4a3540', hay ? '#fff4bc' : '#75606a', 5)
+  letra('¡A la mesa!', 0, hay ? -56 : 0, 38, hay ? '#fff' : '#a08d96'); if (hay) { letra('×' + v.x, 0, 4, 66, '#ffe45c'); letra(miles(v.total), 0, 64, 34, '#fff') } g.restore()
+  // humo, chispas, vuelos, manos y textos
+  humo = humo.filter(p => (p.v += dt) < p.d); for (const p of humo) { const u = p.v / p.d; p.y -= dt * 62; p.x += p.vx * dt; const q = p.r * (1.7 + u * 1.8); g.globalAlpha = (p.osc ? .75 : .34) * Math.sin(u * Math.PI); g.drawImage(NUBES[p.osc], p.x - q, p.y - q, q * 2, q * 2) } g.globalAlpha = 1
+  chispas = chispas.filter(p => (p.v += dt) < p.d); for (const p of chispas) { p.vy += 700 * dt; p.x += p.vx * dt; p.y += p.vy * dt; g.globalAlpha = 1 - p.v / p.d; g.fillStyle = '#ffc45a'; g.fillRect(p.x - 3, p.y - 3, 6, 6) } g.globalAlpha = 1
+  vuelos = vuelos.filter(p => (p.t += dt) < .5); for (const p of vuelos) { const u = Math.max(0, p.t / .5); corte(p.c.k, p.x + (W / 2 - p.x) * u * .5, p.y - u * u * 620, { coc: 1, frio: p.c.frio ? 1 : 0, esc: .7 + u * .35, rot: u * .5, sombra: 0 }) }
+  if (cartel) { cartel.t += dt; const u = cartel.t, z = u < .2 ? 1 + (1 - u / .2) * .5 : 1, dur = 1 + cartel.n * .16; if (u > dur) cartel = null; else { g.save(); g.globalAlpha = Math.min(1, u / .08, (dur - u) / .25); g.translate(W / 2, 168); g.scale(z, z); letra(cartel.txt, 0, 0, Math.min(34 + cartel.n * 9, 74), '#ffe45c'); letra('+' + miles(cartel.pts) + (cartel.x > 1 ? '   (' + miles(cartel.base) + ' × ' + cartel.x + ')' : ''), 0, 62, 36, '#fff'); g.restore() } }
+  textos = textos.filter(p => (p.v += dt) < (p.y > 350 ? 1.8 : .95)); for (const p of textos) { const fijo = p.y > 350; g.globalAlpha = Math.min(1, (fijo ? 1.8 : .95) - p.v); letra(p.t, p.x, p.y - (fijo ? 0 : p.v * 55), p.tam, p.col) } g.globalAlpha = 1
+  if (modo === 'juego' && consejo < 5 && !(consejo === 4 && s.t > consejoHasta && (consejo = 9))) { const tx = CONSEJOS[consejo]; g.font = '36px L,sans-serif'; const w = g.measureText(tx).width + 60; caja(W / 2 - w / 2, 412, w, 58, 18, '#fff1c9', '#492230', 5); letra(tx, W / 2, 442, 36, '#402236', 'center', null) }
+}
+let ult = performance.now(), acum = 0
+function cuadro(ahora) {
+  requestAnimationFrame(cuadro); let dt = Math.min(.1, (ahora - ult) / 1000); ult = ahora; if (modo === 'pausa') return
+  reloj += dt
+  if (modo === 'juego') {
+    if (pausaImpacto > 0) pausaImpacto -= dt; else { acum += dt; while (acum >= 1 / 60 && modo === 'juego') { acum -= 1 / 60; Reglas.paso(s, 1 / 60); vaciar() } }
+    const q = Math.ceil(R.segundos - s.t); if (q <= 5 && q > 0 && q !== ultSeg) { ultSeg = q; nota(660, .08, .1) }
+    if (chirrido) { const n = s.parrilla.filter(c => c && !c.quemado).length; chirrido.gain.setTargetAtTime(n ? .12 + n * .07 : .03, ac.currentTime, .12) }
+  }
+  dibujar(dt)
+}
+requestAnimationFrame(cuadro)
+window.__p = { get s() { return s }, get modo() { return modo }, lugarX, LY, carta, boton, get W() { return W } }
+</script></html>

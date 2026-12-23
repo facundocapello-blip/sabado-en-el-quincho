@@ -2,6 +2,19 @@
 
 ## Continuidad
 
+- Fecha: 2026-12-23
+- Herramienta: Claude Code (Opus 5.6)
+- Rama de trabajo: `saga/asado` (worktree `proyectos/Sabado-asado`, sale de `saga/w1-mapa-y-cap5`)
+- Publicado: https://facundocapello-blip.github.io/sabado-en-el-quincho/asado/ (lo arma el workflow de `saga/cine-astra`; para republicar: push acá y después `gh workflow run` sobre `saga/cine-astra`)
+- Sin commitear: nada
+- En curso: nada
+- **Qué se hizo:** el minijuego del asador pasó de `local/prueba-asado/` a `asado/`. Facu y Lois quedaban detrás de los cortes en celulares anchos; ahora se anclan al panel derecho.
+- **Pruebas reales:** `jugarla.cjs` (celular y escritorio), `descuidos.cjs`, `tamanos.cjs` (6 tamaños) y `bots.cjs`, sin errores. Emulado en Edge: falta un celular real.
+- **Ramas respaldadas en GitHub, SIN integrar a `saga/w1-mapa-y-cap5`:** `feel/juice-aaa` (su ESTADO dice que ya se integró; no es así) y `saga/minuto` (incluye a la anterior).
+- **Próxima tarea:** prueba familiar del 24/12 (¿piden revancha solos?). Después Facundo elige cinemáticas (Opus o Astra) y si va el Cap. 5 de `/rig-piloto/`; recién ahí unificar.
+
+## Continuidad anterior (rama `saga/w1-mapa-y-cap5`)
+
 - Fecha: 2026-12-16
 - Herramienta: Antigravity (integrando ola paralela W6 con Opus y Astra 6.3 Ultra)
 - Rama de trabajo: `saga/w1-mapa-y-cap5`
