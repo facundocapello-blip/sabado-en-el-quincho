@@ -11,6 +11,7 @@
 - **Qué se hizo:** el minijuego del asador pasó de `local/prueba-asado/` a `asado/`. Facu y Lois quedaban detrás de los cortes en celulares anchos; ahora se anclan al panel derecho.
 - **Pruebas reales:** `jugarla.cjs` (celular y escritorio), `descuidos.cjs`, `tamanos.cjs` (6 tamaños) y `bots.cjs`, sin errores. Emulado en Edge: falta un celular real.
 - **Ramas respaldadas en GitHub, SIN integrar a `saga/w1-mapa-y-cap5`:** `feel/juice-aaa` (su ESTADO dice que ya se integró; no es así) y `saga/minuto` (incluye a la anterior).
+- **Ojo:** `saga/w1-mapa-y-cap5` no tiene workflow: un push ahí NO publica solo, hay que correr el de `saga/cine-astra`.
 - **Próxima tarea:** prueba familiar del 24/12 (¿piden revancha solos?). Después Facundo elige cinemáticas (Opus o Astra) y si va el Cap. 5 de `/rig-piloto/`; recién ahí unificar.
 
 ## Continuidad anterior (rama `saga/w1-mapa-y-cap5`)

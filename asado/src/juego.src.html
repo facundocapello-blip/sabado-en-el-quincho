@@ -1,4 +1,4 @@
-<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=robots content=noindex><title>Que salga todo junto</title>
+<!doctype html><html lang=es><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=robots content=noindex><link rel=icon href="data:,"><title>Que salga todo junto</title>
 <style>
 @font-face{font-family:L;src:url(@fuente)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -66,7 +66,7 @@ function aplauso(n) { const dur = .5 + n * .55, m = [0, 5, 16, 45, 100, 130, 150
 let s = null, modo = 'inicio', jugador = 'Ale', vuelos = [], chispas = [], humo = [], textos = [], manos = [], anim = {}, golpe = 0, reloj = 0, visto = 0, consejo = 0, consejoHasta = 0, ultSeg = 0, cartel = null, pausaImpacto = 0
 const CLAVE = 'prueba-asado-2', leer = () => { try { return JSON.parse(localStorage.getItem(CLAVE)) || [] } catch { return [] } }
 const sem = (() => { const d = new Date(), j = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); j.setUTCDate(j.getUTCDate() + 4 - (j.getUTCDay() || 7)); return { n: Math.ceil(((j - Date.UTC(j.getUTCFullYear(), 0, 1)) / 864e5 + 1) / 7), a: j.getUTCFullYear() } })()
-$('#semana').textContent = 'Parrilla de la semana ' + sem.n + ': los mismos cortes para todos · 60 segundos · versión 0.1'
+$('#semana').textContent = 'Parrilla de la semana ' + sem.n + ': los mismos cortes para todos · 60 segundos · versión 0.1.1'
 const PERS = @personajes, SPR = {}; for (const q in PERS) { SPR[q] = new Image(); SPR[q].src = PERS[q] }
 let pose = { ale: ['idle', 0], facu: ['idle', 0], lois: ['idle', 0] }, cambio = { ale: -9, facu: -9, lois: -9 }
 const actuar = (q, n, seg) => { if (pose[q][0] !== n) cambio[q] = reloj; pose[q] = [n, reloj + seg] }
