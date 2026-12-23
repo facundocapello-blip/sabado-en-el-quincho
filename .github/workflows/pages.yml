@@ -45,6 +45,12 @@ jobs:
           ref: saga/mellis-lois
           path: mellis
 
+      - name: Checkout rama del asado
+        uses: actions/checkout@v4
+        with:
+          ref: saga/asado
+          path: asador
+
       - name: Armar sitio estático con todas las versiones
         run: |
           mkdir -p _site/cine-astra _site/rig-piloto
@@ -55,6 +61,8 @@ jobs:
           cp -r rig/dist/. _site/rig-piloto/
           mkdir -p _site/mellis-lois
           cp -r mellis/mellis-lois/publicar/. _site/mellis-lois/
+          mkdir -p _site/asado
+          cp -r asador/asado/publicar/. _site/asado/
           touch _site/.nojekyll
 
       - name: Configurar GitHub Pages
