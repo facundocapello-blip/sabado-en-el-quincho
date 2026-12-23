@@ -1,6 +1,6 @@
 /**
- * Los tres ritmos del juego. `base` es la 1.0.3 publicada, sin cambios; A y B son las candidatas
- * que Facundo elige jugando (?v=a, ?v=b). Tiempos en segundos.
+ * Los tres ritmos del juego. B es la publicada (la eligió Facundo) y la que sale sin `?v=`;
+ * `?v=a` es la tranquila y `?v=base` la 1.0.3. Tiempos en segundos.
  * regla: cuándo pasan las cosas · melli: cómo actúan · lois: sus tiempos · toque: cuánto se responde.
  */
 export const BASE = Object.freeze({
@@ -49,4 +49,4 @@ export const VARIANTES = Object.freeze({
     toque: { sacude: .5, frena: .6, chispas: .8 },
   },
 })
-export const elegir = (v) => VARIANTES[String(v ?? '').toLowerCase()] ?? VARIANTES.base
+export const elegir = (v) => VARIANTES[String(v ?? '').toLowerCase()] ?? VARIANTES.b

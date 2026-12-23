@@ -9,8 +9,9 @@ import { LADOS, crear, avanzar, tocar, frenar, sacar, enZona, avance, multi } fr
 const par = new URLSearchParams(location.search)
 const LENTO = Math.min(1, Math.max(.05, Number(par.get('lento')) || 1))
 const SEMILLA = par.has('semilla') ? Number(par.get('semilla')) : null
-// ?v=a tranquila, ?v=b intermedia; sin nada, la publicada (o la que se haya fijado al armar).
-const V = elegir(par.get('v') ?? (typeof VARIANTE === 'undefined' ? '' : VARIANTE)), R = V.regla, TQ = V.toque
+// ?v=a tranquila, ?v=b intermedia, ?v=base la 1.0.3; sin nada, B (o la que se haya fijado al armar).
+const PEDIDA = par.get('v') ?? (typeof VARIANTE === 'undefined' ? '' : VARIANTE)
+const V = elegir(PEDIDA), R = V.regla, TQ = V.toque
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 const $ = (q) => document.querySelector(q)
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -483,7 +484,7 @@ async function iniciar() {
     s.combo = s.enojo = s.puntos = 0; hud()
     $('#telon').remove(); b.dataset.modo = 'titulo'
   }
-  if (V.nombre) $('#version').textContent += ' · ' + V.nombre
+  if (PEDIDA && V.nombre) $('#version').textContent += ' · ' + V.nombre
   son('preparar')
   await ensayo()
   $('#record').textContent = leerRecord() ? 'Récord: ' + leerRecord().toLocaleString('es-AR') : ''
