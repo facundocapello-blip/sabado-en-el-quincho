@@ -1,10 +1,14 @@
 # ESTADO · Sábado en el quincho
 
-## Las mellis y Lois (rama `saga/mellis-lois`, 2026-12-20, Claude Code)
+## Las mellis y Lois (rama `saga/mellis-lois`, 2026-12-23, Claude Code)
 
-- Juego suelto en `mellis-lois/`, versión 1.0.3. Publicado en `/mellis-lois/`, sin reemplazar ninguna otra versión.
-- Opinión de Facundo: las mellis se mueven muy rápido, Lois no convence, el juego no se siente bien. No está aprobado.
-- Próxima tarea: seguir `mellis-lois/PROMPT.md`.
+- Juego suelto en `mellis-lois/`. Publicada: 1.0.3 en `/mellis-lois/`, sin cambios.
+- Opinión de Facundo sobre la 1.0.3: las mellis se mueven muy rápido, Lois no convence, no se siente bien. No está aprobada.
+- Hecho, sin publicar ni pushear: variantes `?v=a` (tranquila) y `?v=b` (intermedia) en `src/variantes.mjs`. Sin `?v=` se juega igual que la 1.0.3.
+- Para jugarlas: `npm run variantes` deja `mellis-lois/local/Las-mellis-A.html` y `-B.html` (carpeta fuera de Git, con el video comparativo).
+- Pruebas: reglas 21/21, pantallas en 4 tamaños y vertical (base, A y B), sonido; sin errores de consola. Falta: que la juegue una persona, y un teléfono real.
+- Límite de Lois: tres de sus cuatro dibujos tienen la boca abierta; por eso mastica sentada. Poses a pintar si no alcanza: sentada de 3/4 mirando arriba con la boca cerrada; sentada masticando con el cachete lleno; sentada relamiéndose; agachada con la boca cerrada y la mirada fija arriba.
+- Próxima tarea: Facundo elige A o B. Con la elección: fijarla por defecto, borrar la otra y el código de la 1.0.3, subir versión, probar y publicar con su OK.
 - Publicar: push a esta rama y después `gh workflow run pages.yml --ref saga/cine-astra`.
 
 ## Continuidad
