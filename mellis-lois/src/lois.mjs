@@ -14,7 +14,7 @@ const POSE = {
   trote: { e: 1.03, mira: -1 },
   salto: { e: 1.12, mira: -1 },
 }
-export const T = Object.freeze({ alerta: .08, anticipa: .165, salto: .52, aterriza: .2, mastica: .55 })
+export const T = Object.freeze({ alerta: .08, anticipa: .165, salto: .52, aterriza: .2, mastica: .55, disfruta: 0, come: .6, trote: 330 })
 /** Lo que dura el paso de una pose pintada a otra. */
 const MEZCLA = .1
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -31,7 +31,7 @@ export class Resorte {
   }
 }
 /** Interpola una tabla [[u, ...valores], ...] con entrada y salida suaves. */
-function tabla(t, u) {
+export function tabla(t, u) {
   let i = 0
   while (i < t.length - 2 && u > t[i + 1][0]) i++
   const a = t[i], b = t[i + 1], k = suave((u - a[0]) / (b[0] - a[0]))
@@ -42,7 +42,8 @@ const SALTO_DEL = [[0, 12, -16], [.28, -6, -22], [.5, -12, -8], [.8, -14, 26], [
 const SALTO_TRA = [[0, 20, 8], [.2, 26, 14], [.5, 12, -12], [.78, 16, -8], [1, 8, 0]]
 
 export class Lois {
-  constructor(motor, datos, atlas, avisar = () => {}) {
+  constructor(motor, datos, atlas, avisar = () => {}, tiempos = null) {
+    this.C = tiempos; this.T = tiempos ?? T
     this.motor = motor; this.atlas = atlas; this.avisar = avisar
     this.esq = {}; this.mallas = {}
     for (const [n, r] of Object.entries(datos.poses)) { this.esq[n] = new Esqueleto(r); this.mallas[n] = motor.malla(r) }
@@ -52,13 +53,13 @@ export class Lois {
     Object.assign(this, {
       x: CASA, alt: 0, dir: 1, vx: 0, t: 0, te: 0, estado: 'reposo', pose: 'sentada', antes: null, mezcla: 1,
       fase: 0, colaF: 0, rot: 0, mirar: null, interes: 0, alegria: 0, salto: null, piso: [], excita: 0,
-      parp: 0, proxParp: 1.6, proxGesto: 2.4, gesto: null, ultAlt: 0, vy: 0, duerme: 0,
+      parp: 0, proxParp: 1.6, proxGesto: 2.4, nGesto: 0, gesto: null, ultAlt: 0, vy: 0, duerme: 0,
     })
     this.gx = new Resorte(); this.gy = new Resorte(); this.sq = new Resorte(1)
     this.oL = new Resorte(); this.oR = new Resorte(); this.cola = new Resorte(); this.cab = new Resorte(); this.ladeo = new Resorte()
   }
   get enAire() { return this.estado === 'salto' }
-  get libre() { return ['reposo', 'trote', 'festeja', 'mimo', 'susto', 'mastica', 'come'].includes(this.estado) }
+  get libre() { return ['reposo', 'trote', 'festeja', 'mimo', 'susto', 'mastica', 'come', 'disfruta'].includes(this.estado) }
 
   #a(estado, pose) {
     this.estado = estado; this.te = 0
@@ -73,7 +74,7 @@ export class Lois {
     this.salto = { x, y, dir }
     this.gesto = null
     if (sentada) this.#a('alerta'); else this.#anticipar()
-    return (sentada ? T.alerta : 0) + T.anticipa + T.salto * .5
+    return (sentada ? this.T.alerta : 0) + this.T.anticipa + this.T.salto * .5
   }
   #anticipar() {
     this.dirPrevia = this.dir
@@ -86,10 +87,13 @@ export class Lois {
   comerPiso(x, cb) { this.piso.push({ x, cb }) }
   festejar() { if (this.estado === 'reposo') { this.dirPrevia = this.dir; this.dir *= -1; this.#a('festeja', 'agachada') } }
   mimar() { if (this.estado === 'reposo') { this.#a('mimo'); this.sq.v -= 2.2 } }
+  /** Vio pasar la comida y no le tocó: mira al que juega, con la cabeza ladeada. */
+  pedir() { if (this.estado === 'reposo') { this.gesto = { g: 'mira', t: 0, s: this.gx.x > 0 ? -1 : 1, fuerte: true }; this.proxGesto = this.t + 3.5 } }
   asustar() { if (this.estado === 'reposo') { this.#a('susto'); this.sq.v += 2.6; this.oL.v -= 9; this.oR.v -= 9 } }
 
   #irse() {
     const meta = this.piso.length ? this.piso[0].x : CASA
+    if (this.C && !this.piso.length && this.pose === 'sentada' && Math.abs(meta - this.x) < 30) { this.#a('reposo'); this.proxGesto = this.t + 1.2; return }
     if (Math.abs(meta - this.x) < 12) { this.piso.length ? this.#a('come', 'agachada') : this.#sentar(); return }
     const dir = Math.sign(meta - this.x)
     this.dirPrevia = this.dir; this.dir = dir; this.vx = 0; this.fase = .1
@@ -112,11 +116,11 @@ export class Lois {
         break
       case 'alerta':
         sq = 1.05
-        if (te >= T.alerta) this.#anticipar()
+        if (te >= this.T.alerta) this.#anticipar()
         break
       case 'anticipa':
         sq = .8; wsq = 30; zsq = .8
-        if (te >= T.anticipa) {
+        if (te >= this.T.anticipa) {
           const s = this.salto, S = K * POSE.salto.e, c = this.esq.salto.rig
           // Punto en que la boca llega justo a la comida, en lo más alto.
           const bx = (c.cara.boca[0] - c.suelo[0]) * S, by = (c.cara.boca[1] - c.suelo[1]) * S
@@ -130,7 +134,7 @@ export class Lois {
         }
         break
       case 'salto': {
-        const s = this.salto, u = lim(te / T.salto)
+        const s = this.salto, u = lim(te / this.T.salto)
         // Sube rápido, flota arriba y cae con peso.
         const v = Math.abs(2 * u - 1)
         this.alt = s.h * (1 - Math.pow(v, u < .5 ? 2.25 : 2))
@@ -145,18 +149,22 @@ export class Lois {
         }
         break
       }
-      case 'aterriza': if (te >= T.aterriza) this.#a('mastica'); break
-      case 'mastica':
-        if (te >= T.mastica) { this.avisar('trago', this.x); this.#irse() }
+      case 'aterriza': 
+        // La única cara con la boca cerrada es la de sentada: ahí mastica y se la nota contenta.
+        if (te >= this.T.aterriza) { this.#a('mastica', this.C ? 'sentada' : undefined); if (this.C) this.sq.v = -1.6 }
         break
+      case 'mastica':
+        if (te >= this.T.mastica) { this.avisar('trago', this.x); if (this.C) { this.#a('disfruta'); this.sq.v += .9 } else this.#irse() }
+        break
+      case 'disfruta': if (te >= this.T.disfruta) this.#irse(); break
       case 'come':
-        if (te >= .6) { this.piso.shift()?.cb?.(); this.avisar('trago', this.x); this.#irse() }
+        if (te >= this.T.come) { this.piso.shift()?.cb?.(); this.avisar('trago', this.x); this.#irse() }
         break
       case 'trote': {
         const meta = this.piso.length ? this.piso[0].x - this.dir * 34 : CASA
         const d = (meta - this.x) * this.dir
-        const tope = Math.min(330, Math.sqrt(Math.max(0, 2 * 1500 * d)) + 24)
-        this.vx += lim(tope - this.vx, -2600 * dt, 1500 * dt)
+        const tope = Math.min(this.T.trote, Math.sqrt(Math.max(0, 2 * (this.C ? 700 : 1500) * d)) + 24)
+        this.vx += lim(tope - this.vx, -2600 * dt, (this.C ? 800 : 1500) * dt)
         this.x += this.vx * this.dir * dt
         const antes = Math.floor(this.fase * 2)
         this.fase += dt * mez(2.2, 3.5, lim(this.vx / 330))
@@ -164,7 +172,7 @@ export class Lois {
         if (d < 5) { if (this.piso.length) this.#a('come', 'agachada'); else this.#sentar() }
         break
       }
-      case 'festeja': if (te > .95) this.#irse(); break
+      case 'festeja': if (te > (this.C ? 1.35 : .95)) this.#irse(); break
       case 'mimo': if (te > 1) this.#a('reposo'); break
       case 'susto': if (te > .7) this.#a('reposo'); break
     }
@@ -175,33 +183,37 @@ export class Lois {
     this.ultAlt = this.alt
     this.vy = vy
     const come = this.estado === 'mastica' || this.estado === 'come'
-    const meta = come || this.estado === 'festeja' || this.estado === 'mimo' ? 1 : this.estado === 'trote' ? .6 : this.interes
+    const meta = come || this.estado === 'festeja' || this.estado === 'mimo' ? 1 : this.estado === 'disfruta' ? .7 : this.estado === 'trote' ? .6 : this.interes
     this.excita += (meta - this.excita) * (1 - Math.exp(-dt * 5))
     let mx = 0, my = 0
     const o = this.enAire || this.estado === 'alerta' || this.estado === 'anticipa' ? this.salto : this.mirar
     if (o && !come) { mx = lim((o.x - this.x) / 230, -1, 1); my = lim((o.y - 470) / 190, -1, 1) }
     if (this.estado === 'mimo') my = -.8
-    if (this.estado === 'susto') { mx = Math.sin(te * 26) * (1 - te / .7); my = .4 }
-    this.gx.paso(dt, mx, 13, .75); this.gy.paso(dt, my, 13, .75)
+    if (this.estado === 'disfruta') { mx = 0; my = -.35 } // mira al que juega, orgullosa
+    if (this.gesto?.g === 'mira') { mx = 0; my = -.25 }
+    if (this.estado === 'susto') { mx = Math.sin(te * (this.C ? 11 : 26)) * (1 - te / .7); my = .4 }
+    const wg = this.C ? 7.5 : 13, zg = this.C ? .9 : .75
+    this.gx.paso(dt, mx, wg, zg); this.gy.paso(dt, my, wg, zg)
     const alerta = this.estado === 'alerta' || this.estado === 'anticipa' ? 1 : this.excita * .55
-    const bajas = this.estado === 'mimo' ? -.5 : this.estado === 'susto' ? -.55 : 0
+    const bajas = this.estado === 'disfruta' ? -.3 : this.estado === 'mimo' ? -.5 : this.estado === 'susto' ? -.55 : 0
     const viento = lim(vy / 1000, -.75, .85) - (this.estado === 'trote' ? .12 : 0)
     this.oL.paso(dt, alerta * .22 + viento + bajas, 21, .34)
     this.oR.paso(dt, alerta * .2 + viento + bajas, 18, .34)
     this.cola.paso(dt, lim(vy / 900, -.5, .6), 15, .4)
     this.cab.paso(dt, lim(vy / 2600, -.16, .2), 20, .5)
-    this.colaF += dt * 6.283 * mez(.9, 4.1, this.excita)
+    this.colaF += dt * 6.283 * (this.C ? mez(.5, 2.4, this.excita) : mez(.9, 4.1, this.excita))
 
     // Parpadeo y gestos sueltos para que nunca quede congelada.
     if (this.t > this.proxParp) { this.parp += dt / .15; if (this.parp >= 1) { this.parp = 0; this.proxParp = this.t + 1.6 + ((this.t * 7.13) % 1) * 2.8 } }
     if (this.estado === 'reposo' && this.t > this.proxGesto) {
-      const g = ['ladea', 'oreja', 'apoyo', 'patita'][Math.floor((this.t * 3.77) % 4)]
+      const g = (this.C ? ['mira', 'ladea', 'oreja', 'mira', 'apoyo'] : ['ladea', 'oreja', 'apoyo', 'patita'])[this.C ? this.nGesto++ % 5 : Math.floor((this.t * 3.77) % 4)]
       this.gesto = { g, t: 0, s: (this.t * 11) % 1 < .5 ? -1 : 1 }
-      this.proxGesto = this.t + 1.9 + ((this.t * 5.31) % 1) * 2
+      this.proxGesto = this.t + (this.C ? 3.4 : 1.9) + ((this.t * 5.31) % 1) * 2
       if (g === 'oreja') (this.gesto.s > 0 ? this.oL : this.oR).v += 8
     }
-    if (this.gesto && ((this.gesto.t += dt) > 1.15 || this.estado !== 'reposo')) this.gesto = null
-    this.ladeo.paso(dt, this.gesto?.g === 'ladea' ? this.gesto.s * .16 : 0, 12, .6)
+    if (this.gesto && ((this.gesto.t += dt) > (this.C ? 1.7 : 1.15) || this.estado !== 'reposo')) this.gesto = null
+    const ladea = this.gesto?.g === 'ladea' ? this.gesto.s * .16 : this.gesto?.g === 'mira' ? this.gesto.s * (this.gesto.fuerte ? .19 : .07) : this.estado === 'disfruta' ? .11 : 0
+    this.ladeo.paso(dt, ladea, this.C ? 7 : 12, this.C ? .8 : .6)
     this.#posar()
   }
 
@@ -209,10 +221,11 @@ export class Lois {
     const e = this.esq[this.pose].cero(), espejo = POSE[this.pose].mira * this.dir < 0 ? -1 : 1
     const r = e.rig, t = this.t, te = this.te
     const gx = this.gx.x * espejo, gy = this.gy.x
-    const resp = Math.sin(t * 3.1), punta = (n) => r.huesos[e.i[n]].q
+    const resp = Math.sin(t * (this.C ? 2.1 : 3.1)), punta = (n) => r.huesos[e.i[n]].q
     const come = this.estado === 'mastica' || this.estado === 'come'
-    const mast = come ? Math.sin(te * 25) : 0
-    let boca = come ? [0, 7 * Math.max(0, mast)] : [0, 0]
+    const fin = this.C ? suave(te / .12) * suave((this.T.mastica - te) / .25) : 1
+    const mast = come ? Math.sin(te * (this.C ? 13 : 25)) * fin : 0
+    let boca = come ? [this.C ? 2.5 * mast : 0, (this.C ? 5 : 7) * Math.max(0, mast)] : [0, 0]
     // Orejas, cola y cabeza, iguales en todas las poses.
     e.mas('earL', this.oL.x * 1.1).mas('earR', -this.oR.x * 1.1)
     const amp = mez(.1, .3, this.excita)
@@ -222,15 +235,16 @@ export class Lois {
     e.mas('head', this.ladeo.x * espejo + .03 * mast, 0, 0)
 
     if (this.pose === 'sentada') {
-      const peso = this.gesto?.g === 'apoyo' ? this.gesto.s * Math.sin(Math.PI * lim(this.gesto.t / 1.15)) : 0
-      const pre = this.estado === 'alerta' ? suave(te / T.alerta) : 0
+      const peso = this.gesto?.g === 'apoyo' ? this.gesto.s * Math.sin(Math.PI * lim(this.gesto.t / (this.C ? 1.7 : 1.15))) : 0
+      const pre = this.estado === 'alerta' ? suave(te / this.T.alerta) : 0
       const hacia = pre * (this.salto?.dir || 0)
-      e.mas('spine', .035 * gx + .028 * Math.sin(t * 1.13) * .5 + .05 * peso + .08 * hacia, 5 * peso, 0, 1 + .012 * resp + .03 * pre)
-      e.mas('neck', .07 * gx + .05 * hacia, 0, -1.5 * resp - 5 * pre, 1 + .03 * pre)
-      e.mas('head', .08 * gx + this.cab.x, 2 * gx, 4 * gy - 3 * pre)
+      const sigue = this.C ? 1.9 : 1 // acompaña la comida con todo el cuerpo, no solo con los ojos
+      e.mas('spine', .035 * sigue * gx + .028 * Math.sin(t * 1.13) * .5 + .05 * peso + .08 * hacia, 5 * peso, 0, 1 + .012 * resp + .03 * pre)
+      e.mas('neck', .07 * sigue * gx + .05 * hacia, 0, -1.5 * resp - 5 * pre, 1 + .03 * pre)
+      e.mas('head', .08 * sigue * gx + this.cab.x, 2 * sigue * gx, 4 * sigue * gy - 3 * pre)
       e.resolver()
       // Las manos quedan clavadas mientras el pecho se mueve; con comida cerca, zapatea.
-      const zap = suave((this.excita - .45) / .4), f = t * 15
+      const zap = this.C ? (this.estado === 'reposo' ? .6 * suave((this.interes - .8) / .2) : 0) : suave((this.excita - .45) / .4), f = t * (this.C ? 8 : 15)
       for (const [n, s] of [['fl', 1], ['fr', -1]]) {
         const q = punta(n + '1')
         let up = zap * 9 * Math.max(0, Math.sin(f) * s)
@@ -238,10 +252,10 @@ export class Lois {
         e.pata(n + '0', n + '1', q[0] + s * up * .12, q[1] - up)
       }
     } else if (this.pose === 'agachada') {
-      const c = this.estado === 'anticipa' ? suave(te / .1) : 0
+      const c = this.estado === 'anticipa' ? suave(te / (this.C ? .16 : .1)) : 0
       const juego = this.estado === 'festeja' || come ? 1 : 0
-      const men = c * Math.sin(te * 62) * 3 + juego * Math.sin(te * 17) * 7
-      const piso = this.estado === 'come' ? suave(te / .13) * suave((.64 - te) / .14) : 0
+      const men = c * Math.sin(te * (this.C ? 19 : 62)) * (this.C ? 5 : 3) + juego * Math.sin(te * (this.C ? 10.5 : 17)) * (this.C ? 6 : 7)
+      const piso = this.estado === 'come' ? suave(te / (this.C ? .2 : .13)) * suave((this.T.come + .04 - te) / .14) : 0
       e.mas('root', .004 * men, men - 10 * c, 6 * c, 1)
       e.mas('spine', -.004 * men + .035 * c + .06 * piso, 0, 0, 1 - .03 * c + .01 * resp)
       e.mas('neck', .04 * gx + .1 * piso - .06 * c, 0, 0)
@@ -266,7 +280,7 @@ export class Lois {
         e.pata(n + '0', n + '1', x, y - (apoyo ? 0 : 30 * v * Math.sin(Math.PI * w)))
       }
     } else {
-      const u = lim(te / T.salto)
+      const u = lim(te / this.T.salto)
       e.mas('root', 0, 0, 0)
       e.mas('spine', tabla([[0, .06], [.5, -.05], [1, .05]], u)[0], 0, 0, tabla([[0, 1.05], [.5, .98], [1, 1.02]], u)[0])
       const est = Math.exp(-(((u - .46) / .12) ** 2)) // estira el cuello para morder
@@ -282,7 +296,7 @@ export class Lois {
     const cerrar = this.parp ? Math.sin(Math.PI * lim(this.parp)) : 0
     this.cara = {
       giro: [gx * 8, gy * 6], boca,
-      parpadeo: Math.max(cerrar, this.estado === 'mimo' ? suave(te / .12) * suave((1 - te) / .15) : 0, this.estado === 'mastica' ? .5 * suave(te / .1) * suave((T.mastica - te) / .1) : 0),
+      parpadeo: Math.max(cerrar, this.estado === 'mimo' ? suave(te / .12) * suave((1 - te) / .15) : 0, this.estado === 'disfruta' ? .8 * suave(te / .25) * suave((.95 - te) / .3) : this.estado === 'mastica' ? .5 * suave(te / .1) * suave((this.T.mastica - te) / .1) : 0),
     }
   }
 

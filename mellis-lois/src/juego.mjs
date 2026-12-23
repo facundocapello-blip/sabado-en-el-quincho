@@ -3,11 +3,14 @@ import { Lois, PISO, CASA } from './lois.mjs'
 import { Melli, SILLA } from './mellis.mjs'
 import { utileria, CELDA } from './utileria.mjs'
 import { createAudio } from './audio.mjs'
-import { R, LADOS, crear, avanzar, tocar, frenar, sacar, enZona, avance, multi } from './reglas.mjs'
+import { elegir } from './variantes.mjs'
+import { LADOS, crear, avanzar, tocar, frenar, sacar, enZona, avance, multi } from './reglas.mjs'
 
 const par = new URLSearchParams(location.search)
 const LENTO = Math.min(1, Math.max(.05, Number(par.get('lento')) || 1))
 const SEMILLA = par.has('semilla') ? Number(par.get('semilla')) : null
+// ?v=a tranquila, ?v=b intermedia; sin nada, la publicada (o la que se haya fijado al armar).
+const V = elegir(par.get('v') ?? (typeof VARIANTE === 'undefined' ? '' : VARIANTE)), R = V.regla, TQ = V.toque
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
 const $ = (q) => document.querySelector(q)
 const lim = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v))
@@ -40,17 +43,18 @@ async function iniciar() {
   const texLois = motor.textura(img.lois, true), texMellis = motor.textura(img.mellis, true), texUti = motor.textura(utileria(img), true)
 
   // ---------- Estado de la vista ----------
-  let s = crear({ seed: 1 })
+  let s = crear({ seed: 1, regla: R })
   let jugando = false, pausado = false, terminado = false
   let congela = 0, trauma = 0, tSac = 0, reloj = 0
   let comidas = [], vuelos = [], esp = null
   const chispas = Array.from({ length: 90 }, () => ({ vida: 0 }))
   let iChispa = 0
-  const lois = new Lois(motor, abrirRig(A.lois), texLois, alLois)
+  const lois = new Lois(motor, abrirRig(A.lois), texLois, alLois, V.lois)
   const rigM = abrirRig(A.mellis)
-  const mellis = { ema: new Melli(motor, rigM, texMellis, 'ema'), valen: new Melli(motor, rigM, texMellis, 'valen') }
+  const mellis = { ema: new Melli(motor, rigM, texMellis, 'ema', R, V.melli), valen: new Melli(motor, rigM, texMellis, 'valen', R, V.melli) }
 
   // ---------- Cámara ----------
+  const SALE = TQ ? .32 : .19 // lo que tarda la cuchara en irse
   let W = 0, H = 0, esc = 1, dpr = 1, camX = 640, camY = 396
   function medir() {
     const r = lienzo.getBoundingClientRect()
@@ -69,7 +73,7 @@ async function iniciar() {
 
   // ---------- Efectos ----------
   function chispa(celda, x, y, n, o = {}) {
-    if (reduce) n = Math.ceil(n / 3)
+    if (reduce) n = Math.ceil(n / 3); else if (TQ) n = Math.ceil(n * TQ.chispas)
     for (let i = 0; i < n; i++) {
       const a = -Math.PI / 2 + (Math.random() - .5) * (o.abre ?? 2.4), v = (o.v ?? 300) * (.5 + Math.random() * .7)
       Object.assign(chispas[iChispa = (iChispa + 1) % chispas.length], {
@@ -79,8 +83,8 @@ async function iniciar() {
       })
     }
   }
-  const sacudir = (n) => { if (!reduce) trauma = Math.min(1, trauma + n) }
-  const frenazo = (n) => { if (!reduce) congela = Math.max(congela, n) }
+  const sacudir = (n) => { if (!reduce) trauma = Math.min(1, trauma + n * (TQ?.sacude ?? 1)) }
+  const frenazo = (n) => { if (!reduce) congela = Math.max(congela, n * (TQ?.frena ?? 1)) }
   const carteles = Array.from({ length: 6 }, () => { const n = document.createElement('div'); n.className = 'cartel'; $('#capa').append(n); return n })
   let iCartel = 0
   function cartel(texto, x, y, clase = '', dura = 950) {
@@ -120,7 +124,7 @@ async function iniciar() {
   const polvo = (x, n, v, o) => chispa('polvo', x, PISO - 4, n, { abre: 3.1, v, g: -45, s: 44, vida: .42, crece: 1.3, ancho: 90, ...o })
   function alLois(e, x, y) {
     if (e === 'despega') { polvo(x, 5, 120); son('ui', false) }
-    if (e === 'aterriza') { polvo(x, 9, 190); son('kick'); sacudir(.28) }
+    if (e === 'aterriza') { polvo(x, 9, TQ ? 130 : 190); son('kick'); sacudir(.28) }
     if (e === 'paso') { son('step', false); polvo(x, 1, 40, { s: 24, vida: .3 }) }
     if (e === 'atrapa') {
       const c = comidas.find((q) => q.lois)
@@ -129,12 +133,18 @@ async function iniciar() {
       chispa(c.tipo === 'carne' ? 'polvo' : 'miga', x, y, 8, { v: 260, abre: 5, s: 17, vida: .5 })
       frenazo(.055); sacudir(.12)
       son('loisBark')
-      cartel(c.premio ? '¡Para Lois!' : '¡Ñam!', x, y - 74, c.premio ? 'bien' : 'lois')
+      cartel(c.premio ? '¡Para Lois!' : '¡Ñam!', x, y - 74, c.premio ? 'bien' : 'lois', TQ ? 1300 : 950)
     }
     if (e === 'trago') son('ui', true)
   }
   function tirar(tipo, x, y, hx, hy, premio = false) {
     const t = lois.robar(hx, hy)
+    if (t != null && TQ) {
+      // El puré queda al borde de la bandeja mientras Lois lo mira y se prepara; lo demás va por arriba.
+      const pure = tipo === 'pure'
+      comidas.push({ tipo, x0: x, y0: y, x1: hx, y1: hy, t: 0, dur: t, sale: pure ? Math.max(0, t - .5) : 0, arco: pure ? 62 : 150, lois: true, premio, g: Math.random() * 6 })
+      return
+    }
     if (t != null) { comidas.push({ tipo, x0: x, y0: y, x1: hx, y1: hy, t: 0, dur: t, arco: 70, lois: true, premio, g: Math.random() * 6 }); return }
     // Lois está en el aire: cae al piso y la va a buscar después.
     const px = CASA + Math.sign(hx - CASA) * 95 + (Math.random() - .5) * 30
@@ -144,29 +154,52 @@ async function iniciar() {
   }
 
   // ---------- Eventos de las reglas ----------
-  let yaPidio = false
+  // Con las variantes nuevas la comida se cae de la bandeja, no de la cara.
+  const bandeja = (q) => TQ ? [SILLA[q] + mellis[q].lado * 78, 424] : mellis[q].boca
+  let yaPidio = false, yaComio = false
   function atender() {
     for (const e of sacar(s)) {
       const m = e.quien && mellis[e.quien], l = m?.lado
       switch (e.tipo) {
         case 'pide':
           son('ui', false); m.golpe(1.2)
-          if (!yaPidio) { yaPidio = true; avisar('Tocá a la que pide. ¡En dorado vale ★!', 3.2) }
+          if (!yaPidio) { yaPidio = true; TQ ? avisar('Tocá a la que pide', 9) : avisar('Tocá a la que pide. ¡En dorado vale ★!', 3.2) }
           break
         case 'cuchara':
-          vuelos.push({ q: e.quien, t: 0 })
+          vuelos.push({ q: e.quien, t: 0, puntos: e.puntos })
+          if (TQ) { // el premio llega cuando la cuchara llega a la boca
+            son('ui', true)
+            if (!yaComio) { yaComio = true; avisar('¡En dorado vale ★!', 2.6) }
+            break
+          }
           cartel((e.justo ? '★ ' : '') + '+' + e.puntos, m.centro[0], 226, e.justo ? 'bien' : '')
           if (e.justo) { chispa('estrella', m.centro[0], 300, 5, { v: 330, s: 26 }); son('pick') } else son('ui', true)
           if (e.justo && s.combo % 5 === 0) { lois.festejar(); avisar(`¡Racha de ${s.combo}!`, 1.2, 'bien'); son('fanfare', 2) }
           break
-        case 'come': m.golpe(-2.6); chispa('miga', ...m.boca, 3, { v: 170, s: 11, vida: .4 }); break
+        case 'come':
+          if (TQ) {
+            const v = vuelos.find((q) => q.q === e.quien)
+            if (v) cartel((e.justo ? '★ ' : '') + '+' + v.puntos, m.centro[0], 226, e.justo ? 'bien' : '', 1300)
+            m.golpe(2.4)
+            if (e.justo) { chispa('estrella', m.centro[0], 262, 5, { v: 270, s: 24, g: 520, vida: .7 }); son('pick') }
+            if (e.justo && s.combo > 0 && s.combo % 5 === 0) { lois.festejar(); avisar(`¡Racha de ${s.combo}!`, 1.8, 'bien'); son('fanfare', 2) }
+            else if (s.bocados % 2 === 0) lois.pedir()
+            break
+          }
+          m.golpe(-2.6); chispa('miga', ...m.boca, 3, { v: 170, s: 11, vida: .4 }); break
+        case 'todavia': m.negar(); cartel('¡Todavía no!', m.centro[0], 226, '', 1100); son('ui', false); break
         case 'roba':
+          if (TQ) { // la reacción es la de Lois: ni sacudida ni bocina, el cartel aparece cuando la atrapa
+            if (m) { m.golpe(2); tirar('pure', ...bandeja(e.quien), CASA - l * 92, 372); son('splash', false) } else { tirar('porcion', CASA, 300, CASA + (lois.x < CASA ? 24 : -24), 365); son('splash', false) }
+            if (e.motivo === '¡Todavía no!') cartel(e.motivo, m.centro[0], 226, '', 1100)
+            break
+          }
           if (m) { m.golpe(3); tirar('pure', ...m.boca, CASA - l * 92, 372); son('splash') } else tirar('porcion', CASA, 300, CASA + (lois.x < CASA ? 24 : -24), 365)
           cartel(e.motivo, m ? m.centro[0] : CASA, 226, 'mal')
           sacudir(.22); son('lose')
           break
         case 'falla':
-          cartel(e.motivo, m.centro[0], 226, 'mal'); sacudir(.4); son('lose')
+          cartel(e.motivo, m.centro[0], 226, 'mal'); sacudir(.4); if (!TQ || esp?.tipo !== 'vaso') son('lose')
           if (esp?.tipo === 'vaso') { chispa('gota', esp.x, PISO - 26, 16, { v: 420, s: 19 }); son('splash', false); lois.asustar() }
           break
         case 'especial':
@@ -196,7 +229,7 @@ async function iniciar() {
     reloj += dt
     for (const c of comidas) c.t = Math.min(c.dur, c.t + dt)
     for (const v of vuelos) v.t += dt
-    vuelos = vuelos.filter((v) => v.t < R.vuela + .24)
+    vuelos = vuelos.filter((v) => v.t < R.vuela + SALE + .05)
     for (const p of chispas) if (p.vida > 0) {
       const f = Math.exp(-p.roce * dt)
       p.vida -= dt; p.vy += p.g * dt; p.vx *= f; p.vy *= f
@@ -209,22 +242,25 @@ async function iniciar() {
     let pide = null
     for (const q of LADOS) if (s.mellis[q].fase === 'pide' && (!pide || avance(s.mellis[q]) > avance(s.mellis[pide]))) pide = q
     lois.mirar = foco ? { x: foco[0], y: foco[1] } : pide ? { x: mellis[pide].centro[0], y: 380 } : null
-    lois.interes = com || esp ? 1 : pide ? .35 + .5 * avance(s.mellis[pide]) : .15
+    lois.interes = com || esp || (TQ && cu && cu.t < R.vuela) ? 1 : pide ? .35 + .5 * avance(s.mellis[pide]) : .15
     for (const q of LADOS) {
       const mia = vuelos.find((v) => v.q === q)
       const o = mia ? posCuchara(mia) : foco || (lois.estado !== 'reposo' ? [lois.x, PISO - 150 - lois.alt] : null)
       mellis[q].mirar = o ? { x: o[0], y: o[1] } : null
+      mellis[q].comparte = s.especial?.tipo === 'comparte'
       mellis[q].avanzar(dt, s.mellis[q], terminado)
     }
     lois.avanzar(dt)
   }
   function posComida(c) {
-    const u = c.t / c.dur
+    const e = c.sale ?? 0, u = lim((c.t - e) / (c.dur - e))
     return [mez(c.x0, c.x1, u), mez(c.y0, c.y1, c.piso ? u * u : u) - c.arco * Math.sin(Math.PI * u)]
   }
   function posCuchara(v) {
-    const m = mellis[v.q], [bx, by] = m.boca, l = m.lado
-    const u = lim(v.t / R.vuela), k = Math.min(1, u * u * (2.2 - 1.2 * u)), w = suave((v.t - R.vuela - .05) / .19)
+    const m = mellis[v.q], l = m.lado
+    let [bx, by] = m.boca
+    if (TQ) { bx += l * 13; by += 5 } // entra por el costado: no tapa la cara
+    const u = lim(v.t / R.vuela), k = Math.min(1, u * u * (2.2 - 1.2 * u)), w = suave((v.t - R.vuela - .05) / SALE)
     return [bx + l * (250 * (1 - k) + 190 * w), by - 190 * (1 - k) ** 1.6 + 34 * Math.sin(Math.PI * k) + 30 * w - 90 * w * w]
   }
   function moverEspecial() {
@@ -264,11 +300,11 @@ async function iniciar() {
   function cuchara(v) {
     const l = mellis[v.q].lado, [x, y] = posCuchara(v)
     // El ancla es el puré; el mango queda hacia el centro de la mesa.
-    sello(v.t < R.vuela ? 'cuchara' : 'vacia', x, y, 100, l * (.35 - .5 * lim(v.t / R.vuela)), l, 1 - suave((v.t - R.vuela - .12) / .12), .27, .76)
+    sello(v.t < R.vuela ? 'cuchara' : 'vacia', x, y, 100, l * (.35 - .5 * lim(v.t / R.vuela)), l, 1 - suave((v.t - R.vuela - SALE * .63) / (SALE * .63)), .27, .76)
   }
   function unaComida(c) {
     const [x, y] = posComida(c), quieta = c.piso && c.t >= c.dur
-    sello(c.tipo, x, y, c.tipo === 'porcion' ? 78 : c.tipo === 'carne' ? 58 : 46, quieta ? 0 : c.g + c.t * 9)
+    sello(c.tipo, x, y, c.tipo === 'porcion' ? 78 : c.tipo === 'carne' ? 58 : 46, quieta ? 0 : TQ ? Math.max(0, c.t - (c.sale ?? 0)) * 5 : c.g + c.t * 9)
   }
   const rojo = [.95, .25, .16], dorado = [1, .83, .26], crema = [1, .96, .84]
   function anillos(px) {
@@ -276,11 +312,11 @@ async function iniciar() {
       const m = s.mellis[q], c = mellis[q].centro
       if (m.fase === 'pide') {
         const a = avance(m), z = enZona(m)
-        const r = 94 * (z ? 1 + .045 * Math.sin(reloj * 22) : 1) * mez(.7, 1, suave(m.e / .12))
+        const r = 94 * (z ? 1 + .045 * Math.sin(reloj * (TQ ? 8 : 22)) : 1) * mez(.7, 1, suave(m.e / .12))
         motor.anillo(...c, r, a, R.zona, a > .88 ? rojo : z ? dorado : crema, lim(m.e / .1), px)
       } else if (s.especial?.tipo === 'pizza' && !s.especial.lista) {
         const ya = s.toques[q] !== undefined && s.t - s.toques[q] < R.dosManos
-        motor.anillo(...c, 94 * (1 + .05 * Math.sin(reloj * 12)), 1 - s.especial.e / s.especial.dur, 2, ya ? [.45, .9, .5] : [.97, .5, .62], 1, px)
+        motor.anillo(...c, 94 * (1 + .05 * Math.sin(reloj * (TQ ? 6 : 12))), 1 - s.especial.e / s.especial.dur, 2, ya ? [.45, .9, .5] : [.97, .5, .62], 1, px)
       }
     }
   }
@@ -330,7 +366,7 @@ async function iniciar() {
   const modo = (m) => { document.body.dataset.modo = m; for (const n of ['titulo', 'pausa', 'final']) $('#' + n).hidden = n !== m }
   function empezar() {
     son('unlock'); son('ui', true); son('ambience', 'game')
-    s = crear({ seed: SEMILLA ?? Math.floor(Math.random() * 2 ** 32) })
+    s = crear({ seed: SEMILLA ?? Math.floor(Math.random() * 2 ** 32), regla: R })
     comidas = []; vuelos = []; esp = null; congela = trauma = 0
     for (const p of chispas) p.vida = 0
     lois.reiniciar(); for (const q of LADOS) mellis[q].reiniciar()
@@ -405,9 +441,9 @@ async function iniciar() {
   let proxPaseo = 1.4, nPaseo = 0
   function paseo() {
     if (reloj < proxPaseo) return
-    proxPaseo = reloj + 3.4
+    proxPaseo = reloj + (V.lois?.paseo ?? 3.4)
     const q = LADOS[nPaseo++ % 2]
-    tirar('pure', ...mellis[q].boca, CASA - mellis[q].lado * 92, 372); mellis[q].golpe(2.5)
+    tirar('pure', ...bandeja(q), CASA - mellis[q].lado * 92, 372); mellis[q].golpe(2.5)
   }
   function paso(real) {
     // El freno del impacto corta el tiempo del juego, no el de la cámara.
@@ -440,19 +476,21 @@ async function iniciar() {
     }
     await tanda(() => { avisar('¡Atajá el vaso!', 9, 'ojo'); onda(W * .3, H * .5); cartel('★ +100', 396, 226, 'bien') })
     await tanda(() => { cartel('¡Todavía no!', 396, 226, 'mal'); cartel('¡Ñam!', 560, 298, 'lois'); cartel('+50', 884, 226); s.combo = 3; hud() })
+    if (TQ) await tanda(() => { avisar('Tocá a la que pide', 9); cartel('¡Para Lois!', 560, 298, 'bien') })
     await tanda(() => { cartel('¡HAY QUE COMPARTIR!', 640, 270, 'grande') })
     await tanda(() => { avisoHasta = 0; aviso.className = ''; s.enojo = 40; s.puntos = 1250; hud() })
     await tanda(() => { s.enojo = 80; hud(); cartel('¡Todavía no!', 396, 226, 'mal'); cartel('★ +100', 420, 236, 'bien') })
     s.combo = s.enojo = s.puntos = 0; hud()
     $('#telon').remove(); b.dataset.modo = 'titulo'
   }
+  if (V.nombre) $('#version').textContent += ' · ' + V.nombre
   son('preparar')
   await ensayo()
   $('#record').textContent = leerRecord() ? 'Récord: ' + leerRecord().toLocaleString('es-AR') : ''
   $('#jugar').disabled = false; $('#jugar').textContent = '¡A la mesa!'
   hud()
   // Solo para las pruebas: mirar el estado y avanzar a mano con el motor en pausa.
-  if (par.has('prueba')) window.__juego = { get s() { return s }, get esp() { return esp }, get comidas() { return comidas }, lois, mellis, aPantalla, empezar, tirar, paso, parar() { pausado = true; proxPaseo = 1e9 } }
+  if (par.has('prueba')) window.__juego = { tocar(q) { tocar(s, q); atender() }, frenar() { frenar(s); atender() }, get s() { return s }, get esp() { return esp }, get comidas() { return comidas }, lois, mellis, aPantalla, empezar, tirar, paso, parar() { pausado = true; proxPaseo = 1e9 } }
   paso(1 / 60); document.body.classList.add('listo')
   requestAnimationFrame(cuadro)
 }

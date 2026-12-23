@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { crear, avanzar, tocar, frenar, sacar, enZona, avance, R, LADOS } from './reglas.mjs'
+import { VARIANTES } from './variantes.mjs'
 
 function jugar(seed, bot, tope = 400, dt = 1 / 60) {
   const s = crear({ seed }), ev = []
@@ -82,4 +83,62 @@ test('antes de la pizza se avisa que hay que compartir, y tocar en el aviso no c
   assert(s.t - desde > R.comparte - .05)
   assert.deepEqual(ev, [{ tipo: 'especial', que: 'pizza', quien: null }])
   assert.equal(s.puntos, puntos); assert.equal(s.enojo, enojo)
+})
+
+// ---- Variantes A y B: se prueban con lo que prometen, no con el ritmo de la 1.0.3 ----
+for (const v of ['a', 'b']) {
+  const regla = VARIANTES[v].regla
+  const partida = (seed, bot, tope = 150) => {
+    const s = crear({ seed, regla }), ev = []
+    while (!s.fin && s.t < tope) { bot(s); avanzar(s, 1 / 60); const t = s.t; ev.push(...sacar(s).map((e) => ({ ...e, t, piden: LADOS.filter((q) => s.mellis[q].fase === 'pide').length, esp: s.especial?.tipo }))) }
+    return { s, ev }
+  }
+  test(`${v}: al principio pide una sola por vez y se turnan`, () => {
+    for (let seed = 1; seed < 40; seed++) for (const bot of [experto, () => {}]) {
+      const ev = partida(seed, bot, regla.solo).ev.filter((e) => e.tipo === 'pide' && e.t < regla.solo)
+      assert(ev.length >= 2); assert(ev.every((e) => e.piden === 1), 'seed ' + seed)
+      assert(ev[0].t >= 1 && ev[0].quien !== ev[1].quien)
+      assert(ev.slice(1).every((e, i) => e.t - ev[i].t > 2), 'aire entre pedidos')
+    }
+  })
+  test(`${v}: en los primeros 5 s no hay fallas y en los primeros 12 no hay sucesos`, () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const ev = partida(seed, () => {}, 12).ev
+      assert(ev.filter((e) => ['roba', 'falla'].includes(e.tipo) && e.t < 5).length === 0)
+      assert(!ev.some((e) => e.tipo === 'especial'))
+    }
+  })
+  test(`${v}: el experto no pierde, no quedan ratos largos sin nada y aparecen los tres sucesos`, () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const { s, ev } = partida(seed, experto)
+      assert(!s.fin && s.enojo === 0 && s.robos === 0, 'seed ' + seed)
+      for (const que of ['vaso', 'tenedor', 'pizza']) assert(ev.some((e) => e.tipo === 'especial' && e.que === que), que)
+      const t = ev.filter((e) => ['pide', 'cuchara', 'come', 'especial', 'beso', 'frenado'].includes(e.tipo)).map((e) => e.t)
+      const hueco = Math.max(...t.slice(1).map((x, i) => x - t[i]))
+      assert(hueco < 6.5, `${hueco.toFixed(1)} s sin nada nuevo`)
+    }
+  })
+  test(`${v}: cartel de compartir, después la pizza, después los besos`, () => {
+    for (let seed = 1; seed < 40; seed++) {
+      const o = partida(seed, experto, 60).ev.filter((e) => (e.tipo === 'especial' && ['comparte', 'pizza'].includes(e.que)) || e.tipo === 'beso').map((e) => e.que ?? 'beso')
+      assert.deepEqual(o.slice(0, 3), ['comparte', 'pizza', 'beso'])
+    }
+  })
+  test(`${v}: sin tocar se termina, pero da tiempo de aprender`, () => {
+    const { s } = partida(3, () => {}, 400)
+    const publicada = jugar(3, () => {}).s
+    assert(s.fin); assert(s.t > 2 * publicada.t && s.t < 150, `${s.t} contra ${publicada.t}`)
+  })
+}
+test('a: tocar antes de tiempo no castiga', () => {
+  const s = crear({ seed: 4, regla: VARIANTES.a.regla })
+  s.combo = 3; for (let i = 0; i < 40; i++) avanzar(s, .02)
+  sacar(s); tocar(s, 'ema')
+  assert.deepEqual(sacar(s), [{ tipo: 'todavia', quien: 'ema' }]); assert.equal(s.enojo, 0); assert.equal(s.combo, 3)
+})
+test('a: con los sucesos nadie pide al mismo tiempo', () => {
+  for (let seed = 1; seed < 30; seed++) {
+    const s = crear({ seed, regla: VARIANTES.a.regla })
+    while (s.t < 120) { experto(s); avanzar(s, 1 / 60); if (s.especial) assert(LADOS.every((q) => s.mellis[q].fase !== 'pide')) }
+  }
 })

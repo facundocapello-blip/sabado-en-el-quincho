@@ -1,5 +1,6 @@
 // Arma publicar/index.html: un solo archivo, sin pedidos a la red.
 // Uso: npm install && npm run armar
+// npm run variantes: además deja local/Las-mellis-A.html y -B.html para jugarlas con doble clic (no se publican).
 const fs = require('fs'), path = require('path'), es = require('esbuild')
 const S = path.join(__dirname, 'src'), V = path.join(__dirname, 'fuentes/letras')
 const b = (t) => Buffer.from(t.buffer).toString('base64')
@@ -28,4 +29,8 @@ const html = fs.readFileSync(S + '/pagina.html', 'utf8')
   .replace('%VERSION%', () => VERSION)
   .replace('%JS%', () => todo)
 fs.writeFileSync(path.join(__dirname, 'publicar/index.html'), html)
+if (process.argv.includes('variantes')) {
+  fs.mkdirSync(path.join(__dirname, 'local'), { recursive: true })
+  for (const v of ['a', 'b']) fs.writeFileSync(path.join(__dirname, `local/Las-mellis-${v.toUpperCase()}.html`), html.replace('<script>const A=', () => `<script>const VARIANTE='${v}',A=`))
+}
 console.log('publicar/index.html', VERSION, (html.length / 1e6).toFixed(2), 'MB')
