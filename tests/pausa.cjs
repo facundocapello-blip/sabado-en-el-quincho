@@ -1,11 +1,11 @@
-// La misma pausa en los seis capítulos, jugada en Chrome real.
+// La misma pausa en los siete capítulos, jugada en Chrome real.
 // node tests/pausa.cjs [escritorio|movil|reducido] [cap1 cap2 …]   (PLAYWRIGHT y CHROME: ver partida.cjs)
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const {abrir}=require('./partida.cjs')
 
-const RELOJ={cap1:'.timer',cap2:'.c2-clock',cap3:'.timer',cap4:'.c4-clock',cap6:'.c6-clock'}
+const RELOJ={cap1:'.timer',cap2:'.c2-clock',cap3:'.timer',cap4:'.c4-clock',cap6:'.c6-clock',cap7:'.timer'}
 const modo=process.argv[2]||'escritorio',movil=modo==='movil'
-const pedidos=process.argv.slice(3),capitulos=pedidos.length?pedidos:['cap1','cap2','cap3','cap4','cap5','cap6']
+const pedidos=process.argv.slice(3),capitulos=pedidos.length?pedidos:['cap1','cap2','cap3','cap4','cap5','cap6','cap7']
 
 async function probar(page,cap){
   const dialogo=page.locator('.pausa')
@@ -103,7 +103,7 @@ async function probar(page,cap){
   await boton('mapa').click()
   await page.locator(`[data-chapter=${cap}]`).waitFor({state:'visible',timeout:2000})
   await sonido('running')
-  assert.match(await page.locator('.map-meta').innerText(),/★ 0\/18\s+0\/6 listos/)
+  assert.match(await page.locator('.map-meta').innerText(),/★ 0\/21\s+0\/7 listos/)
 }
 
 ;(async()=>{

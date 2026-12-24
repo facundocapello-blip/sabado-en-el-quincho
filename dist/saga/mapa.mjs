@@ -21,6 +21,7 @@ export const MAP_PINS = Object.freeze({
   cap4: Object.freeze({ x: 19, y: 75 }),
   cap5: Object.freeze({ x: 50, y: 75 }),
   cap6: Object.freeze({ x: 81, y: 75 }),
+  cap7: Object.freeze({ x: 67, y: 57.5 }),
 })
 
 const SPOTLIGHT_QUOTES = Object.freeze([
@@ -29,6 +30,7 @@ const SPOTLIGHT_QUOTES = Object.freeze([
   { id: 'lale', text: '«El fuego se hace con paciencia. ¡Aplauso para el asador!»' },
   { id: 'cepi', text: '«Tranquilos, yo paso a comprar el carbón y resuelvo todo.»' },
   { id: 'ema', text: '«¡Hay que compartir! ¿Y mi beso?»' },
+  { id: 'martu', text: '«¡Yo dibujo a todos para la foto!»' },
   { id: 'facu', text: '«¡Paso libre que sale la tabla del quincho!»' },
 ])
 
@@ -38,6 +40,7 @@ const PENDING_VIGNETTES = Object.freeze({
   cap3: { speaker: 'zelois', pose: 'talk', line: '«¿Comiste, Luisa? ¿Comiste, Luisa?»' },
   cap4: { speaker: 'kichi', pose: 'action', line: '«¡Mami, no les des carne a las mellis!»' },
   cap6: { speaker: 'cepi', pose: 'celebrate', line: '«Si lavamos entre todos, llegamos para la foto.»' },
+  cap7: { speaker: 'martu', pose: 'action', line: '«¡Esperen, que me falta dibujar a Lois!»' },
 })
 
 // HUD local: la ilustración queda libre, con señales junto al camino, debajo de cada diorama.
@@ -78,6 +81,7 @@ const MAP_STYLE = `
 .saga-map .is-recommended .stop-name{background:var(--gold)}
 .saga-map .is-recommended .stop-name small{color:#552f1e}
 .saga-map .is-done .stop-name small{color:var(--forest)}
+.saga-map .world-martu{position:absolute;left:64%;bottom:47%;height:15.5%;width:auto;transform:translateX(-50%);filter:drop-shadow(0 3px 2px #1b2b0f88);pointer-events:none}
 .saga-map .is-pending .stop-index{background:#644536}
 .saga-map .is-pending .stop-name{background:#ebddbf}
 .saga-map .world-pins .map-pin{transform:translate(-50%,-50%)}
@@ -121,7 +125,7 @@ const MAP_STYLE = `
 
 
 /**
- * Función pura (testeable en Node) que arma el modelo visual de las 6 estaciones del Mapa.
+ * Función pura (testeable en Node) que arma el modelo visual de las 7 estaciones del Mapa.
  */
 export function buildMapViewModel(session, availability = {}, freeMode = false) {
   const sum = session.summary()
@@ -474,6 +478,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
           <div class="world-fireflies" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
           </div>
+          <img class="world-martu" src="${cast.pose('martu', 'dibuja')}" alt="">
           <div class="world-pins" role="group" aria-label="Capítulos del sábado">
             ${vm.cards
               .map((ch) => {
