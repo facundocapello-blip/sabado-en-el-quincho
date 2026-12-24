@@ -5,13 +5,14 @@
 import { getChapterMeta, prefersReducedMotion, SAFE_HUD_MARGINS } from './contrato.mjs'
 import { getBackdrop } from './fondos.mjs'
 import { createCastHelper } from './elenco.mjs'
+import { createPausa } from './pausa.mjs'
 import { createCompras, LIST, STALLS, SIDEWALK, aim, targetDrop, flight, step } from './cap1-reglas.mjs'
 
 const font = name => new URL(`../vendor/${name}.woff2`, import.meta.url).href
 const SHELL = `
 @font-face{font-family:Lilita;src:url("${font('lilita-one-latin-400-normal')}")}
 @font-face{font-family:Nuni;src:url("${font('nunito-latin-900-normal')}");font-weight:900}
-.w4{position:absolute;inset:0;isolation:isolate;overflow:hidden;background:#153d34;color:#fff4d2;font:900 clamp(14px,2.65vh,20px)/1.2 Nuni,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;--edge:max(10px,env(safe-area-inset-left));--right:max(10px,env(safe-area-inset-right));--top:max(7px,env(safe-area-inset-top));--ink:#49281f;--cream:#fff4d2;--lemon:#ffd443;--deep:#29180fee;--green:#176043}
+.w4{position:absolute;inset:0;isolation:isolate;overflow:hidden;overflow:clip;background:#153d34;color:#fff4d2;font:900 clamp(14px,2.65vh,20px)/1.2 Nuni,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;--edge:max(10px,env(safe-area-inset-left));--right:max(10px,env(safe-area-inset-right));--top:max(7px,env(safe-area-inset-top));--ink:#49281f;--cream:#fff4d2;--lemon:#ffd443;--deep:#29180fee;--green:#176043}
 .w4 *{box-sizing:border-box}
 .w4 [hidden]{display:none!important}
 .w4 button{position:relative;min-width:44px;min-height:44px;padding:0;border:none;box-shadow:none!important;display:grid;place-items:center;border-radius:50%;color:var(--ink);background:var(--cream);font:400 1em/1 Lilita,sans-serif;cursor:pointer;touch-action:manipulation;transition:filter .1s}
@@ -169,7 +170,6 @@ export function mountStage(params, meta, css, setup) {
   const timer = el('div', 'timer', `${meta.targetSeconds} s`)
   timer.setAttribute('role', 'timer')
   const mute = button('mute', 'nav', 'Silenciar sonido', toggleMute)
-  bar.append(back, title, score, timer, mute)
   const live = el('div', 'sr')
   live.setAttribute('aria-live', 'polite')
   const overlay = el('div', 'overlay')
@@ -201,7 +201,7 @@ export function mountStage(params, meta, css, setup) {
   let mode = 'intro', frameId = 0, round = 0, last = 0, game
   let width = 1, height = 1, pauseVisual = 0, ending = 0
   const particles = []
-  const playing = () => mode === 'play' && !doc.hidden
+  const playing = () => mode === 'play' && !doc.hidden && !pausa.activa
   const animate = (n, frames, ms) => !reduce && n.animate?.(frames, { duration: ms, easing: 'ease-out' })
   const say = text => { live.textContent = text }
   function pop(text, x, y, bad = false, opts = {}) {
@@ -300,6 +300,23 @@ export function mountStage(params, meta, css, setup) {
   on(win, 'resize', layout)
   const scene = setup({ win, root, board, surface, fx, hud, cast, el, image, button, on, prop,
     position, playing, reduce, sound, say, animate, pop, impact, spark })
+  const pausa = createPausa({
+    root, audio, signal: ac.signal, claseBoton: 'nav', retrato: scene.portrait, ayuda: scene.ayuda,
+    enPartida: () => mode === 'play',
+    enTarjeta: () => mode === 'intro' || mode === 'done',
+    alCambiar() {
+      last = null
+      pauseVisual = 0
+      scene.resetInput?.()
+    },
+    reiniciar() {
+      win.cancelAnimationFrame(frameId)
+      mode = 'intro'
+      start()
+    },
+    salir: exit,
+  })
+  bar.append(back, title, score, timer, pausa.boton, mute)
 
   function syncMute() {
     const muted = !!sound('isMuted')
@@ -362,7 +379,7 @@ export function mountStage(params, meta, css, setup) {
     pauseVisual = ending = 0
     live.textContent = ''
     overlay.hidden = true
-    hud.hidden = score.hidden = surface.hidden = false
+    hud.hidden = score.hidden = surface.hidden = pausa.boton.hidden = false
     mode = 'play'
     game = scene.start(2026 + round++ * 17)
     last = win.performance.now()
@@ -382,13 +399,14 @@ export function mountStage(params, meta, css, setup) {
     if (game.result) {
       scene.resetInput?.()
       mode = 'ending'
+      pausa.boton.hidden = true
       onResult?.(game.result)
       ending = reduce ? .45 : .85
     }
   }
   function tick(ts) {
     if (mode !== 'play' && mode !== 'ending') return
-    if (!doc.hidden) {
+    if (!doc.hidden && !pausa.activa) {
       const dt = last === null ? 0 : Math.max(0, (ts - last) / 1000)
       if (mode === 'ending') {
         ending -= dt
@@ -408,8 +426,7 @@ export function mountStage(params, meta, css, setup) {
   }
   on(win, 'keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return
-    if (e.code === 'Escape') exit()
-    else if (e.code === 'KeyM') toggleMute()
+    if (e.code === 'KeyM') toggleMute()
     else if (playing()) scene.key?.(e)
   })
   on(win, 'blur', () => scene.resetInput?.())
@@ -1254,6 +1271,7 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
       'Tocá los productos buenos o arrastrá por la vereda para atraparlos. ¡No toques la bolsa mojada: correte hacia un costado!',
       'El carbón seco mejora las brasas de Lale. En compu usá ← → o A / D y Espacio para ir por el producto.',
     ],
+    ayuda: 'Atrapá los productos buenos y esquivá el carbón mojado.',
     cta: '¡A comprar!',
     stat: s => `${s.found.size}/5 · ${s.score} pts`,
     summary: s => [

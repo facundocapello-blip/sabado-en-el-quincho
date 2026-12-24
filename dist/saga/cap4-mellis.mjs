@@ -29,6 +29,7 @@ import {
   toFinishPayload,
 } from './cap4-reglas.mjs'
 import { getBackdrop } from './fondos.mjs'
+import { createPausa } from './pausa.mjs'
 import { prefersReducedMotion } from './contrato.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
@@ -76,7 +77,7 @@ const ICON_MUTED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h
 const CSS = `
 @font-face{font-family:Lilita;src:url(${FONT_LILITA})}
 @font-face{font-family:Nuni;src:url(${FONT_NUNI});font-weight:900}
-.c4{position:absolute;inset:0;overflow:hidden;background:#3a2015;color:#fff4d2;font:900 clamp(14px,2.5vh,20px)/1.2 Nuni,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;isolation:isolate}
+.c4{position:absolute;inset:0;overflow:hidden;overflow:clip;background:#3a2015;color:#fff4d2;font:900 clamp(14px,2.5vh,20px)/1.2 Nuni,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;isolation:isolate}
 .c4 *{box-sizing:border-box}
 .c4 [hidden]{display:none!important}
 .c4-ambient{position:absolute;inset:-24px;background:${BACKDROP_URL ? `url(${BACKDROP_URL}) center/cover no-repeat` : '#5a3322'};filter:blur(20px) brightness(.55) saturate(1.1);transform:scale(1.06)}
@@ -506,13 +507,24 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   const title = el('div', 'c4-title', { html: '<small>13:00</small>¡Quilombo con las mellis!' })
   const clock = el('div', 'c4-clock', { 'aria-hidden': 'true', text: `${RULES.duration} s` })
   const muteBtn = el('button', 'c4-btn c4-icon', { type: 'button', 'data-act': 'mute' })
-  hud.append(backBtn, title, clock, muteBtn)
 
   const overlay = el('div', 'c4-overlay')
   const live = el('div', 'c4-sr', { 'aria-live': 'polite' })
 
   stage.append(board, tally, cards.kichi.card, cards.mery.card)
   root.append(style, ambient, stage, hud, overlay, live)
+  const pausa = createPausa({
+    root, audio, signal, claseBoton: 'c4-btn c4-icon', retrato: portrait('kichi'),
+    ayuda: 'Tocá a cada melli solo cuando pida algo. Si se pelean, a compartir. Si Luisa trae carne, frenala.',
+    enPartida: () => mode === 'play',
+    enTarjeta: () => mode === 'intro' || mode === 'done',
+    alCambiar() {
+      lastTs = null
+    },
+    reiniciar: startPlay,
+    salir,
+  })
+  hud.append(backBtn, title, clock, pausa.boton, muteBtn)
   if (win.getComputedStyle && win.getComputedStyle(container)?.position === 'static') root.style.position = 'fixed'
   container.append(root)
 
@@ -1004,10 +1016,11 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     audio?.toggleMute?.()
     syncMute()
   }
-  backBtn.addEventListener('click', () => {
+  function salir() {
     sfx('ui', false)
     onExit?.()
-  }, { signal })
+  }
+  backBtn.addEventListener('click', salir, { signal })
   muteBtn.addEventListener('click', toggleMute, { signal })
 
   win.addEventListener?.('keydown', (e) => {
@@ -1016,15 +1029,10 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       toggleMute()
       return
     }
-    if (e.code === 'Escape') {
-      sfx('ui', false)
-      onExit?.()
-      return
-    }
-    if (mode !== 'play' || !game) return
+    if (mode !== 'play' || !game || pausa.activa) return
     if (e.code === 'Space') {
       // Volver/silenciar conservan su Espacio nativo; en la escena siempre es la acción central
-      if (e.target === backBtn || e.target === muteBtn) return
+      if (e.target === backBtn || e.target === muteBtn || e.target === pausa.boton) return
       e.preventDefault?.()
       if (game.carne.active || game.pelea.active) act(() => tapContext(game))
       return
@@ -1344,6 +1352,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
   function syncDom() {
     const playing = mode === 'play' && Boolean(game)
+    pausa.boton.hidden = !playing
     for (const id of TWINS) syncTwin(id)
     syncLuisa()
 
@@ -1637,7 +1646,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     raf = win.requestAnimationFrame(tick)
     const rawDt = lastTs === null ? 0.016 : clamp((ts - lastTs) / 1000, 0, 0.05)
     lastTs = ts
-    if (paused) return
+    if (paused || pausa.activa) return
 
     now += rawDt
     // Trauma y brillo decaen en tiempo real, también durante el hit-stop

@@ -171,6 +171,11 @@ test('audio: gesto WebKit, cooldown en t=0, corte real al mutear, interrupción 
     assert.equal(ctx.state, 'suspended')
     audio.resume()
     assert.equal(ctx.state, 'running')
+    // Volver a la pestaña con el juego en pausa: el sonido se corta aunque todavía esté volviendo
+    audio.suspend()
+    ctx.state = 'running' // el navegador termina de volver recién ahora
+    ctx.onstatechange()
+    assert.equal(ctx.state, 'suspended')
     audio.destroy()
     assert.equal(ctx.state, 'closed')
     const end = created.length

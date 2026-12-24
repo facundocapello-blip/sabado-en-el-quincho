@@ -25,6 +25,7 @@ import {
   toFinishPayload,
 } from './cap2-reglas.mjs'
 import { getBackdrop } from './fondos.mjs'
+import { createPausa } from './pausa.mjs'
 import { ASADOR_CSS, createAsador } from './cap2-asador.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
@@ -56,7 +57,7 @@ const BOARD_SLOTS = Object.freeze([
 const CSS = `
 @font-face{font-family:Lilita;src:url(${FONT_LILITA})}
 @font-face{font-family:Nuni;src:url(${FONT_NUNI});font-weight:900}
-.c2{position:absolute;inset:0;overflow:hidden;background:#132f27;color:#fff4d2;font:900 clamp(14px,2.5vh,20px)/1.2 Nuni,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;isolation:isolate}
+.c2{position:absolute;inset:0;overflow:hidden;overflow:clip;background:#132f27;color:#fff4d2;font:900 clamp(14px,2.5vh,20px)/1.2 Nuni,sans-serif;-webkit-user-select:none;user-select:none;touch-action:manipulation;-webkit-tap-highlight-color:transparent;isolation:isolate}
 .c2 *{box-sizing:border-box}
 .c2 [hidden]{display:none!important}
 .c2-ambient{position:absolute;inset:-24px;background:${BACKDROP_URL ? `url(${BACKDROP_URL}) center/cover no-repeat` : '#153d34'};filter:blur(20px) brightness(.58) saturate(1.15);transform:scale(1.06)}
@@ -344,7 +345,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   const title = el('div', 'c2-title', { html: '<small>11:45</small>Aplauso para el asador' })
   const clock = el('div', 'c2-clock', { 'aria-hidden': 'true', text: 'Listo' })
   const muteBtn = el('button', 'c2-btn c2-icon', { type: 'button', 'data-act': 'mute' })
-  hud.append(backBtn, title, clock, muteBtn)
 
   const overlay = el('div', 'c2-overlay')
   const live = el('div', 'c2-sr', { 'aria-live': 'polite' })
@@ -354,6 +354,18 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   board.append(bgImg, asador.node, vignette, canvas, fireZone, ...cutBtns.values(), meterWrap, boardBadge, fanBtn, loisBtn, pops)
   stage.append(board, cards.lale.card, cards.zelois.card, cards.cepi.card)
   root.append(style, ambient, stage, hud, overlay, live)
+  const pausa = createPausa({
+    root, audio, signal, claseBoton: 'c2-btn c2-icon', retrato: portrait('lale'),
+    ayuda: 'Mantené la aguja en verde y tocá cada corte cuando brille en dorado. Si asoma Lois, tocalo.',
+    enPartida: () => mode === 'play',
+    enTarjeta: () => mode === 'intro' || mode === 'done',
+    alCambiar() {
+      lastTs = null
+    },
+    reiniciar: startPlay,
+    salir,
+  })
+  hud.append(backBtn, title, clock, pausa.boton, muteBtn)
   if (win.getComputedStyle && win.getComputedStyle(container)?.position === 'static') root.style.position = 'fixed'
   container.append(root)
 
@@ -919,10 +931,11 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   for (const [id, b] of cutBtns) onPress(b, () => doCut(id))
   onPress(loisBtn, doLois)
 
-  backBtn.addEventListener('click', () => {
+  function salir() {
     sfx('ui', false)
     onExit?.()
-  }, { signal })
+  }
+  backBtn.addEventListener('click', salir, { signal })
   muteBtn.addEventListener('click', () => {
     audio?.toggleMute?.()
     syncMute()
@@ -935,12 +948,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       syncMute()
       return
     }
-    if (e.code === 'Escape' && !e.repeat) {
-      sfx('ui', false)
-      onExit?.()
-      return
-    }
-    if (mode !== 'play' || !game) return
+    if (mode !== 'play' || !game || pausa.activa) return
     if ((e.code === 'Space' || e.code === 'Enter') && !e.repeat) {
       if (e.target instanceof (win.HTMLButtonElement || Function)) return
       e.preventDefault?.()
@@ -964,6 +972,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   function syncDom() {
     const fuego = mode === 'play' && game?.phase === 'fuego'
     const parrilla = mode === 'play' && game?.phase === 'parrilla'
+    pausa.boton.hidden = mode !== 'play'
     fireZone.hidden = !fuego
     fanBtn.hidden = !fuego
     meterWrap.hidden = !fuego
@@ -1483,7 +1492,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     raf = win.requestAnimationFrame(tick)
     const rawDt = lastTs === null ? 0.016 : clamp((ts - lastTs) / 1000, 0, 0.05)
     lastTs = ts
-    if (paused) return
+    if (paused || pausa.activa) return
 
     now += rawDt
     asador.update(now, mode === 'play' && Boolean(game?.lois.active))

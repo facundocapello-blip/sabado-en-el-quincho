@@ -737,6 +737,9 @@ test('vista: ocultar la pestaña congela la partida', () => {
   dom.doc.hidden = false
   dom.fire(dom.doc, 'visibilitychange')
   dom.frames(3)
+  assert.equal(dom.byCls('c4-clock').textContent, t, 'al volver espera en pausa')
+  dom.key('Escape')
+  dom.frames(3)
   assert.notEqual(dom.byCls('c4-clock').textContent, t)
   handle.destroy()
 })
