@@ -127,7 +127,8 @@ export function setupRigLois(pc, root, containerResource) {
 
   function reset() {
     currentState = 'idle'
-    layer.transition('idle', 0)
+    // Vaciar antes de volver al reposo: con un cambio a medias, el siguiente gesto congelaba la escena.
+    layer.reset()
     layer.play('idle')
     model.anim.speed = 1
   }
@@ -235,7 +236,7 @@ export function setupRigKichi(pc, root, containerResource) {
   function reset() {
     currentState = 'sentado'
     wasReturn = false
-    layer.transition('sentado', 0)
+    layer.reset()
     layer.play('sentado')
     model.anim.speed = 1
   }

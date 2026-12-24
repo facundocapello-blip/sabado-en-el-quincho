@@ -115,7 +115,8 @@ export function setupRigPlayer(pc, root, containerResource) {
     wasKicking = false
     prevWon = false
     currentState = 'idle'
-    layer.transition('idle', 0)
+    // Vaciar antes de volver al reposo: con un cambio a medias, el siguiente gesto congelaba la escena.
+    layer.reset()
     layer.play('idle')
     model.anim.speed = 1
   }
