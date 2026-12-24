@@ -3,29 +3,29 @@
 ## Continuidad
 
 - Fecha: 2026-12-24
-- Herramienta: Claude Code (Opus 5.6) · auditoría integral, E1 publicada y E2 lista sin publicar. **Este es el estado general al día de la saga.**
+- Herramienta: Claude Code (Opus 5.6) · auditoría integral, E1 y E2 publicadas. **Este es el estado general al día de la saga.**
 - Rama de trabajo: `docs/auditoria-integral-2026-12-23` (worktree `proyectos/Sabado-auditoria`), nacida de `docs/continuidad-2026-12-23` (`55bef07`). Solo documentación: no publica ni modifica el juego.
-- Commit base de la saga integrada: `d143999`. Rollback: etiqueta `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
+- Commit base de la saga integrada: `61f76d9`. Rollback: etiqueta `estable-20261224` (`d143999`, saga con E1 y sin E2), `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
 - Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
-- En curso: **E2 espera el OK de Facundo para publicar.** Está en el worktree `proyectos/Sabado-e2-estrellas`, en cuatro ramas locales sin subir (ver abajo). `proyectos/Sabado-fix-carne` sigue en `d143999`, igual a lo publicado.
+- En curso: nada. La saga al día está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `fix/e2-estrellas-al-terminar`, igual a `saga/w1-mapa-y-cap5` en `61f76d9`). Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron un commit atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
 
-### Inventario para retomar (23/12)
+### Inventario para retomar (24/12)
 
-| Versión | Rama | Commit local y referencia remota local | URL registrada |
+| Versión | Rama | Commit en GitHub | URL registrada |
 |---|---|---|---|
-| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | d143999 | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
-| Cinemáticas Opus | saga/w7-cinematicas | aa273e3 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
-| Cinemáticas Astra y workflow de publicación | saga/cine-astra | bb60c5c | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
-| Cap. 5 piloto rig | cap5/rig-piloto | d184137 | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
+| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | 61f76d9 | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
+| Cinemáticas Opus | saga/w7-cinematicas | 2d617af | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
+| Cinemáticas Astra y workflow de publicación | saga/cine-astra | bddea36 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
+| Cap. 5 piloto rig | cap5/rig-piloto | 3b8d742 | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
 | Las mellis y Lois 1.1.0 (B por defecto) | saga/mellis-lois | 87241bf | https://facundocapello-blip.github.io/sabado-en-el-quincho/mellis-lois/ |
 | Asado 0.1.1 | saga/asado | 2f9776d | https://facundocapello-blip.github.io/sabado-en-el-quincho/asado/ |
 | Game feel AAA (no integrado) | feel/juice-aaa | 896a430 | Sin URL propia confirmada |
 | Modo minuto (no integrado) | saga/minuto | 64c551c | Sin URL propia confirmada |
 
-### E2 lista, sin publicar (24/12): las estrellas se guardan al terminar la ronda
+### E2 publicada (24/12): las estrellas se guardan al terminar la ronda
 - Qué cambia: cada capítulo avisa con `onResult` apenas termina la ronda y «¡Seguir!» solo vuelve al mapa. Una revancha peor no baja las estrellas, la medalla ni el bonus para el capítulo siguiente. En el cap. 5 perder no cuenta como partida, igual que antes.
 
-| Rama local | Commit | Va a | Pruebas |
+| Rama local | Commit | Publicada en | Pruebas |
 |---|---|---|---|
 | fix/e2-estrellas-al-terminar | 2f3c278 y 61f76d9 (copia en `cinematicas/`) | saga/w1-mapa-y-cap5 | 152/152 |
 | fix/e2-estrellas-w7 | 2d617af | saga/w7-cinematicas | 159/159 |
@@ -33,8 +33,8 @@
 | fix/e2-estrellas-rig | 3b8d742 | cap5/rig-piloto | 162/162 |
 
 - Las pruebas nuevas fallaban antes del cambio (7 fallas). En navegador, `navegador/estrellas.cjs` juega los seis capítulos con un robot de reloj acelerado y toca los botones de verdad: gana 3★, pide revancha, pierde y sale. Con E2 da 18/18 y una partida por ronda en saga (Chrome y WebKit de escritorio), Cinemáticas, Astra y piloto, sin errores de consola. Sin E2 falla en los seis. El cap. 5 además se jugó entero con `tests/partida.cjs` en escritorio y móvil emulado. **Falta iPhone y Android físicos.**
-- Para publicar, con OK: etiqueta `estable-20261224` en `d143999`, subir cada rama a su destino (avance directo, sin fusión), `gh workflow run pages.yml --ref saga/cine-astra`, y repetir `node estrellas.cjs saga chrome vivo` (también `opus`, `astra` y `rig`).
-- Vuelta atrás una vez publicada: `git revert` del commit en cada rama (en la saga, `61f76d9` y `2f3c278`) y volver a correr el workflow.
+- Publicada con OK de Facundo: run `51499999314` desde `bddea36`. En vivo por HTTPS: las siete direcciones responden 200 y los 28 archivos cambiados (7 por versión) son idénticos a los de sus ramas. `node estrellas.cjs <saga|opus|astra|rig> chrome vivo` da 18/18 en las cuatro, sin errores de consola. En vivo se mira solo el mapa; la cuenta de una partida por ronda se comprobó en local.
+- Vuelta atrás: `git revert` del commit en cada rama (en la saga, `61f76d9` y `2f3c278`) y `gh workflow run pages.yml --ref saga/cine-astra`. La saga anterior es la etiqueta `estable-20261224`.
 - `feel/juice-aaa` y `saga/minuto` no tienen E2.
 - Visto de paso, sin tocar: en los caps. 2, 4 y 6 la tarjeta final tapa el botón de volver; en el celular se sale con «¡Seguir!» o pidiendo otra vuelta. Es parte de E4.
 
@@ -53,14 +53,14 @@
 - Pruebas corridas: saga 146/146, cine-astra 154/154, rig-piloto 156/156, feel 158/158, minuto 175/175, mellis-lois 21/21.
 - Jugados los seis capítulos en Chrome con toque emulado, 0 errores de consola. WebKit de escritorio carga todo. **Sin probar: iPhone y Android físicos.**
 - Scripts para repetir las pruebas en navegador: `docs/auditoria-2026-12-23/navegador/` (`node carne.cjs '[["saga","chrome",false,true]]'` juega la parrilla en vivo). Correr de a dos: la PC tiene poca memoria libre.
-- Hallazgos críticos: en el cap. 2 la carne desaparecía al darla vuelta (**corregido y publicado, E1**), las estrellas se pierden si no se toca «¡Seguir!» (**corregido en E2, sin publicar**), y aporrear gana el cap. 4.
+- Hallazgos críticos: en el cap. 2 la carne desaparecía al darla vuelta (**corregido y publicado, E1**), las estrellas se pierden si no se toca «¡Seguir!» (**corregido y publicado, E2**), y aporrear gana el cap. 4.
 - `feel/juice-aaa` y `saga/minuto` no están integradas, aunque el `ESTADO.md` de feel diga lo contrario.
 - Prueba de fusión sin tocar ramas: solo chocan `ESTADO.md` y, entre rig-piloto y feel, `dist/escena.mjs`.
 - El workflow de Pages vive en `saga/cine-astra`: `gh workflow run pages.yml --ref saga/cine-astra` y comprobar el despliegue.
 
 ### Próximos pasos (orden)
 1. Prueba familiar del 24/12 y pasada en el iPhone, con el protocolo del informe.
-2. Publicar E2 con OK de Facundo. Después E3 (salida al perder el cap. 5), con un commit y una publicación por mejora.
+2. E3 (salida al perder el cap. 5), con OK de Facundo, un commit y una publicación.
 3. Decisiones de Facundo: cinemáticas Opus o Astra, Lale o Ale, Lois macho o hembra, y las figuras de Luisa, Mery y Martu.
 4. No eliminar ramas, worktrees ni versiones. No incluir fotografías reales ni archivos privados.
 

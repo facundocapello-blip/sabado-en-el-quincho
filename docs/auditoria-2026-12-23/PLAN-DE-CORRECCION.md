@@ -73,7 +73,7 @@ Que lo que ya existe funcione y no pierda el progreso.
 
 ### E2 · Guardar las estrellas al terminar, no al avanzar
 
-> **Hecha el 24/12/2026, sin publicar** (`2f3c278`). Evidencia y vuelta atrás en `ESTADO.md`.
+> **Hecha y publicada el 24/12/2026** (`2f3c278`). Evidencia y vuelta atrás en `ESTADO.md`.
 
 - **Problema:** Salir o pedir revancha borra el resultado.
 - **Evidencia:** Los capítulos 1, 2, 3, 4 y 6 terminan y vuelven con 0/18. De 3★ a 1★ queda 1★.
