@@ -7,7 +7,7 @@
 - Rama de trabajo: `docs/auditoria-integral-2026-12-23` (worktree `proyectos/Sabado-auditoria`), nacida de `docs/continuidad-2026-12-23` (`55bef07`). Solo documentación: no publica ni modifica el juego.
 - Commit base de la saga integrada: `9861fe9`. Rollback: `main` / `entrega-1` (`cd93606`) y etiqueta `estable-20261223` (`d915128`).
 - Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
-- En curso: nada. La implementación espera la aprobación de Facundo.
+- En curso: nada. Tarea E1 terminada en `fix/cap2-carne-visible` (`690c4a2`, worktree `proyectos/Sabado-fix-carne`), **sin subir ni publicar**: espera el OK de Facundo.
 
 ### Inventario para retomar (23/12)
 
@@ -33,7 +33,8 @@
 - El workflow de Pages vive en `saga/cine-astra`: `gh workflow run pages.yml --ref saga/cine-astra` y comprobar el despliegue.
 
 ### Próximos pasos (orden)
-1. Con OK de Facundo: tarea E1 (carne invisible) en rama propia desde `saga/w1-mapa-y-cap5`, con prueba que falle primero, y llevarla a las demás ramas de la saga.
+1. Publicar E1, con OK de Facundo: aplicar `690c4a2` en `saga/w1-mapa-y-cap5` (y el mismo cambio en su copia `cinematicas/saga/cap2-reglas.mjs`), `saga/cine-astra` y `cap5/rig-piloto`, que son las que publican; también en `saga/w7-cinematicas`, `feel/juice-aaa` y `saga/minuto`. Verificar las cuatro direcciones por HTTPS. Vuelta atrás: `git revert`.
+   - Evidencia: la prueba nueva falló antes y pasa después; saga 148/148. En Chrome, los cortes dados vuelta quedaban sin dibujar en 1.105 de 1.109 cuadros y ahora en 0. También se ve en WebKit de escritorio y con movimiento reducido. En las otras cinco ramas entra sin choques y sus pruebas pasan (156, 155, 158, 160 y 177). Falta iPhone físico.
 2. E2 (guardar estrellas al terminar) y E3 (salida al perder el cap. 5).
 3. Prueba familiar del 24/12 y pasada en el iPhone, con el protocolo del informe.
 4. Decisiones de Facundo: cinemáticas Opus o Astra, Lale o Ale, Lois macho o hembra, y las figuras de Luisa, Mery y Martu.
