@@ -49,7 +49,7 @@ Cada publicación necesita además su OK.
 3. **D4** · Capítulo 3: que se pueda errar.
 4. **D5** · Capítulo 6: que lave quien peor cocinó, atajó o sirvió.
 5. **D3, D6 y D7** · Final del capítulo 1, estrellas más exigentes y consecuencias entre capítulos.
-6. **V3, E7 y textos** · Letra legible, un solo botón principal, postal cerrada hasta completar la Campaña y los textos de abajo. Es lo simple: lo está haciendo Sonnet en otra sesión.
+6. **V3, E7 y textos** · Letra legible, un solo botón principal, postal cerrada hasta completar la Campaña y los textos de abajo. Hecho y publicado el 24/12; falta cambiar «Revancha» en el capítulo 5.
 7. **E5** · Reloj fiel en equipos lentos.
 8. **E8, primera parte** · Sumar los efectos y el capítulo 5 articulado. Después, **A5 y V2**: final en la mesa y luz del 3D.
 9. **V1, V4, V6 y V7** · Bordes blancos, sonido, detalles y pantalla completa.
