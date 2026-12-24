@@ -8,6 +8,7 @@ import {
 import { ELENCO, createCastHelper } from './elenco.mjs'
 import { getBackdrop } from './fondos.mjs'
 import { mountCine } from './cine.mjs'
+import { ESCENAS } from './cine-guion.mjs'
 import { createAudio } from '../audio.mjs'
 
 /**
@@ -386,7 +387,8 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     mapLayer.hidden = true
     stageLayer.hidden = false
 
-    if (cinesVistas.has(chapterId)) {
+    // Un capítulo todavía sin escena entra directo
+    if (!ESCENAS[chapterId] || cinesVistas.has(chapterId)) {
       openChapter(chapterId, mod)
       return
     }
