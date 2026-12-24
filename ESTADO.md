@@ -2,7 +2,7 @@
 
 ## Continuidad
 
-> **Rama local `saga/personajes` (24/12/2026), sin publicar:** personajes nuevos y animados cuadro por cuadro en los seis capítulos, mapa y cinemáticas. 239 pruebas en verde. Falta: jugarla entera con el robot `estrellas.cjs`, mirarla en celular (caps. 2, 4 y 6) y el OK de Facundo. Las hojas salen de `quincho-arte/v2` (`exportar.py`, `exportar5.py`, `estaticos.py`). Los muñecos 3D del cap. 5 siguen en `?rig=b`.
+> **Rama local `saga/personajes` (24/12/2026), sin publicar ni subir:** personajes nuevos y animados cuadro por cuadro en los seis capítulos, el mapa y las cinemáticas. 241 pruebas pasan. El robot `estrellas.cjs` completó tres partidas seguidas en Chrome móvil emulado: 18/18. Mirados a 844x390: caps. 2, 4 y 6. **Falta:** iPhone y Android reales, WebKit y el OK de Facundo para publicar. Si el robot toca ← cuando ya salió la tarjeta (1,3 s), falla en el cap. 4 porque la tarjeta tapa el botón: es del robot, no del juego. Las hojas salen de `quincho-arte/v2` (`exportar.py`, `exportar5.py`, `estaticos.py`); `kichi-quieto` y `lalem-mira` quedaron con la exportación anterior, no regenerarlas sin mirar el tamaño. Los muñecos 3D del cap. 5 siguen en `?rig=b`.
 
 - Fecha: 2026-12-16
 - Herramienta: Antigravity (integrando ola paralela W6 con Opus y Astra 6.3 Ultra)
