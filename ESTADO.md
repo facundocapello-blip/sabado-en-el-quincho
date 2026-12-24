@@ -2,6 +2,7 @@
 
 ## Continuidad
 
+- **24/12 · Claude Code (Opus 5.6):** Cap. 7 «Los crayones de Martu» (`dist/saga/cap7-dibujo.mjs`), publicado en las cuatro copias con el OK de Facundo. Vuelta atrás: etiqueta `estable-20261224h`. Las copias con cinemáticas entran al capítulo sin escena previa hasta que exista la suya. Prueba: `node tests/crayones.cjs [escritorio|movil|chico]`
 - Fecha: 2026-12-17
 - Herramienta: Claude Code (cinemáticas entre capítulos)
 - Rama de trabajo: `saga/w7-cinematicas` (versión con cinemáticas, separada por pedido de Facundo; worktree `Sabado-w7-cinematicas`)

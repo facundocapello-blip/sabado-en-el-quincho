@@ -2,7 +2,7 @@
  * 16:30 · Postal Final de «Sábado en el quincho · Operación Asado».
  *
  * La postal que se ve es el mismo <canvas> de 1280×720 que se descarga: fondo
- * del atardecer, la familia en pose de foto, las seis medallas y dos frases del
+ * del atardecer, la familia en pose de foto, las siete medallas, los dibujos de Martu y dos frases del
  * sábado. Todo se compone en el navegador, así que funciona sin conexión.
  *
  * Contrato con mapa.mjs: mountPostal({ container, audio, cast, summary, onReplay, onBack }) → { destroy() }
@@ -11,6 +11,7 @@
 import { CHAPTERS, prefersReducedMotion } from './contrato.mjs'
 import { ELENCO } from './elenco.mjs'
 import { getBackdrop } from './fondos.mjs'
+import { DIBUJOS, paintStrokes } from './cap7-reglas.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
 const FONT_NUNI = new URL('../vendor/nunito-latin-900-normal.woff2', import.meta.url).href
@@ -63,6 +64,7 @@ export function buildPostalModel(summary, castIds = []) {
     medals,
     cast,
     quotes: QUOTES.map((q) => ({ ...q })),
+    dibujos: played.get('cap7')?.flags?.dibujosMartu || [],
     fileName: 'sabado-en-el-quincho-postal.png',
   }
 }
@@ -269,8 +271,10 @@ export function postalLayout(model) {
     faces,
     quotes: [{ x: 40, y: 236, w: 192, right: true }, { x: 1048, y: 236, w: 192, right: false }],
     medals: model.medals.map((_, i) => ({
-      x: 40 + (i % 3) * 404, y: 466 + Math.floor(i / 3) * 110, w: 392, h: 98,
+      x: 40 + (i % 4) * 303, y: 466 + Math.floor(i / 4) * 110, w: 291, h: 98,
     })),
+    // El octavo lugar es de Martu: sus cuatro hojas, colgadas al lado de las medallas
+    dibujos: { x: 949, y: 576, w: 291, h: 98 },
   }
 }
 
@@ -315,9 +319,9 @@ function drawMedal(g, m, x, y, w, h) {
   g.lineWidth = 3
   g.stroke()
 
-  const cx = x + 52
+  const cx = x + 40
   const cy = y + h / 2
-  const r = 33
+  const r = 28
   if (m.completed) {
     const [light, dark] = MEDAL_TONES[m.stars]
     const tone = g.createRadialGradient(cx - 12, cy - 14, 2, cx, cy, r)
@@ -334,14 +338,14 @@ function drawMedal(g, m, x, y, w, h) {
   g.setLineDash([])
   g.textAlign = 'center'
   g.fillStyle = INK
-  g.font = '400 38px Lilita,sans-serif'
-  g.fillText(String(m.number), cx, cy + 13)
+  g.font = '400 33px Lilita,sans-serif'
+  g.fillText(String(m.number), cx, cy + 11)
 
-  const tx = x + 98
-  const tw = w - 98 - 16
+  const tx = x + 78
+  const tw = w - 78 - 14
   g.textAlign = 'left'
   g.fillStyle = m.completed ? '#803e26' : '#6b5238'
-  fitText(g, m.completed ? m.medal : m.title, tx, y + 42, tw, 28, 21)
+  fitText(g, m.completed ? m.medal : m.title, tx, y + 41, tw, 27, 18)
   if (m.completed) {
     g.font = '400 29px Lilita,sans-serif'
     for (let i = 0; i < 3; i++) outlined(g, '★', tx + i * 31, y + 78, 4, i < m.stars ? GOLD : '#cdb88f')
@@ -353,6 +357,25 @@ function drawMedal(g, m, x, y, w, h) {
   g.fillStyle = '#6b4630'
   g.font = '900 21px Nuni,sans-serif'
   g.fillText(m.time, x + w - 16, y + 76)
+}
+
+function drawDibujos(g, dibujos, { x, y, w, h }) {
+  const lado = h - 22
+  const paso = (w - lado) / (DIBUJOS.length - 1)
+  DIBUJOS.forEach((d, i) => {
+    const hecho = dibujos.find((e) => e.id === d.id)
+    g.save()
+    g.translate(x + lado / 2 + i * paso, y + h / 2)
+    g.rotate(i % 2 ? 0.06 : -0.06)
+    g.fillStyle = hecho ? '#fffdf6' : '#e6d3ae'
+    g.strokeStyle = INK
+    g.lineWidth = 2.5
+    if (!hecho) { g.globalAlpha = 0.8; g.setLineDash([7, 6]) }
+    g.fillRect(-lado / 2, -lado / 2, lado, lado)
+    g.strokeRect(-lado / 2, -lado / 2, lado, lado)
+    if (hecho) paintStrokes(g, hecho.trazos, 0, 0, lado * 0.42, 0.13)
+    g.restore()
+  })
 }
 
 function drawPostcard(g, model, art) {
@@ -369,6 +392,7 @@ function drawPostcard(g, model, art) {
   }
   layout.quotes.forEach(({ x, y, w, right }, i) => drawQuote(g, model.quotes[i], x, y, w, right))
   layout.medals.forEach(({ x, y, w, h }, i) => drawMedal(g, model.medals[i], x, y, w, h))
+  drawDibujos(g, model.dibujos, layout.dibujos)
   g.restore()
 }
 
