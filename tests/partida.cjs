@@ -116,6 +116,9 @@ try{
   await page.locator('#back-map').click()
   await page.waitForSelector('[data-chapter=cap5]')
   assert.equal(await page.locator('#mundo').count(),0)
+  const marcador=await page.locator('.map-meta').innerText()
+  assert.match(marcador,/★ [123]\/18/,'las estrellas quedan aunque se salga sin «¡Seguir!»')
+  assert.match(marcador,/1\/6 listos/)
   assert.deepEqual([...solapes],[]);assert.deepEqual(errores,[])
   console.log('OK',modo,'sin solapes ni errores')
 }finally{await browser.close()}

@@ -443,16 +443,18 @@ function mountFake(context = {}, domOpts = {}) {
   const dom = makeFakeDom(domOpts)
   const audio = makeAudioSpy()
   const finished = []
+  const saved = []
   let exits = 0
   const handle = mountChapter({
     container: dom.container,
     audio,
     cast: createCastHelper(),
     context,
+    onResult: (r) => saved.push(r),
     onFinish: (r) => finished.push(r),
     onExit: () => { exits++ },
   })
-  return { dom, audio, finished, handle, exits: () => exits }
+  return { dom, audio, finished, saved, handle, exits: () => exits }
 }
 
 function framesUntil(dom, cond, each, max = 60) {
@@ -686,16 +688,18 @@ test('vista: CSS accesible y sin la sombra terracota heredada en los botones de 
   handle.destroy()
 })
 
-test('vista: «Otra vuelta» reinicia contadores y entrega solo el último resultado', () => {
-  const { dom, finished, handle } = mountFake()
+test('vista: «Otra vuelta» reinicia contadores; guarda cada ronda y «¡Seguir!» entrega la última', () => {
+  const { dom, finished, saved, handle } = mountFake()
   dom.fire(dom.byAct('start'), 'click')
   framesUntil(dom, () => dom.byAct('again'))
+  assert.deepEqual(saved.map((r) => r.stars), [1], 'la primera ronda ya quedó guardada')
   dom.fire(dom.byAct('again'), 'click')
   assert.match(dom.byCls('c4-tally').textContent, /techo0.*frenada0/)
   framesUntil(dom, () => !dom.byCls('c4-overlay').hidden, player(dom, false))
   dom.fire(dom.byAct('seguir'), 'click')
   assert.equal(finished.length, 1)
   assert.equal(finished[0].stars, 3)
+  assert.deepEqual(saved.map((r) => r.stars), [1, 3], 'una vez por ronda, sin repetir en «¡Seguir!»')
   handle.destroy()
 })
 

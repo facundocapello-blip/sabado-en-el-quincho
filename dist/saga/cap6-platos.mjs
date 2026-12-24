@@ -10,7 +10,7 @@
  * su pieza se muestra como ficha crema con borde chocolate; al agregarla
  * aparece sola, sin tocar este archivo.
  *
- * Contrato: mountChapter({ container, audio, cast, context, onFinish, onExit }) → { destroy() }
+ * Contrato: mountChapter({ container, audio, cast, context, onResult, onFinish, onExit }) → { destroy() }
  */
 import {
   LAVADO,
@@ -211,7 +211,7 @@ const FLY_TIME = 0.6
 const SPLASH_EVERY = 0.105
 const SMALL = 0.44 // escala de las piezas apoyadas en la mesada
 
-export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) {
+export function mountChapter({ container, audio, cast, onResult, onFinish, onExit } = {}) {
   if (!container) throw new TypeError('cap6-platos: falta container')
   const doc = container.ownerDocument
   const win = doc.defaultView
@@ -713,6 +713,7 @@ export function mountChapter({ container, audio, cast, onFinish, onExit } = {}) 
           if (e.boss) sfx('fanfare', 3)
           break
         case 'finish':
+          onResult?.(toFinishPayload(e.result))
           mode = 'ending'
           endAt = now
           resetPointer()

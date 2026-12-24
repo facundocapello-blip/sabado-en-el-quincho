@@ -63,7 +63,7 @@ Tomar los datos de `ELENCO` en `dist/saga/elenco.mjs`:
 - **Contexto y flags:**
   - Lee `context.mesaLista` (si la mesa ya estaba lista, Ema y Valen arrancan un poco más tranquilas).
   - Devuelve `flags: { mellisFelices: boolean, besosAlTecho: number, carneInterceptada: number, humorKichi: number }`.
-- **Importante en `onFinish`:** mostrar modal de cierre con resumen + botón **«¡Seguir!»** y recién llamar a `onFinish(result)` cuando el jugador toca «¡Seguir!» (igual que Cap. 2).
+- **Importante en `onResult` y `onFinish`:** llamar a `onResult(result)` una vez por ronda, apenas termina (guarda las estrellas); mostrar modal de cierre con resumen + botón **«¡Seguir!»** y recién llamar a `onFinish(result)` cuando el jugador toca «¡Seguir!» (igual que Cap. 2).
 
 ---
 
