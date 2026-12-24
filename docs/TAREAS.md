@@ -4,7 +4,7 @@ Actualizado el 24 de diciembre de 2026. El detalle de cada código está en [el 
 
 ## Cómo venimos
 
-De las 31 tareas del plan, 9 están publicadas y 1 está probada en una copia. Las otras 21 no empezaron. El juego se puede jugar entero. Todavía le falta desafío, y nadie lo probó en un celular de verdad.
+De las 31 tareas del plan, 9 están publicadas, 1 está probada en una copia y 1 (A4, los dibujos) está publicada en parte. Las otras 20 no empezaron. El juego se puede jugar entero. Todavía le falta desafío, y nadie lo probó en un celular de verdad.
 
 Nota: 5,4 el 23 de diciembre; 5,5 antes de publicar a Lale en su parrilla. Es criterio de Claude, no una medición con personas.
 
@@ -20,6 +20,7 @@ Nota: 5,4 el 23 de diciembre; 5,5 antes de publicar a Lale en su parrilla. Es cr
 | D2 | En el capítulo 5, el camino se elige mirando qué quiere Lois, no leyendo un cartel |
 | V3, E7 y textos | Letra legible, un solo botón principal, y en Campaña la postal espera a los seis capítulos |
 | E4 | La misma pausa en todos los capítulos, también en el 5 |
+| A4, en parte | Lois, Luisa, Mery y Martu tienen dibujos nuevos en los capítulos 2 a 5 y en la postal. Faltan tres: uno de Luisa, uno de Mery y uno de Martu |
 
 También se hizo la auditoría completa y la prueba de Godot. Conclusión: seguir en la web.
 
@@ -27,7 +28,6 @@ También se hizo la auditoría completa y la prueba de Godot. Conclusión: segui
 
 | Código | Qué es | Qué falta |
 |---|---|---|
-| Dibujos | Lois, Luisa, Mery y Martu con sus dibujos nuevos en los capítulos 2 a 5 y en la postal | El OK de Facundo |
 | E8 | Sumar los efectos de golpe y el capítulo 5 con personajes articulados | Para cerrarlo, elegir las cinemáticas |
 
 ## Le toca a Facundo
@@ -38,8 +38,8 @@ También se hizo la auditoría completa y la prueba de Godot. Conclusión: segui
 | 2 | Mirar jugar a 4 a 6 personas de la familia, sin ayudar (D8). [Guía de la prueba](auditoria-2026-12-23/AUDITORIA-INTEGRAL.md#prueba-familiar-propuesta) | Qué capítulo queda, cuál se ajusta y cuál se rehace |
 | 3 | Elegir cinemáticas: Opus o Astra. Claude recomienda Opus, con la pila de platos de Astra | E8, A1 y V5. Hoy la dirección principal no tiene cinemáticas |
 | 4 | Decidir si Lois es macho o hembra. Hoy la saga dice «¡Buen perro!» y «tocalo» | A3 |
-| 5 | Decidir las figuras de Luisa, Mery y Martu y qué referencia privada usar | A4 |
-| 6 | Decidir quién hace los dibujos nuevos. Claude no gasta créditos sin permiso | A1, A4, A6 y A7 |
+| 5 | Mirar a Luisa, Mery y Martu en el juego y decir si se las reconoce. Se dibujaron por descripción | A4 |
+| 6 | Decidir quién hace los dibujos que faltan. Claude no gasta créditos sin permiso | A1, A4, A6 y A7 |
 
 Cada publicación necesita además su OK.
 
@@ -51,7 +51,7 @@ Cada publicación necesita además su OK.
 2. **D4** · Capítulo 3: que se pueda errar.
 3. **D5** · Capítulo 6: que lave quien peor cocinó, atajó o sirvió.
 4. **D3, D6 y D7** · Final del capítulo 1, estrellas más exigentes y consecuencias entre capítulos.
-5. **Texto que quedó** · Revisar «Revancha» en el capítulo 5: la propuesta es «Otra vuelta» en todos.
+5. **Restos chicos** · «Revancha» en el capítulo 5: la propuesta es «Otra vuelta» en todos. La prueba de la pausa del capítulo 5, que en esta PC suelta la tecla demasiado rápido.
 6. **E5** · Reloj fiel en equipos lentos.
 7. **E8, primera parte** · Sumar los efectos y el capítulo 5 articulado. Después, **A5 y V2**: final en la mesa y luz del 3D.
 8. **V1, V4, V6 y V7** · Bordes blancos, sonido, detalles y pantalla completa.
