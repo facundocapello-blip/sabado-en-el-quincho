@@ -58,6 +58,8 @@ Que lo que ya existe funcione y no pierda el progreso.
 
 ### E1 · Que la carne no desaparezca al darla vuelta
 
+> **Hecha y publicada el 23/12/2026** (`690c4a2`). Evidencia y vuelta atrás en `ESTADO.md`. Falta probarla en un iPhone físico.
+
 - **Problema:** En el capítulo 2, el corte se vuelve invisible durante toda la segunda cara.
 - **Evidencia:** Capturas antes y después en Chrome y WebKit; con el dato agregado solo en la prueba, el corte se ve.
 - **Causa probable:** Las reglas avisan el giro sin el punto de cocción y la vista lo espera. El resultado es un número inválido que ninguna comparación dibuja.

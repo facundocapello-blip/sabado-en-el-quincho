@@ -3,42 +3,50 @@
 ## Continuidad
 
 - Fecha: 2026-12-23
-- Herramienta: Claude Code (Opus 5.6) · auditoría integral, solo diagnóstico.
+- Herramienta: Claude Code (Opus 5.6) · auditoría integral y tarea E1 publicada. **Este es el estado general al día de la saga.**
 - Rama de trabajo: `docs/auditoria-integral-2026-12-23` (worktree `proyectos/Sabado-auditoria`), nacida de `docs/continuidad-2026-12-23` (`55bef07`). Solo documentación: no publica ni modifica el juego.
-- Commit base de la saga integrada: `9861fe9`. Rollback: `main` / `entrega-1` (`cd93606`) y etiqueta `estable-20261223` (`d915128`).
+- Commit base de la saga integrada: `d143999`. Rollback: etiqueta `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
 - Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
-- En curso: nada. Tarea E1 terminada en `fix/cap2-carne-visible` (`690c4a2`, worktree `proyectos/Sabado-fix-carne`), **sin subir ni publicar**: espera el OK de Facundo.
+- En curso: nada. La saga se trabaja en el worktree `proyectos/Sabado-fix-carne` (rama local `fix/cap2-carne-visible`, igual a `saga/w1-mapa-y-cap5` en `d143999`).
 
 ### Inventario para retomar (23/12)
 
 | Versión | Rama | Commit local y referencia remota local | URL registrada |
 |---|---|---|---|
-| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | 9861fe9 | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
-| Cinemáticas Opus | saga/w7-cinematicas | a5fe195 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
-| Cinemáticas Astra y workflow de publicación | saga/cine-astra | e2891fd | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
-| Cap. 5 piloto rig | cap5/rig-piloto | 16c86fc | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
+| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | d143999 | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
+| Cinemáticas Opus | saga/w7-cinematicas | aa273e3 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
+| Cinemáticas Astra y workflow de publicación | saga/cine-astra | bb60c5c | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
+| Cap. 5 piloto rig | cap5/rig-piloto | d184137 | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
 | Las mellis y Lois 1.1.0 (B por defecto) | saga/mellis-lois | 87241bf | https://facundocapello-blip.github.io/sabado-en-el-quincho/mellis-lois/ |
 | Asado 0.1.1 | saga/asado | 2f9776d | https://facundocapello-blip.github.io/sabado-en-el-quincho/asado/ |
 | Game feel AAA (no integrado) | feel/juice-aaa | 896a430 | Sin URL propia confirmada |
 | Modo minuto (no integrado) | saga/minuto | 64c551c | Sin URL propia confirmada |
+
+### E1 publicada (23/12): la carne del capítulo 2 ya no desaparece al darla vuelta
+- Commits: `690c4a2` y `d143999` (saga y su copia `cinematicas/`), `aa273e3` (w7), `bb60c5c` (cine-astra), `d184137` (rig-piloto). Desplegado por el run `51491154559` desde `bb60c5c`.
+- Pruebas antes de subir: saga 148/148, w7 155/155, cine-astra 156/156, rig-piloto 158/158.
+- En vivo por HTTPS: las siete direcciones (las seis y `/dist/`) responden 200 y las cuatro copias publicadas de `cap2-reglas.mjs` son la corregida. Parrilla jugada en Chrome con toque emulado en `/dist/`, `/cinematicas/`, `/cine-astra/` y `/rig-piloto/`: 0 cuadros sin dibujar en los cuatro cortes dados vuelta y 0 errores de consola. La provoleta tuvo pocos cuadros de muestra (5 a 10).
+- Antes del arreglo faltaba en 1.105 de 1.109 cuadros. WebKit de escritorio se probó en local. **Falta iPhone y Android físicos.**
+- Vuelta atrás: `git revert` del commit en cada rama (en la saga, `d143999` y `690c4a2`) y `gh workflow run pages.yml --ref saga/cine-astra`.
+- `feel/juice-aaa` y `saga/minuto` (sin publicar) **todavía no tienen la corrección**: `git cherry-pick -x 690c4a2` entra sin choques (probado en copias: 160 y 177 pruebas pasan).
+- Detalle menor sin tocar: si Lois roba un corte ya dado vuelta, se lo ve crudo mientras se va (`cap2-asado.mjs:1314`).
 
 ### Auditoría integral (23/12)
 - Documentos en `docs/auditoria-2026-12-23/`: `AUDITORIA-INTEGRAL.md`, `AUDITORIA-PERSONAJES-ANIMACIONES.md`, `PLAN-DE-CORRECCION.md` e `INFORME.html` (navegable, un solo archivo).
 - Se comprobó archivo por archivo que las seis direcciones publicadas coinciden con sus ramas.
 - Pruebas corridas: saga 146/146, cine-astra 154/154, rig-piloto 156/156, feel 158/158, minuto 175/175, mellis-lois 21/21.
 - Jugados los seis capítulos en Chrome con toque emulado, 0 errores de consola. WebKit de escritorio carga todo. **Sin probar: iPhone y Android físicos.**
-- Hallazgos críticos: en el cap. 2 la carne desaparece al darla vuelta (`cap2-reglas.mjs:334`), las estrellas se pierden si no se toca «¡Seguir!», y aporrear gana el cap. 4.
+- Scripts para repetir las pruebas en navegador: `docs/auditoria-2026-12-23/navegador/` (`node carne.cjs '[["saga","chrome",false,true]]'` juega la parrilla en vivo). Correr de a dos: la PC tiene poca memoria libre.
+- Hallazgos críticos: en el cap. 2 la carne desaparecía al darla vuelta (**corregido y publicado, E1**), las estrellas se pierden si no se toca «¡Seguir!», y aporrear gana el cap. 4.
 - `feel/juice-aaa` y `saga/minuto` no están integradas, aunque el `ESTADO.md` de feel diga lo contrario.
 - Prueba de fusión sin tocar ramas: solo chocan `ESTADO.md` y, entre rig-piloto y feel, `dist/escena.mjs`.
 - El workflow de Pages vive en `saga/cine-astra`: `gh workflow run pages.yml --ref saga/cine-astra` y comprobar el despliegue.
 
 ### Próximos pasos (orden)
-1. Publicar E1, con OK de Facundo: aplicar `690c4a2` en `saga/w1-mapa-y-cap5` (y el mismo cambio en su copia `cinematicas/saga/cap2-reglas.mjs`), `saga/cine-astra` y `cap5/rig-piloto`, que son las que publican; también en `saga/w7-cinematicas`, `feel/juice-aaa` y `saga/minuto`. Verificar las cuatro direcciones por HTTPS. Vuelta atrás: `git revert`.
-   - Evidencia: la prueba nueva falló antes y pasa después; saga 148/148. En Chrome, los cortes dados vuelta quedaban sin dibujar en 1.105 de 1.109 cuadros y ahora en 0. También se ve en WebKit de escritorio y con movimiento reducido. En las otras cinco ramas entra sin choques y sus pruebas pasan (156, 155, 158, 160 y 177). Falta iPhone físico.
-2. E2 (guardar estrellas al terminar) y E3 (salida al perder el cap. 5).
-3. Prueba familiar del 24/12 y pasada en el iPhone, con el protocolo del informe.
-4. Decisiones de Facundo: cinemáticas Opus o Astra, Lale o Ale, Lois macho o hembra, y las figuras de Luisa, Mery y Martu.
-5. No eliminar ramas, worktrees ni versiones. No incluir fotografías reales ni archivos privados.
+1. Prueba familiar del 24/12 y pasada en el iPhone, con el protocolo del informe.
+2. E2 (guardar estrellas al terminar) y E3 (salida al perder el cap. 5), con OK de Facundo, un commit y una publicación por mejora.
+3. Decisiones de Facundo: cinemáticas Opus o Astra, Lale o Ale, Lois macho o hembra, y las figuras de Luisa, Mery y Martu.
+4. No eliminar ramas, worktrees ni versiones. No incluir fotografías reales ni archivos privados.
 
 ## Continuidad anterior (16/12/2026)
 
