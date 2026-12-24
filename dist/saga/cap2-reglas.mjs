@@ -328,10 +328,11 @@ export function tapCut(s, id) {
   c.grades.push(grade)
   c.smoking = false
   if (c.side === 1) {
+    const p = c.p // cocción de la cara que queda arriba: la vista la necesita para dibujar el corte
     c.side = 2
     c.p = GRILL.flipStart
     c.flippedAt = s.t
-    return emit(s, { type: 'flip', id, grade })
+    return emit(s, { type: 'flip', id, grade, p })
   }
   c.state = 'servido'
   const perfect = c.grades.every((g) => g === 'perfecto')

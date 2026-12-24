@@ -168,6 +168,14 @@ test('dar vuelta y sacar a punto registra ambos lados como perfectos', () => {
   assert.deepEqual(c.grades, ['perfecto', 'perfecto'])
 })
 
+test('dar vuelta un corte avisa la cocción de la cara que queda a la vista', () => {
+  const s = toGrill()
+  const c = s.cuts.find((x) => x.id === 'chorizo')
+  c.p = 0.9
+  assert.equal(tapCut(s, 'chorizo').p, 0.9)
+  assert.equal(c.p, GRILL.flipStart, 'la cara de abajo arranca de nuevo')
+})
+
 test('un corte olvidado humea y después se quema solo', () => {
   const s = toGrill()
   advance(s, 9)
@@ -284,7 +292,7 @@ test('el payload de onFinish respeta el contrato y sobrevive a normalizeResult',
 import { mountChapter } from '../dist/saga/cap2-asado.mjs'
 import { createCastHelper } from '../dist/saga/elenco.mjs'
 
-function makeFakeDom({ width = 1280, height = 720, reduceMotion = false } = {}) {
+function makeFakeDom({ width = 1280, height = 720, reduceMotion = false, imagenes = false } = {}) {
   const listeners = new Set()
   const rafs = new Map()
   const cancelled = []
@@ -330,6 +338,8 @@ function makeFakeDom({ width = 1280, height = 720, reduceMotion = false } = {}) 
       addL(win, type, fn, opts)
     },
   }
+  // Imágenes ya cargadas: la vista dibuja los sprites en lugar del óvalo de reemplazo.
+  if (imagenes) win.Image = class { complete = true; naturalWidth = 400; naturalHeight = 400 }
   class FakeNode {
     constructor(tag) {
       this.tagName = String(tag).toUpperCase()
@@ -499,6 +509,32 @@ test('vista: abanicar y tocar cortes usa los cues de audio; los cortes son boton
   assert.equal(audio.count('ui'), uiNow + 1, 'tocar temprano debe dar feedback')
   handle.destroy()
   assert.equal(dom.listeners.size, 0)
+})
+
+test('vista: el corte se sigue viendo después de darlo vuelta', () => {
+  const { dom, audio, handle } = mountFake({}, { imagenes: true })
+  const dibujados = []
+  const ctx = dom.find((n) => n.tagName === 'CANVAS').getContext('2d')
+  ctx.drawImage = (img) => dibujados.push(String(img.src))
+  const seVe = () => {
+    dibujados.length = 0
+    dom.frames(0.1)
+    return dibujados.some((src) => src.includes('chorizo_'))
+  }
+  dom.fire(dom.byAct('start'), 'click')
+  dom.frames(FIRE.duration + GRILL.transition + 1)
+  assert.equal(seVe(), true, 'antes de darlo vuelta')
+
+  const pickAntes = audio.count('pick')
+  for (let i = 0; i < 100 && audio.count('pick') === pickAntes; i++) {
+    dom.frames(0.1)
+    dom.fire(dom.byAct('cut-chorizo'), 'pointerdown')
+  }
+  assert.equal(audio.count('pick'), pickAntes + 1, 'el corte tiene que darse vuelta')
+  assert.equal(seVe(), true, 'durante el giro')
+  dom.frames(1)
+  assert.equal(seVe(), true, 'un segundo después de darlo vuelta')
+  handle.destroy()
 })
 
 test('vista: una partida completa termina, festeja y onFinish recibe el payload del contrato una sola vez', () => {
