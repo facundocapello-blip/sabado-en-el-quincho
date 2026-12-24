@@ -9,7 +9,8 @@
 - Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
 - **Auditoría de plataforma (24/12): recomendación, seguir en la web y no pasar a Godot.** Informe en `docs/auditoria-2026-12-24/INFORME.md`. Tres mejoras probadas juntas en la rama local `prueba/mejoras-20261224` (`b1377bb`, sin subir ni publicar): asador en su parrilla (cap. 2), unión de `feel/juice-aaa` y `cap5/rig-piloto`, y que apretar todo no gane (cap. 4). Facundo eligió empezar por el asador.
 - **Reparto de tareas (24/12): `docs/TAREAS.md`.** Qué está hecho, qué le toca a Facundo, qué le toca a Claude y qué está frenado por una decisión.
-- En curso: nada. La saga al día está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/cap4-no-aporrear`, igual a `saga/w1-mapa-y-cap5` en `cc63db2`). Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron cuatro commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
+- **En curso: D2, que el cap. 5 no diga qué camino tomar, listo y SIN publicar.** Espera el OK de Facundo. Está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/cap5-sin-soplar`, nacida de `saga/w1-mapa-y-cap5` en `cc63db2`).
+- Otra sesión (Sonnet) trabaja en paralelo V3, E7 y los textos simples, en la rama local `mejora/textos-letra-postal`, nacida del mismo `cc63db2`. No toca el cap. 5. Las dos cambian `tests/saga-mapa.mjs`: al juntarlas, conservar las pruebas de ambas. Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron cuatro commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
 
 ### Inventario para retomar (24/12)
 
@@ -23,6 +24,29 @@
 | Asado 0.1.1 | saga/asado | 2f9776d | https://facundocapello-blip.github.io/sabado-en-el-quincho/asado/ |
 | Game feel AAA (no integrado) | feel/juice-aaa | 896a430 | Sin URL propia confirmada |
 | Modo minuto (no integrado) | saga/minuto | 64c551c | Sin URL propia confirmada |
+
+### D2 · El camino se elige mirando a Lois (24/12): listo, sin publicar
+- Regla: cada ronda Lois espera de un lado y quiere la pelota o la carne. Si es la pelota, patearla la manda al otro lado; si es la carne, ni la mira. De cada cinco rondas, dos cuida el atajo por la carne y hay una de cada una de las otras tres; nunca dos iguales seguidas. Perder no cambia la ronda.
+- Cómo se lee: un globito sobre Lois y su postura (salta frente a la pelota o se agazapa siguiendo la tabla). Los avisos cuentan qué pasó y no nombran la ruta. Kichi queda igual.
+- Estrellas: la vuelta por la tele es más larga, así que tiene sus tiempos: 3★ hasta 26 s y 2★ hasta 38 s. El atajo sigue en 18 y 30.
+
+| 1000 partidas simuladas de cada tipo | Hoy | Con la regla |
+|---|---|---|
+| Jugador medio: gana | 91 % | 83 % |
+| Jugador medio: de lo que gana, atajo / tele | 86 / 14 | 62 / 38 |
+| Repetir siempre el mismo plan, sin mirar: el mejor gana | 60 % | 60 % |
+| Leer bien a Lois | 100 % | 100 % |
+
+| Rama local (sin subir) | Commit | Se publicaría en | Pruebas |
+|---|---|---|---|
+| mejora/cap5-sin-soplar | ae0e561 (f4a1797, b8fd5b0 y la copia en `cinematicas/`) | saga/w1-mapa-y-cap5 | 170/170 |
+| mejora/cap5-w7 | 8b7264c | saga/w7-cinematicas | 177/177 |
+| mejora/cap5-astra | 208c732 | saga/cine-astra | 178/178 |
+| mejora/cap5-rig | ce02068 | cap5/rig-piloto | 180/180 |
+
+- Seis pruebas nuevas fallaban antes; otra cuida que ningún plan fijo pase del 65 %. En Chrome móvil emulado: 18/18 en la saga y el cap. 5 en las otras tres. En WebKit de escritorio: el cap. 5 de la saga y del rig. `leer5.cjs` gana las cuatro situaciones con la palanca real mirando solo la pantalla. `tests/partida.cjs` pasa en móvil y sin placa de video. **Falta iPhone y Android físicos.**
+- **Error viejo arreglado de paso en el rig (`ce02068`):** al reiniciar, si alguien se movía en ese mismo cuadro, la escena quedaba congelada. Está en lo publicado de `cap5/rig-piloto`, con un margen de un cuadro. Las pruebas automáticas no lo ven; `rig-azar.cjs` sí: antes fallaba, ahora 402 partidas al azar sin fallas. Las otras tres copias no usan esos esqueletos.
+- Al publicar: etiquetar antes `cc63db2` como vuelta atrás, subir las cuatro ramas sin forzar y verificar por HTTPS.
 
 ### D1 publicada (24/12): apretar todo no gana el capítulo 4
 - Regla: el primer toque de más se perdona. Otro dentro de 2,5 s tienta a las mellis 1,2 s: no hacen caso, Kichi se enoja y cuenta como un pedido perdido. A Luisa se la puede frenar igual y una pelea corta la risa. Se avisa en la presentación, con un cartel y en la tarjeta final. Usa los dibujos que ya había.
