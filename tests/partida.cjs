@@ -28,6 +28,8 @@ async function abrir({ancho=1280,alto=720,tactil=false,cpu=false,reducido=false}
 }
 async function entrar(page){
   await page.locator('[data-chapter=cap5]').click()
+  await page.waitForSelector('.cine-saltear,#hud:not([hidden])',{timeout:30000}) // la cinemática sale solo la primera vez
+  if(await page.locator('.cine-saltear').count())await page.locator('.cine-saltear').click()
   await page.waitForSelector('#hud:not([hidden])',{timeout:30000})
 }
 module.exports={abrir,entrar}
