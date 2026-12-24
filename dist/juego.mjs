@@ -1,4 +1,4 @@
-import { fresh, step, act, intent, spots, KICK_HIT } from './reglas.mjs'
+import { fresh, step, act, intent, spots, KICK_HIT, SPEEDS } from './reglas.mjs'
 import { createAudio } from './audio.mjs'
 import { createCastHelper } from './saga/elenco.mjs'
 import { computeStars } from './saga/contrato.mjs'
@@ -12,6 +12,50 @@ function formatSeconds(sec) {
 const CELEBRATION = 1.75
 const MISHAP = 1.15
 const SKIPPABLE = 0.86
+
+export const ACTION_BUFFER_SEC = 0.16
+
+export function shapeStickInput(rawX, rawY) {
+  const length = Math.hypot(rawX, rawY)
+  if (length <= 0.14) return { x: 0, y: 0 }
+  const t = Math.min(1, (length - 0.14) / 0.86)
+  const magnitude = 0.65 * t + 0.35 * t * t
+  return { x: rawX / length * magnitude, y: rawY / length * magnitude }
+}
+
+export function createActionBuffer(state) {
+  let remaining = 0
+  return {
+    clear() { remaining = 0 },
+    press() {
+      const action = act(state)
+      remaining = action ? 0 : ACTION_BUFFER_SEC
+      return action
+    },
+    advance(x, z, dt) {
+      // Sólo cuenta tiempo simulado. Cortar el paso en el vencimiento exacto
+      // evita tanto perder un toque válido como aceptarlo un cuadro tarde.
+      let action = ''
+      while (remaining > 0 && dt > 1e-9) {
+        const slice = Math.min(dt, remaining, 1 / 60)
+        step(state, x, z, slice)
+        dt -= slice
+        remaining -= slice
+        const verb = intent(state)
+        if (verb === 'again') remaining = 0
+        else if (verb) {
+          action = act(state)
+          remaining = 0
+        } else if (remaining < 1e-9) {
+          action = 'miss'
+          remaining = 0
+        }
+      }
+      if (dt > 1e-9) step(state, x, z, dt)
+      return action
+    },
+  }
+}
 
 // Segundos para 3 y para 2 estrellas: por la tele hay más camino y un festejo que esperar.
 const TIEMPOS = { atajo: [18, 30], tele: [26, 38] }
@@ -117,6 +161,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   if (!onExit) backBtn.hidden = true
 
   const state = fresh(0, Math.floor(Math.random() * 2 ** 32))
+  const actionBuffer = createActionBuffer(state)
   const keys = new Set()
   const stickInput = { x: 0, y: 0 }
   const completedRoutes = new Set()
@@ -125,7 +170,6 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
   let pointer = null
-  let press = null
   let dialog = ''
   let toast = context.asadoAPunto ? '¡Lale sacó el asado a punto! Llevá la tabla.' : ''
   let until = toast ? 3.2 : 0
@@ -134,7 +178,6 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   let scene = null
   let lastVerb = ''
   let hitStop = 0
-  let lastPointerAct = 0
   let serveSoundPlayed = false
   let lastStepMark = 0
   let skipOutro = false
@@ -146,7 +189,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   function reset() {
     keys.clear()
     pointer = null
-    press = null
+    actionBuffer.clear()
     stickInput.x = stickInput.y = 0
     knob.style.transform = ''
   }
@@ -197,7 +240,10 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
       return
     }
     if (pausa.activa) return
-    const any = act(state)
+    feedback(actionBuffer.press())
+    sync()
+  }
+  function feedback(any) {
     if (any === 'pick') {
       audio.pick()
       notify(avisoCap5(any, state))
@@ -214,11 +260,10 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
       audio.ui(true)
       limpiarRonda()
     }
-    if (!any) {
+    if (any === 'miss') {
       audio.ui(false)
       notify(state.phase === 'walk' ? 'Acercate a la tabla' : 'Buscá el lugar marcado en la mesa', 1.6)
     }
-    sync()
   }
   function limpiarRonda() {
     reset()
@@ -321,8 +366,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     const x = e.clientX - rect.left - rect.width / 2
     const y = e.clientY - rect.top - rect.height / 2
     const n = Math.max(r, Math.hypot(x, y))
-    stickInput.x = x / n
-    stickInput.y = y / n
+    Object.assign(stickInput, shapeStickInput(x / r, y / r))
     knob.style.transform = 'translate(' + (x * r) / n + 'px,' + (y * r) / n + 'px)'
   }
   stick.addEventListener('pointermove', moveStick, { signal })
@@ -336,36 +380,12 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   stick.addEventListener('pointercancel', endStick, { signal })
   stick.addEventListener('lostpointercapture', endStick, { signal })
 
-  function withinActionMargin(x, y) {
-    const rect = button.getBoundingClientRect()
-    const pad = 24
-    return x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad
-  }
+  // Tomar el toque al apoyar el dedo, incluso con el otro en la palanca.
   button.addEventListener('pointerdown', (e) => {
-    audio.unlock()
-    if (press === null) {
-      press = e.pointerId
-      try {
-        button.setPointerCapture(press)
-      } catch {}
-    }
+    if (e.button === 0) action()
   }, { signal })
-  const cancelAct = (e) => {
-    if (e.pointerId === press) press = null
-  }
-  button.addEventListener('pointercancel', cancelAct, { signal })
-  button.addEventListener('lostpointercapture', cancelAct, { signal })
-  button.addEventListener('pointerup', (e) => {
-    if (press !== e.pointerId) return
-    press = null
-    if (withinActionMargin(e.clientX, e.clientY) || button.contains(document.elementFromPoint(e.clientX, e.clientY))) {
-      lastPointerAct = performance.now()
-      action()
-    }
-  }, { signal })
-  button.addEventListener('click', () => {
-    if (performance.now() - lastPointerAct < 350) return
-    action()
+  button.addEventListener('click', (e) => {
+    if (e.detail === 0) action() // Teclado o lector de pantalla, sin duplicar el toque.
   }, { signal })
 
   function set(el, value) {
@@ -388,8 +408,8 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
             ? '¡Llegaste por el atajo y ya completaste los dos caminos del quincho!'
             : '¡Llegaste por la tele y ya completaste los dos caminos del quincho!'
           : route === 'atajo'
-            ? 'Llegaste por el atajo. ¿Probás por la tele o seguís el Sábado?'
-            : '¡Qué vuelta! Llegaste por la tele. Te falta el atajo, cuando Lois lo deje.'
+            ? '¡Atajo listo! ¿Te animás a pasar por la tele en la revancha?'
+            : '¡Llegaste por la tele! Te falta el atajo, cuando Lois lo deje.'
         const [title, desc, label, artSrc, artAlt, quote] =
           mode === 'won'
             ? ['¡A comer!', winDesc, 'Revancha', cast.pose('facu', 'celebrate'), 'Facu festejando', 'Ze Lois: «¿Comiste, Luisa? ¿Comiste, Luisa?»']
@@ -462,22 +482,23 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
         antojo.setAttribute('aria-label', 'Lois quiere la ' + state.antojo)
       }
     }
-    const kichiWarn = state.kichiTriggered && state.cheer < 2.95
-    const good = state.time < goodUntil
+    const kichiWarn = state.kichiPhase === 'goal' || state.kichiPhase === 'return'
+    const loisWarn = state.dogStalk > 0 || state.following
+    const good = !kichiWarn && !loisWarn && state.time < goodUntil
     const info = good
       ? toast
       : kichiWarn
       ? state.cheer < 0.45
         ? '¡Gol en la tele! ¡Ojo con Kichi!'
         : '¡Ojo con Kichi!'
-      : state.following
-        ? '¡Lois te sigue!'
+      : loisWarn
+        ? state.following ? '¡Lois te sigue!' : '¡Ojo con Lois!'
         : state.time < until
           ? toast
           : ''
     const notice = q('#notice')
     notice.hidden = !info
-    notice.classList.toggle('warn', !good && Boolean(kichiWarn || state.following))
+    notice.classList.toggle('warn', kichiWarn || loisWarn)
     notice.classList.toggle('good', good)
     set(notice, info)
   }
@@ -493,21 +514,22 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     }
     const prevPhase = state.phase
     const prevKichi = state.kichiTriggered
-    const prevFollow = state.following
+    const prevAlert = state.dogStalk > 0 || state.following
     const prevKick = state.kickTime
     const has = (a, b) => Number(keys.has(a) || keys.has(b))
     const x = has('KeyD', 'ArrowRight') - has('KeyA', 'ArrowLeft') + stickInput.x
     const y = has('KeyS', 'ArrowDown') - has('KeyW', 'ArrowUp') + stickInput.y
     const { cos, sin } = scene
-    if (Math.hypot(x, y) > 0.12) step(state, x * cos + y * sin, y * cos - x * sin, stepDt)
-    else step(state, 0, 0, stepDt)
+    const buffered = actionBuffer.advance(x * cos + y * sin, y * cos - x * sin, stepDt)
+    if (buffered) feedback(buffered)
     if (prevKick < KICK_HIT && state.kickTime >= KICK_HIT) {
       audio.kick()
       if (!reduced.matches) hitStop = 0.05
     }
     if (state.esquives !== esquivesSeen) {
       if (state.esquives > esquivesSeen && state.phase === 'carry') {
-        notify(state.esquive === 'lois' ? '¡Dejaste pagando a Lois!' : '¡Le zafaste a Kichi!', 1.5)
+        const dodge = state.esquive === 'lois' ? '¡Dejaste pagando a Lois!' : '¡Le zafaste a Kichi!'
+        notify(state.esquives > 1 ? '¡Racha de ' + state.esquives + ' esquives!' : dodge, 1.5)
         goodUntil = until
         audio.ui(true)
         if (!reduced.matches) hitStop = 0.06
@@ -515,7 +537,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
       esquivesSeen = state.esquives
     }
     if (!prevKichi && state.kichiTriggered) audio.kichiGoal()
-    if (!prevFollow && state.following) audio.loisBark()
+    if (!prevAlert && state.dogStalk > 0) audio.loisBark()
     if (prevPhase === 'carry' && state.phase === 'lost') {
       audio.lose(state.reason)
       if (!reduced.matches) hitStop = 0.09
@@ -524,7 +546,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
       serveSoundPlayed = true
       audio.serveImpact()
     }
-    if ((state.phase === 'walk' || state.phase === 'carry') && state.p.speed > 0.35) {
+    if ((state.phase === 'walk' || state.phase === 'carry') && state.p.speed > SPEEDS[state.phase] * 0.1) {
       const stride = Math.floor(state.p.walk * 2.2)
       if (stride > lastStepMark) {
         lastStepMark = stride

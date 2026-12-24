@@ -13,6 +13,9 @@ export const furniture=[
 ]
 // El pie llega a la pelota un instante después de apretar: anticipación visible.
 export const KICK_HIT=.09
+export const SPEEDS=Object.freeze({walk:3.45,carry:2.35,dogChase:3.35,dogPatrol:5.4,dogYield:3.4})
+const STALK_SEC=.28
+const BALL_FLIGHT=1.42
 export function blocked(x,z,r=.39){
   return Math.abs(x)>8.6-r||Math.abs(z)>4.92-r||furniture.some(([cx,cz,w,d])=>
     Math.max(0,Math.abs(cx-x)-w)**2 + Math.max(0,Math.abs(cz-z)-d)**2 < r*r)
@@ -31,9 +34,9 @@ export function disposicion(round,seed){
 // La semilla 13 arranca con las dos rondas de siempre: Lois al este y después al oeste, con ganas de jugar.
 export function fresh(round=0,seed=13){
   const {lado,antojo}=disposicion(round,seed),onWest=lado==='oeste'
-  return {phase:'walk',round,seed,antojo,p:{...start,yaw:0,walk:0,speed:0},reason:'',route:'',
-    dog:{...onWest?west:east,yaw:onWest?1.45:0,walk:0,speed:0},onWest,following:false,
-    ball:{...ball,y:.29},kickTime:-1,ballWest:false,kichiTriggered:false,cheer:0,kichi:{...seat,raise:0},
+  return {phase:'walk',round,seed,antojo,p:{...start,yaw:0,walk:0,speed:0,vx:0,vz:0,dashBoost:0},reason:'',route:'',
+    dog:{...onWest?west:east,yaw:onWest?1.45:0,walk:0,speed:0},onWest,following:false,dogStalk:0,
+    ball:{...ball,y:.29},kickTime:-1,ballWest:false,kichiTriggered:false,kichiPhase:'sit',cheer:0,kichi:{...seat,raise:0},
     elapsed:0,time:0,winTime:0,loseTime:0,
     esquives:0,esquive:'',roceLois:Infinity,roceKichi:Infinity}
 }
@@ -52,7 +55,7 @@ export function act(s){
     s.kickTime=0;s.p.yaw=Math.atan2(ball.x-s.p.x,ball.z-s.p.z);s.ballWest=!s.onWest
     if(s.antojo==='pelota'){
       if(s.following)zafar(s,'lois')
-      s.onWest=s.ballWest;s.following=false
+      s.onWest=s.ballWest;s.following=false;s.dogStalk=0
     }
   }
   if(action==='serve'){s.phase='won'; s.p.yaw=Math.PI;s.winTime=s.time;s.p.speed=0}
@@ -70,24 +73,55 @@ function advance(a,dx,dz,speed,dt,r){
     a.walk+=a.speed*dt
   }
 }
+function movePlayer(p,x,z,speed,dt){
+  // Suavizar la rapidez, pero orientar la marcha en el mismo paso del giro.
+  const input=Math.hypot(x,z),v=Math.hypot(p.vx,p.vz)
+  const dx=input ? x/input : p.vx/(v||1)
+  const dz=input ? z/input : p.vz/(v||1)
+  const target=speed*Math.min(1,input)
+  const tau=target>v ? .055 : .03
+  // Integral de la rampa exponencial para recorrer lo mismo a distintos FPS.
+  const next=target+(v-target)*Math.exp(-dt/tau)
+  const mean=target+(v-next)*tau/dt
+  const oldX=p.x,oldZ=p.z
+  const boost=1+.18*Math.min(1,p.dashBoost/dt)
+  advance(p,dx,dz,mean*boost,dt,.39)
+  p.vx=p.x===oldX||next<.001?0:dx*next
+  p.vz=p.z===oldZ||next<.001?0:dz*next
+  p.dashBoost=p.dashBoost>dt+1e-9 ? p.dashBoost-dt : 0
+}
 function approach(d,target,speed,dt){
   const n=Math.max(speed*dt,dist(d,target))
   advance(d,(target.x-d.x)/n,(target.z-d.z)/n,speed,dt,.29)
 }
-function zafar(s,quien){s.esquives++;s.esquive=quien;s.roceLois=s.roceKichi=Infinity}
+function zafar(s,quien){
+  s.esquives++;s.esquive=quien;s.p.dashBoost=.55
+  s.roceLois=s.roceKichi=Infinity
+}
 function lose(s,reason){s.phase='lost';s.loseTime=s.time;s.reason=reason;s.p.speed=0;s.dog.speed=0}
 function updateLois(s,dt){
   const d=s.dog,p=s.p,b=s.ball
   if(s.kickTime>=0){
     s.kickTime+=dt
-    const f=clamp((s.kickTime-KICK_HIT)/(1.42-KICK_HIT)),end=s.ballWest?west:east
+    const f=clamp((s.kickTime-KICK_HIT)/(BALL_FLIGHT-KICK_HIT)),end=s.ballWest?west:east
     b.x=ball.x+(end.x-ball.x)*f;b.z=ball.z+(end.z-ball.z)*f
     b.y=.29+Math.abs(Math.sin(f*Math.PI*3))*(1-f)*.87
   }
   // Mientras corre tras la pelota no mira a nadie; si quería la carne, no se distrae.
-  if(s.antojo==='carne'||s.kickTime<0||s.kickTime>2.25){
-    if(s.onWest?p.z< -1.35&&p.x<1.25:p.z>-.78&&p.x>3.65)s.following=true
-    if(s.onWest?p.z>-.1||p.x>3.3:p.z< -1.65||p.x<1.95)s.following=false
+  if(s.antojo==='carne'||s.kickTime<0||s.kickTime>BALL_FLIGHT){
+    const enter=s.onWest?p.z< -1.35&&p.x<1.25:p.z>-.78&&p.x>3.65
+    const exit=s.onWest?p.z>-.1||p.x>3.3:p.z< -1.65||p.x<1.95
+    if(exit){s.following=false;s.dogStalk=0}
+    else if(!s.following&&(enter||s.dogStalk>0)){
+      if(s.dogStalk<1){
+        const progress=s.dogStalk+dt/STALK_SEC
+        s.dogStalk=progress>=1-1e-9 ? 1 : progress
+        d.speed=0
+        return
+      }
+      s.dogStalk=0
+      s.following=true
+    }
   }
   // Esquive justo: Lois te tuvo cerca y la dejaste atrás sin perder la tabla.
   if(s.following)s.roceLois=Math.min(s.roceLois,dist(p,d))
@@ -96,17 +130,22 @@ function updateLois(s,dt){
   // Reach the outside corner first so Lois cannot cut through the tabletop.
   const corner={x:4.85,z:-2.55}
   const turn=(d.z> -1.57&&t.x<4.4&&t.z<0)||(d.x<4.42&&t.z> -1.5&&d.z<0)
-  approach(d,turn?corner:t,s.following?2.67:4.7,dt)
+  approach(d,turn?corner:t,s.following?SPEEDS.dogChase:SPEEDS.dogPatrol,dt)
   if(s.following&&dist(p,d)<.88)lose(s,'lois')
 }
 function updateKichi(s,dt){
   const k=s.kichi
   if(!s.kichiTriggered&&s.p.x< -2.75&&s.p.z< -1.3)s.kichiTriggered=true
-  if(!s.kichiTriggered)return
+  if(!s.kichiTriggered){
+    s.kichiPhase=s.p.x<.4&&s.p.z< -1?'tense':'sit'
+    return
+  }
   s.cheer+=dt
   const t=s.cheer
-  k.raise=clamp(t*2.8)*clamp((3.12-t)*2.9)
-  const f=clamp((t-.36)*1.5)*clamp((2.93-t)*1.6)
+  const retreat=1.85, seated=retreat+.75
+  s.kichiPhase=t<retreat?'goal':t<seated?'return':'sit'
+  k.raise=clamp(t*2.8)*clamp((seated-t)*2.9)
+  const f=clamp((t-.32)*1.8)*clamp((retreat+.6-t)/.6)
   k.x=seat.x+1.42*f;k.z=seat.z-1.1*f
   if(f>.25){
     s.roceKichi=Math.min(s.roceKichi,dist(k,s.p))
@@ -121,10 +160,9 @@ export function step(s,x,z,dt){
   if(dt>1/50){const n=Math.ceil(dt*60);for(let i=0;i<n;i++)step(s,x,z,dt/n);return}
   s.time+=dt
   if(s.phase==='won'||s.phase==='lost')return
-  const len=Math.max(1,Math.hypot(x,z))
   const carrying=s.phase==='carry'
   if(x||z||s.elapsed)s.elapsed+=dt
-  advance(s.p,x/len,z/len,carrying?1.38:2.32,dt,.39)
+  movePlayer(s.p,x,z,carrying?SPEEDS.carry:SPEEDS.walk,dt)
   if(!carrying){
     const d=s.dog,p=s.p,n=dist(d,p)
     if(n<1.08){
@@ -132,10 +170,10 @@ export function step(s,x,z,dt){
       for(const delta of [0,.52,-.52,1,-1,1.45,-1.45]){
         const dx=Math.cos(a+delta),dz=Math.sin(a+delta)
         if(!blocked(d.x+.16*dx,d.z+.16*dz,.33)){
-          advance(d,dx,dz,2.9,dt,.33);break
+          advance(d,dx,dz,SPEEDS.dogYield,dt,.33);break
         }
       }
-    }else if(n>1.72)approach(d,s.onWest?west:east,2.1,dt)
+    }else if(n>1.72)approach(d,s.onWest?west:east,SPEEDS.dogPatrol,dt)
     else d.speed=0
     return
   }
