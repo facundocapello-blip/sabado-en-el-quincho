@@ -592,17 +592,17 @@ const loadPostal = () => import('../dist/saga/postal.mjs')
 
 function fullSession() {
   const session = createSession()
-  const medals = ['Compras impecables', 'Aplauso para el asador', 'Mesa de domingo', 'Beso al techo', 'Tabla intacta', 'Cocina impecable']
+  const medals = ['Compras impecables', 'Aplauso para el asador', 'Mesa de domingo', 'Beso al techo', 'Tabla intacta', 'Cocina impecable', '¡Martu, una artista!']
   CHAPTERS.forEach((ch, i) => session.recordFinish(ch.id, { stars: (i % 3) + 1, medal: medals[i], elapsed: 30, flags: {} }))
   return session
 }
 
-test('postal: el modelo de un sábado completo trae estrellas, seis medallas y las citas canónicas', async () => {
+test('postal: el modelo de un sábado completo trae estrellas, siete medallas y las citas canónicas', async () => {
   const { buildPostalModel } = await loadPostal()
   const m = buildPostalModel(fullSession().summary(), createCastHelper().listReady())
-  assert.equal(m.starsText, '12/18')
-  assert.equal(m.medals.length, 6)
-  assert.deepEqual(m.medals.map((x) => x.number), [1, 2, 3, 4, 5, 6])
+  assert.equal(m.starsText, '13/21')
+  assert.equal(m.medals.length, 7)
+  assert.deepEqual(m.medals.map((x) => x.number), [1, 2, 3, 4, 5, 6, 7])
   assert.deepEqual(m.medals[1], { id: 'cap2', number: 2, time: '11:45', title: 'Aplauso para el asador', completed: true, stars: 2, medal: 'Aplauso para el asador' })
   assert.deepEqual(m.quotes.map((q) => q.text), ['«¿Comiste, Luisa?»', '«¡Hay que compartir!»'])
   assert.equal(m.quotes[0].who, 'Ze Lois')
@@ -615,21 +615,21 @@ test('postal: sacada antes de tiempo muestra los capítulos que faltan sin inven
   const session = createSession()
   session.recordFinish('cap6', { stars: 3, medal: 'Cocina impecable' })
   const m = buildPostalModel(session.summary(), ['cepi'])
-  assert.equal(m.starsText, '3/18')
-  assert.equal(m.headline, 'Vamos 1 de 6')
+  assert.equal(m.starsText, '3/21')
+  assert.equal(m.headline, 'Vamos 1 de 7')
   assert.deepEqual(m.medals.filter((x) => x.completed).map((x) => x.id), ['cap6'])
   assert.deepEqual(m.medals[0], { id: 'cap1', number: 1, time: '10:30', title: '¡Falta el carbón!', completed: false, stars: 0, medal: 'Falta jugar' })
 })
 
-test('postal: las 18 estrellas tienen su propio titular y una sesión vacía no rompe', async () => {
+test('postal: las 21 estrellas tienen su propio titular y una sesión vacía no rompe', async () => {
   const { buildPostalModel } = await loadPostal()
   const s = createSession()
   for (const ch of CHAPTERS) s.recordFinish(ch.id, { stars: 3, medal: 'x' })
   assert.equal(buildPostalModel(s.summary(), []).headline, '¡Sábado perfecto!')
   for (const empty of [undefined, null, {}, createSession().summary()]) {
     const m = buildPostalModel(empty)
-    assert.equal(m.starsText, '0/18')
-    assert.equal(m.medals.length, 6)
+    assert.equal(m.starsText, '0/21')
+    assert.equal(m.medals.length, 7)
     assert.equal(m.headline, 'El sábado recién arranca')
     assert.deepEqual(m.cast, [])
   }
@@ -695,8 +695,8 @@ test('postal vista: compone en un canvas real de 1280×720 con fondo, retratos, 
   assert.equal(g.audio.count('camera'), 1)
   assert.ok(g.dom.byCls('pf-card').classList.contains('is-developed'))
   const all = g.texts().join(' ') // las citas van en dos renglones
-  for (const txt of ['12/18', '¿Comiste, Luisa?', '¡Hay que compartir!', 'Compras impecables', 'Cocina impecable', 'Ze Lois']) assert.ok(all.includes(txt), `la postal no dice ${txt}`)
-  assert.match(photo.attrs['aria-label'], /12 de 18 estrellas/)
+  for (const txt of ['13/21', '¿Comiste, Luisa?', '¡Hay que compartir!', 'Compras impecables', 'Cocina impecable', 'Ze Lois']) assert.ok(all.includes(txt), `la postal no dice ${txt}`)
+  assert.match(photo.attrs['aria-label'], /13 de 21 estrellas/)
   assertClean(g)
 })
 
@@ -774,17 +774,18 @@ for (const [width, height] of [[1280, 720], [844, 390]]) {
   })
 }
 
-test('postal: los once retratos con rótulos quedan fuera de las frases, las puntas y las seis medallas', async () => {
+test('postal: los once retratos con rótulos quedan fuera de las frases, las puntas y las siete medallas', async () => {
   const { buildPostalModel, postalLayout } = await loadPostal()
   const model = buildPostalModel(fullSession().summary(), Object.keys(ELENCO))
-  const { faces, quotes, medals } = postalLayout(model)
+  const { faces, quotes, medals, dibujos } = postalLayout(model)
   const rects = [
     ...faces.map(({ x, y, r }) => [x - r - 3, y - r - 3, x + r + 3, y + r + 21]),
     ...quotes.map(({ x, y, w, right }) => [x - (right ? 0 : 24), y, x + w + (right ? 24 : 0), y + 110]),
     ...medals.map(({ x, y, w, h }) => [x - 2, y - 2, x + w + 2, y + h + 2]),
+    [dibujos.x - 2, dibujos.y - 2, dibujos.x + dibujos.w + 2, dibujos.y + dibujos.h + 2],
     [40, 40, 662, 170], [980, 32, 1236, 211],
   ]
-  assert.equal(rects.length, 11 + 2 + 6 + 2)
+  assert.equal(rects.length, 11 + 2 + 7 + 1 + 2)
   rects.forEach(([l, t, r, b], i) => {
     assert.ok(l > 20 && r < 1260 && t > 20 && b < 700, 'fuera de marco: ' + i)
     rects.slice(0, i).forEach(([x0, y0, x1, y1], j) => {

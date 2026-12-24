@@ -4,7 +4,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 
-const MODULOS = ['cap1-compras', 'cap2-asado', 'cap3-mesa', 'cap4-mellis', 'cap6-platos', 'mapa']
+const MODULOS = ['cap1-compras', 'cap2-asado', 'cap3-mesa', 'cap4-mellis', 'cap6-platos', 'cap7-dibujo', 'mapa']
 
 // La letra base de los capítulos es de 14 px: en `em`, menos de .86 ya baja de 12.
 function esChica(valor) {
