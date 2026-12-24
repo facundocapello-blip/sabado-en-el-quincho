@@ -430,6 +430,7 @@ test('cap6 vista: usa el fondo AAA, presenta a Cepi, Facu, Lale y Ze Lois y dest
   for (const id of ['cepi', 'facu', 'lale', 'zelois']) {
     assert.ok(g.dom.find((n) => n.tagName === 'IMG' && n.attrs.src?.includes(`personajes/${id}/`)), `falta ${id}`)
   }
+  assert.ok(g.dom.find((n) => n.attrs['data-anima'] === 'cepi-lava'), 'Cepi lava en la tarjeta de inicio')
   g.dom.fire(g.dom.byAct('start'), 'click')
   g.drag()
   g.dom.frames(1)

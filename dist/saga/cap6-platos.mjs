@@ -30,6 +30,7 @@ import { prefersReducedMotion } from './contrato.mjs'
 import { getBackdrop } from './fondos.mjs'
 import { createPausa } from './pausa.mjs'
 import { createFeel } from './feel.mjs'
+import { ANIMA_CSS, crearAnimas } from './anima.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
 const FONT_NUNI = new URL('../vendor/nunito-latin-900-normal.woff2', import.meta.url).href
@@ -150,7 +151,7 @@ const CSS = `
 
 .c6-overlay{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(38,20,10,.7);backdrop-filter:blur(3px);padding:64px 14px}
 .c6-card{background:#fff4d2;color:#49281f;border:4px solid #49281f;border-radius:24px;box-shadow:0 8px 0 #8d482a,0 18px 40px #0009;padding:clamp(14px,2.8vh,26px) clamp(16px,2.8vw,30px);width:min(660px,100%);max-height:100%;overflow:auto;display:grid;grid-template-columns:auto 1fr;gap:clamp(12px,2.2vw,24px);align-items:center;animation:c6in .3s cubic-bezier(.22,1.25,.36,1)}
-.c6-card>img{height:clamp(92px,30vh,210px);width:auto;max-width:26vw;object-fit:contain;filter:drop-shadow(0 8px 12px #0003)}
+.c6-hero{position:relative;height:clamp(116px,40vh,270px);width:clamp(84px,24vh,170px);filter:drop-shadow(0 8px 12px #0003)}
 .c6-card h2{font:400 clamp(22px,5vh,38px)/1.05 Lilita,sans-serif;margin:0 0 .18em;color:#803e26}
 .c6-card p{margin:.24em 0;font-size:.9em}
 .c6-card ol{margin:.28em 0;padding-left:1.25em;font-size:.88em}
@@ -325,7 +326,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
 
   board.append(makeImg(BACKDROP_URL, '', 'c6-bg'), el('div', 'c6-vignette'), canvas, scrubZone, rinseZone, meter, pileTag, rinseTag, pops)
   stage.append(board, ...Object.values(cards).map((c) => c.card))
-  root.append(el('style', '', { text: CSS }), el('div', 'c6-ambient', { 'aria-hidden': 'true' }), stage, hud, overlay, live)
+  root.append(el('style', '', { text: ANIMA_CSS + CSS }), el('div', 'c6-ambient', { 'aria-hidden': 'true' }), stage, hud, overlay, live)
   const pausa = createPausa({
     root, audio, signal, claseBoton: 'c6-btn c6-icon', retrato: cast.portrait('cepi'),
     ayuda: 'Frotá toda la pieza hasta que haga espuma y enjuagala en la otra bacha.',
@@ -746,11 +747,17 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   }
 
   // ---------- Intro y cierre ----------
-  function showCard(imgSrc, nodes) {
+  const animas = crearAnimas({ doc, base: new URL('./animas', import.meta.url).href, reducido: reduce })
+  let cepi = null
+  function showCard([clave, estatico], nodes) {
+    cepi?.soltar()
+    cepi = animas.actor({ clave, estatico, alt: 'Cepi' })
+    const hero = el('div', 'c6-hero')
+    hero.append(cepi.node)
     const card = el('div', 'c6-card', { role: 'dialog', 'aria-modal': 'true' })
     const body = el('div')
     body.append(...nodes)
-    card.append(makeImg(imgSrc, 'Cepi'), body)
+    card.append(hero, body)
     overlay.replaceChildren(card)
     overlay.hidden = false
   }
@@ -774,7 +781,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       el('li', '', { text: 'Cinco piezas en 40 segundos. ¡Guardá fuerza para la tabla!' }),
     )
     const start = button('start', '¡A la bacha!', true, startPlay)
-    showCard(cast.pose('cepi', 'talk'), [
+    showCard(['cepi-lava', cast.pose('cepi', 'action')], [
       el('div', 'c6-kicker', { text: 'CAPÍTULO 6 · 15:30 · SOBREMESA' }),
       el('h2', '', { text: '¿Quién lava los platos?' }),
       el('p', '', { text: 'Todos miran para otro lado. Cepi ya agarró la esponja: ¡dale una mano!' }),
@@ -808,7 +815,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       sfx('ui', true)
       onFinish?.(toFinishPayload(res))
     })
-    showCard(cast.pose('cepi', res.stars >= 2 ? 'celebrate' : 'talk'), [
+    showCard(res.stars >= 2 ? ['cepi-festeja', cast.pose('cepi', 'celebrate')] : ['cepi-lava', cast.pose('cepi', 'action')], [
       el('div', 'c6-kicker', { text: cocinaImpecable ? '¡BACHA VACÍA!' : 'SE TERMINÓ EL TIEMPO' }),
       el('h2', '', { text: res.medal }),
       stars,
@@ -1242,7 +1249,8 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     raf = win.requestAnimationFrame(tick)
     const dt = lastTs === null ? 0.016 : clamp((ts - lastTs) / 1000, 0, 0.5)
     lastTs = ts
-    if (paused || pausa.activa || mode === 'intro' || mode === 'done') return
+    if (mode === 'intro' || mode === 'done') return animas.tick(paused ? 0 : dt)
+    if (paused || pausa.activa) return
     now += dt
     for (let i = popList.length - 1; i >= 0; i--) {
       if (now >= popList[i].until) popList.splice(i, 1)[0].node.remove()
@@ -1285,6 +1293,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       if (destroyed) return
       destroyed = true
       feel.destroy()
+      animas.destruir()
       resetPointer()
       ac.abort()
       ro?.disconnect()
