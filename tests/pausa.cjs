@@ -7,6 +7,12 @@ const RELOJ={cap1:'.timer',cap2:'.c2-clock',cap3:'.timer',cap4:'.c4-clock',cap6:
 const modo=process.argv[2]||'escritorio',movil=modo==='movil'
 const pedidos=process.argv.slice(3),capitulos=pedidos.length?pedidos:['cap1','cap2','cap3','cap4','cap5','cap6']
 
+// D apretada hasta que el reloj arranca: en un equipo lento, 150 ms pueden caer antes del primer cuadro
+async function arrancar(page){
+  await page.keyboard.down('KeyD')
+  await page.waitForFunction(()=>__s.elapsed>0)
+  await page.keyboard.up('KeyD')
+}
 async function probar(page,cap){
   const dialogo=page.locator('.pausa')
   // Del capítulo 5 se mira el tiempo exacto de la partida, que cuenta para arriba
@@ -36,7 +42,7 @@ async function probar(page,cap){
   if(cap==='cap5'){
     // Entra directo a jugar; el reloj arranca con el primer paso
     await page.waitForSelector('#hud:not([hidden])',{timeout:30000})
-    await page.keyboard.press('KeyD',{delay:150})
+    await arrancar(page)
   }else{
     assert.equal(await boton('pausa').isVisible(),false,'en la presentación no hay nada que pausar')
     await boton('start').click()
@@ -93,7 +99,7 @@ async function probar(page,cap){
   await dialogo.waitFor({state:'hidden'})
   if(cap==='cap5'){
     assert.deepEqual(await page.evaluate(()=>[__s.elapsed,__s.phase,__s.p.x]),[0,'walk',-4.85],'Facu vuelve a la salida')
-    await page.keyboard.press('KeyD',{delay:150})
+    await arrancar(page)
     await page.waitForTimeout(300)
   }else assert.ok(await segundos()>quedaba,'el reloj arranca de nuevo')
   await corre('«Empezar de nuevo»')
