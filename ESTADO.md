@@ -8,7 +8,7 @@
 - Publicado: https://facundocapello-blip.github.io/sabado-en-el-quincho/ (GitHub Pages público, auto-deploy desde `saga/w1-mapa-y-cap5` → `./dist/`; V1 rollback en `main` / etiqueta `entrega-1` y ChatGPT Site `https://sabado-en-el-quincho.facucape.chatgpt.site`)
 - Otra versión: `/cinematicas/` es una copia de `dist/` de la rama `saga/w7-cinematicas` (las seis cinemáticas). No editarla acá; si Facundo la aprueba, mergear esa rama y borrar la carpeta
 - **23/12 · Claude Code (Opus 5.6):** corregida la carne del Cap. 2 que desaparecía al darla vuelta (`690c4a2`), también en la copia `cinematicas/` (igual que `aa273e3` de `saga/w7-cinematicas`). Vuelta atrás: `git revert` o etiqueta `estable-20261223b` (`9861fe9`). El estado general al día está en `ESTADO.md` de la rama `docs/auditoria-integral-2026-12-23`
-- **24/12 · Claude Code (Opus 5.6):** E4, la misma pausa en los capítulos 1, 2, 3, 4 y 6 (`dist/saga/pausa.mjs`), en la rama `claude/project-thread-r1pzhp`. **Sin publicar:** falta el OK de Facundo y llevarla a las cuatro copias. Prueba: `node tests/pausa.cjs [escritorio|movil|reducido]`
+- **24/12 · Claude Code (Opus 5.6):** E4, la misma pausa en los seis capítulos (`dist/saga/pausa.mjs`), publicada en las cuatro copias con el OK de Facundo. Vuelta atrás: etiqueta `estable-20261224g`. Prueba: `node tests/pausa.cjs [escritorio|movil|reducido]`
 - Commit base: `9b1a9e7`
 - Sin commitear: nada (carpeta `Capellos Game/` sin rastrear conservada intacta)
 - En curso: nada (ola paralela W6 100% integrada y verificada en `saga/w1-mapa-y-cap5`)
