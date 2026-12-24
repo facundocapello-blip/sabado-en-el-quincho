@@ -23,7 +23,7 @@ async function abrir({ancho=1280,alto=720,tactil=false,cpu=false,reducido=false}
     }
     return route.fulfill({contentType:TIPOS[path.extname(archivo)]||'application/octet-stream',body})
   })
-  await page.goto('https://quincho.test/')
+  await page.goto('https://quincho.test/?mapa')
   return {browser,page,errores}
 }
 async function entrar(page){
