@@ -117,7 +117,7 @@ async function probar(page,cap){
       window.AudioContext=class extends AudioContext{constructor(...a){super(...a);window.__audios.push(this)}}
     })
     for(const cap of capitulos){
-      await page.goto('https://quincho.test/')
+      await page.goto('https://quincho.test/?mapa')
       await page.locator('[data-chapter=cap1]').waitFor()
       try{await probar(page,cap);console.log('OK',modo,cap)}
       catch(e){fallas++;console.log('FALLA',modo,cap,'·',e.message.split('\n')[0])}

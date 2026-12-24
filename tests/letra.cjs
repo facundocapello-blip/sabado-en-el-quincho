@@ -75,7 +75,7 @@ async function abrir(browser,{ancho,alto,tactil=true,ausentes=[]}){
     }
     return route.fulfill({contentType:TIPOS[path.extname(archivo)]||'application/octet-stream',body})
   })
-  await page.goto('https://quincho.test/')
+  await page.goto('https://quincho.test/?mapa')
   await page.waitForSelector('#map-play-rec')
   await page.evaluate(medidor,TECLADO.source)
   return {context,page}
