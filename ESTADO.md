@@ -33,8 +33,8 @@
 | Apretar todo, cada 0,1 a 1,2 s | 3★ en 100 % | 1★ en 100 % |
 | Un dedo, de a un botón, cada 0,15 a 0,5 s | 3★ en 100 % | 1★ en 100 % |
 | Un dedo, de a un botón, cada 0,8 s | 3★ en 100 % | 2★ en 99 % |
-| Jugador medio | 3★ en 75 a 82 % | 3★ en 75 % |
-| Jugador medio que toca de más cada 3 s | 3★ en 84 % | 3★ en 67 % |
+| Jugador medio | 3★ en 75 % | 3★ en 75 % |
+| Jugador medio que toca de más cada 3 s | 3★ en 86 % | 3★ en 67 % |
 
 | Rama local (sin subir) | Commit | Se publicaría en | Pruebas |
 |---|---|---|---|
