@@ -1,4 +1,4 @@
-// Partida completa del Cap. 5 en Chrome real: mapa → atajo → tarjeta → revancha → mapa.
+// Partida completa del Cap. 5 en Chrome real: mapa → derrota → mapa → atajo → tarjeta → revancha → mapa.
 // node tests/partida.cjs [escritorio|movil|reducido|cpu]   (PLAYWRIGHT=ruta si no está instalado acá)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const DIST=path.join(__dirname,'..','dist')
@@ -28,7 +28,8 @@ async function abrir({ancho=1280,alto=720,tactil=false,cpu=false,reducido=false}
 }
 async function entrar(page){
   await page.locator('[data-chapter=cap5]').click()
-  await page.locator('.cine-saltear').click()
+  await page.waitForSelector('.cine-saltear,#hud:not([hidden])',{timeout:30000}) // la cinemática sale solo la primera vez
+  if(await page.locator('.cine-saltear').count())await page.locator('.cine-saltear').click()
   await page.waitForSelector('#hud:not([hidden])',{timeout:30000})
 }
 module.exports={abrir,entrar}
@@ -99,8 +100,25 @@ fs.mkdirSync('local',{recursive:true})
 const foto=n=>page.screenshot({path:'local/'+modo+'-'+n+'.png'}),solapes=new Set()
 const verbo=async re=>assert.match(await page.locator('#verb').textContent(),re)
 try{
+  // Perder: sin patear, Lois corta el atajo. La tarjeta ofrece revancha y salida, y el mapa abre en un toque.
   await entrar(page)
-  const mando=await control(page,tactil),a=(x,z)=>ir(page,mando,x,z,solapes)
+  let mando=await control(page,tactil)
+  const a=(x,z)=>ir(page,mando,x,z,solapes)
+  await a(6.1,2.7);await a(6.1,-2.45);await mando.accion()
+  await a(5.9,2.3);await a(0,2.4)
+  assert.equal((await leer(page)).phase,'lost','sin patear, Lois alcanza a Facu')
+  await page.waitForSelector('#modal:not([hidden])',{timeout:4000})
+  await foto('derrota')
+  assert.deepEqual(await page.locator('#modal button:visible').allTextContents(),['Revancha','Volver al mapa'])
+  for(const boton of await page.locator('#modal button:visible').all()){
+    const c=await boton.boundingBox(),v=page.viewportSize()
+    assert.ok(c.height>=44&&c.x>=0&&c.y>=0&&c.x+c.width<=v.width&&c.y+c.height<=v.height,'botón cómodo y dentro de la pantalla')
+  }
+  await page.locator('#finish-chapter').click()
+  assert.match(await page.locator('.map-meta').innerText(),/★ 0\/18\s+0\/6 listos/,'perder no suma ni cuenta como capítulo listo')
+
+  await entrar(page)
+  mando=await control(page,tactil)
   await a(6.1,2.7);await a(6.1,-2.45);await verbo(/Agarrar/);await foto('parrilla')
   await mando.accion();await a(4.65,-2.45);await verbo(/Patear/)
   await mando.accion();await page.waitForTimeout(500);await foto('patada')
@@ -110,6 +128,7 @@ try{
   await foto('festejo')
   await page.waitForSelector('#modal:not([hidden])',{timeout:4000})
   assert.match(await page.locator('#modal h2').textContent(),/A comer/)
+  assert.deepEqual(await page.locator('#modal button:visible').allTextContents(),['Revancha','Seguir el Sábado'])
   await foto('tarjeta')
   await page.locator('#accept').click()
   assert.equal((await leer(page)).phase,'walk')
