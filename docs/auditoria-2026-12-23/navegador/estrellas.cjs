@@ -1,4 +1,4 @@
-// E2: las estrellas quedan al terminar cada ronda, sin tocar «¡Seguir!».   node estrellas.cjs <versión|carpeta dist> [chrome|webkit] [vivo]   (CAPS=cap5 juega solo ese)
+// E2: las estrellas quedan al terminar cada ronda, sin tocar «¡Seguir!».   node estrellas.cjs <versión|carpeta dist> [chrome|webkit] [vivo]   (CAPS=cap5 juega solo ese; WebKit de escritorio va a 3-9 cuadros por segundo y se le espera más)
 // Un robot juega con las reglas reales y el reloj acelerado; los botones se tocan de verdad. El cap. 5 se acomoda junto a la mesa.
 // Por capítulo: (A) gana, revancha, pierde y sale con ← sin «¡Seguir!»  (B) gana y toca «¡Seguir!»  (C) termina y sale con Escape antes de la tarjeta
 // (en el 5 el festejo no ofrece salida: gana, revancha y ←).
@@ -30,7 +30,7 @@ const robot=async([c,gana])=>{const base=document.baseURI,R=await import(new URL
  let total=0,listos=0
  for(const c of (process.env.CAPS||'cap1,cap2,cap3,cap4,cap5,cap6').split(',')){
   const cinco=c==='cap5',volver=()=>p.locator(cinco?'#back-map':act('back')).tap(),otra=()=>p.locator(cinco?'#accept':act('again')).tap()
-  const tarjeta=()=>p.waitForSelector(cinco?'#modal:not([hidden])':act('seguir'),{timeout:12000}).then(()=>w(150))
+  const tarjeta=()=>p.waitForSelector(cinco?'#modal:not([hidden])':act('seguir'),{timeout:engine==='webkit'?40000:12000}).then(()=>w(150))
   const jugar=async gana=>{if(!cinco)return p.evaluate(robot,[c,gana])
    if(gana){await p.evaluate(()=>{const s=window.__g;Object.assign(s,{phase:'carry',elapsed:15,route:'atajo',kickTime:3});s.p.x=-2;s.p.z=1.9});await w(200);await p.locator('#action').tap();return 3}
    await p.evaluate(()=>{const s=window.__g;Object.assign(s,{phase:'carry',elapsed:9,kickTime:-1,following:true});s.p.x=s.dog.x+.5;s.p.z=s.dog.z});return 0}
