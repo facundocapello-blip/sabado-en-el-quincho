@@ -1,4 +1,4 @@
-// E2: las estrellas quedan al terminar cada ronda, sin tocar «¡Seguir!».   node estrellas.cjs <versión|carpeta dist> [chrome|webkit] [vivo]
+// E2: las estrellas quedan al terminar cada ronda, sin tocar «¡Seguir!».   node estrellas.cjs <versión|carpeta dist> [chrome|webkit] [vivo]   (CAPS=cap5 juega solo ese)
 // Un robot juega con las reglas reales y el reloj acelerado; los botones se tocan de verdad. El cap. 5 se acomoda junto a la mesa.
 // Por capítulo: (A) gana, revancha, pierde y sale con ← sin «¡Seguir!»  (B) gana y toca «¡Seguir!»  (C) termina y sale con Escape antes de la tarjeta
 // (en el 5 el festejo no ofrece salida: gana, revancha y ←).
@@ -28,7 +28,7 @@ const robot=async([c,gana])=>{const base=document.baseURI,R=await import(new URL
  const entrar=async c=>{await p.locator(`[data-chapter=${c}]`).tap();await w(500);for(let i=0;i<8&&await p.$('.cine-cuadro');i++){await p.keyboard.press('Enter');await w(350)}
   if(c==='cap5'){await p.waitForSelector('#hud:not([hidden])',{timeout:40000});await w(300)}else{await p.locator(act('start')).tap();await w(120)}}
  let total=0,listos=0
- for(const c of ['cap1','cap2','cap3','cap4','cap5','cap6']){
+ for(const c of (process.env.CAPS||'cap1,cap2,cap3,cap4,cap5,cap6').split(',')){
   const cinco=c==='cap5',volver=()=>p.locator(cinco?'#back-map':act('back')).tap(),otra=()=>p.locator(cinco?'#accept':act('again')).tap()
   const tarjeta=()=>p.waitForSelector(cinco?'#modal:not([hidden])':act('seguir'),{timeout:12000}).then(()=>w(150))
   const jugar=async gana=>{if(!cinco)return p.evaluate(robot,[c,gana])
@@ -36,16 +36,16 @@ const robot=async([c,gana])=>{const base=document.baseURI,R=await import(new URL
    await p.evaluate(()=>{const s=window.__g;Object.assign(s,{phase:'carry',elapsed:9,kickTime:-1,following:true});s.p.x=s.dog.x+.5;s.p.z=s.dog.z});return 0}
   await entrar(c);ok(c+' robot gana',await jugar(true),3);await tarjeta();await otra();await w(250)
   const peor=await jugar(false);if(!cinco)ok(c+' robot quieto',peor,1);await tarjeta()
-  // en 2, 4, 5 y 6 la tarjeta tapa o no ofrece el botón de volver: en el celular se sale pidiendo otra vuelta y tocando ←
-  if(!['cap1','cap3'].includes(c)){await otra();await w(250)}
-  await volver();total+=3;listos++
+  // en 2, 4 y 6 la tarjeta tapa el botón de volver: en el celular se sale pidiendo otra vuelta y tocando ←. En el 5 (E3) la derrota ofrece «Volver al mapa»
+  if(!['cap1','cap3','cap5'].includes(c)){await otra();await w(250)}
+  if(cinco)await p.locator('#finish-chapter',{hasText:'Volver al mapa'}).tap();else await volver();total+=3;listos++
   ok(c+' A mapa',await mapa(),`★ ${total}/18 ${listos}/6`);const a=await ses(c);if(a)ok(c+' A partidas',a,[3,cinco?1:2])
   await entrar(c);await jugar(true);await tarjeta();await p.locator(cinco?'#finish-chapter':act('seguir')).tap()
   ok(c+' B mapa',await mapa(),`★ ${total}/18 ${listos}/6`);const b=await ses(c);if(b)ok(c+' B partidas',b,[3,cinco?2:3])
   await entrar(c);await jugar(cinco);await w(200);if(cinco){await tarjeta();await otra();await w(250);await volver()}else await p.keyboard.press('Escape')
   ok(c+' C mapa',await mapa(),`★ ${total}/18 ${listos}/6`);const d=await ses(c);if(d)ok(c+' C partidas',d,[3,cinco?3:4])
  }
- const bonus=await p.evaluate(()=>window.__ses?.getContext());if(bonus)ok('bonus',[bonus.carbonSeco,bonus.asadoAPunto,bonus.mesaLista,bonus.mellisFelices],[true,true,true,true])
+ const bonus=!process.env.CAPS&&await p.evaluate(()=>window.__ses?.getContext());if(bonus)ok('bonus',[bonus.carbonSeco,bonus.asadoAPunto,bonus.mesaLista,bonus.mellisFelices],[true,true,true,true])
  console.log(`${mal.length||errs.length?'FALLA':'OK'} ${ver} ${engine}${vivo?' en vivo':''} · mapa final ${await mapa()} · ${((Date.now()-t0)/1000).toFixed(0)} s`);for(const m of mal)console.log('  '+m);if(errs.length)console.log('  consola:',errs.slice(0,8))
  await browser.close();process.exitCode=mal.length||errs.length?1:0
 })().catch(e=>{console.error('FALLA',ver,engine,String(e).slice(0,300),mal);process.exit(1)})
