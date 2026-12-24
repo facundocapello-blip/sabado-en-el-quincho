@@ -189,7 +189,7 @@ export async function probeAvailableModules(importer = (p) => import(p)) {
 /**
  * Monta el shell AAA de «Sábado en el quincho · Operación Asado».
  */
-export async function bootSaga({ root = document.getElementById('app') } = {}) {
+export async function bootSaga({ root = document.getElementById('app'), importer } = {}) {
   const session = createSession()
   const audio = createAudio()
   const cast = createCastHelper()
@@ -219,7 +219,7 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
   // Cada cinemática se ve una vez por sábado, la primera vez que se entra al capítulo.
   const cinesVistas = new Set()
 
-  const { availability, cache } = await probeAvailableModules()
+  const { availability, cache } = await probeAvailableModules(importer)
   const listeners = new AbortController()
   const { signal } = listeners
   // Safari sólo concede audio interactivo dentro de un gesto. Reintentar también
@@ -311,6 +311,31 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
     }
   }
 
+  /** E7: en Campaña la foto se saca con el sábado completo. */
+  function showPostalGate(missing) {
+    const postalBg = getBackdrop('postal')
+    dialogLayer.innerHTML = `
+      <div class="saga-card-modal ${postalBg ? 'has-stage-preview' : ''}" role="dialog" aria-modal="true">
+        ${
+          postalBg
+            ? `<div class="saga-preview-banner" style="background-image:url('${postalBg}')">
+                <span class="saga-pill">16:30 · Postal Final del Sábado</span>
+              </div>`
+            : `<span class="saga-pill">16:30 · Postal Final del Sábado</span>`
+        }
+        <h2>La foto espera</h2>
+        <p>${missing === 1 ? 'Te falta 1 capítulo' : `Te faltan ${missing} capítulos`} para sacar la postal del sábado.</p>
+        <div class="saga-modal-actions">
+          <button class="saga-btn-primary" id="gate-close">¡Entendido!</button>
+        </div>
+      </div>`
+    dialogLayer.hidden = false
+    dialogLayer.querySelector('#gate-close').onclick = () => {
+      audio.ui(false)
+      closeDialog()
+    }
+  }
+
   function exitActiveStage() {
     if (activeHandle) {
       activeHandle.destroy()
@@ -394,6 +419,11 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
     audio.unlock()
     audio.mapClick()
     if (activeHandle) return
+    const { completedCount, totalChapters } = session.summary()
+    if (!freeMode && completedCount < totalChapters) {
+      showPostalGate(totalChapters - completedCount)
+      return
+    }
     const postalMod = cache.get('postal')
     if (postalMod && typeof postalMod.mountPostal === 'function') {
       closeDialog()
