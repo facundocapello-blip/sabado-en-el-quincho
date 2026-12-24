@@ -183,6 +183,9 @@ const CSS = `
 
 /* Popups y banners */
 .c4-pops{position:absolute;inset:0;z-index:10;pointer-events:none}
+.c4-risa{position:absolute;left:50%;top:24%;transform:translate(-50%,-50%);padding:.34em .9em;border-radius:99px;background:#fff4d2;border:3px solid #49281f;color:#803e26;font:400 clamp(15px,3vh,23px)/1.1 Lilita,sans-serif;text-align:center;white-space:nowrap;pointer-events:none}
+.c4-risa[hidden]{display:none}
+.c4-need.is-espera{opacity:.45}
 .c4-pop{position:absolute;transform:translate(-50%,-50%);font:400 clamp(17px,3.6vh,28px)/1 Lilita,sans-serif;color:#ffd443;-webkit-text-stroke:.13em #49281f;paint-order:stroke fill;white-space:nowrap;animation:c4pop .95s cubic-bezier(.16,1,.3,1) forwards;filter:drop-shadow(0 3px 4px #0007)}
 .c4-pop--bad{color:#ff8668}
 .c4-pop--good{color:#a8f77e}
@@ -448,7 +451,10 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   forkBtn.hidden = true
 
   const pops = el('div', 'c4-pops', { 'aria-hidden': 'true' })
-  board.append(toy, luisaBtn, luisaSay, forkBtn, shareBtn, pops)
+  const risaMsg = el('div', 'c4-risa', { text: '¡Se tentaron! Esperá un segundo' })
+  risaMsg.hidden = true
+
+  board.append(toy, luisaBtn, luisaSay, forkBtn, shareBtn, risaMsg, pops)
 
   function makeCastCard(id, cls, defaultLine) {
     const card = el('div', `c4-cast-card ${cls} is-quiet`, { 'aria-hidden': 'true' })
@@ -809,6 +815,11 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           pop('¡Ji, ji!', twinPopX(e.twin), twinPopY())
           sfx('ui', false)
           break
+        case 'tentadas':
+          for (const id of TWINS) pop('¡Ji, ji, ji!', twinPopX(id), twinPopY())
+          announce(risaMsg.textContent)
+          sfx('ui', false)
+          break
         case 'finish': {
           lastResult = e.result
           onResult?.(toFinishPayload(e.result))
@@ -878,6 +889,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const list = el('ul')
     list.append(
       el('li', '', { html: 'Tocá a Ema o a Valen <span class="c4-hint-key">(teclas 1 y 2)</span> para darles la cucharada avioncito y atajar el vasito en el aire.' }),
+      el('li', '', { text: 'Tocalas solo cuando pidan algo: si insistís, se tientan de risa y no te hacen caso.' }),
       el('li', '', { html: 'Si se pelean por el peluche: «¡Hay que compartir!» <span class="c4-hint-key">(Espacio)</span> y tiran un beso al techo.' }),
       el('li', '', { text: 'Si Luisa asoma con carne, ¡frenala! Kichi es el más cabrón de todos.' }),
     )
@@ -917,8 +929,10 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const note = res.stars === 3
       ? 'Ema y Valen felices en la sillita. Hasta Kichi se aflojó con ese beso.'
       : res.stars === 2
-        ? '¡Almuerzo salvado! Un poco más rápido y salen las 3 estrellas.'
-        : 'Se picó el almuerzo: frená primero la carne de Luisa y después atajá los vasitos.'
+        ? '¡Almuerzo salvado! Mirá quién pide primero y salen las 3 estrellas.'
+        : res.stats.tentadas >= 3
+          ? 'Se tentaron de tanto tocarlas. Tocalas solo cuando pidan algo.'
+          : 'Se picó el almuerzo: frená primero la carne de Luisa y después atajá los vasitos.'
     const actions = el('div', 'c4-actions')
     const seguirBtn = el('button', 'c4-btn c4-btn--gold', { type: 'button', 'data-act': 'seguir', text: '¡Seguir!' })
     const againBtn = el('button', 'c4-btn', { type: 'button', 'data-act': 'again', text: 'Otra vuelta' })
@@ -1025,6 +1039,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   }, { signal })
 
   // ---------- Actuación de las mellis con 6 cuadros reales Pixar + parpadeo orgánico ----------
+  const riendo = () => mode === 'play' && game?.risa > 0
   function actTwin(id) {
     const tw = game?.twins[id]
     const v = twins[id]
@@ -1034,7 +1049,15 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const t = now + v.ph
     const m = reduce ? 0 : 1
     const a = { pose: 'idle', x: 0, y: 0, rot: 0, sx: 1, sy: 1 }
-    if (st === 'quieta') {
+    if (riendo() && (st === 'quieta' || st === 'hambre')) {
+      // Tentadas: carcajada con todo el cuerpo, cada una a su ritmo
+      const ja = Math.abs(Math.sin(t * 11))
+      a.pose = Math.sin(t * 5) > -0.2 ? 'blink' : 'happy'
+      a.y = -m * ja * 0.012
+      a.sy = 1 + m * (ja - 0.5) * 0.07
+      a.sx = 2 - a.sy
+      a.rot = m * Math.sin(t * 7) * 3
+    } else if (st === 'quieta') {
       // Respiración orgánica + parpadeo natural cada ~3.1 s + inquietud si baja la calma
       const k = 0.4 + (1 - calma / 100) * 1.15
       const hop = Math.abs(Math.sin(t * 2.8))
@@ -1162,7 +1185,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       case 'vuela': return `¡Atajá el vaso de ${n}! (tecla ${key})`
       case 'pelea': return `${n} se pelea por el peluche`
       case 'beso': return `${n} tira un beso mirando al techo`
-      default: return `${n} en su sillita`
+      default: return riendo() ? `${n} se ríe: esperá un segundo` : `${n} en su sillita`
     }
   }
 
@@ -1192,6 +1215,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     // Globito de hambre con anillo de tiempo
     const hungry = playing && tw?.state === 'hambre'
     v.need.hidden = !hungry
+    v.need.classList.toggle('is-espera', riendo())
     if (hungry) {
       const u = urgency(game, id)
       const inn = easeOutBack((now - v.needAt) / 0.26)
@@ -1323,6 +1347,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     for (const id of TWINS) syncTwin(id)
     syncLuisa()
 
+    risaMsg.hidden = !riendo()
     const fight = playing && game.pelea.active
     toy.hidden = !fight
     shareBtn.hidden = !fight
