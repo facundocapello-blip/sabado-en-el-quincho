@@ -246,8 +246,8 @@ for (const id of ['cap1', 'cap3']) {
   test(`${id}: revancha y ¡Seguir! manual único; destroy limpia incluso si el arte no llegó`, async () => {
     const chapter = await loadChapterModule(getChapterMeta(id).modulePath)
     const { container, frame, click, actions, frames, imgs, win } = fixture()
-    const results = []
-    const ui = chapter.module.mountChapter({ container, onFinish: r => results.push(r) })
+    const results = [], saved = []
+    const ui = chapter.module.mountChapter({ container, onResult: r => saved.push(r), onFinish: r => results.push(r) })
     const props = imgs.filter(img => img.src.includes('/props/'))
     assert.equal(props.length, id === 'cap1' ? 15 : 4)
     assert.ok(props.every(img => img.src.endsWith('.webp') && typeof img.onerror === 'function'))
@@ -255,6 +255,7 @@ for (const id of ['cap1', 'cap3']) {
       click(round ? 'again' : 'start')
       assert.equal(frames.size, 1)
       frame(40040)
+      assert.equal(saved.length, round + 1, 'cada ronda se guarda una vez, sin esperar «¡Seguir!»')
       frame(1100)
       assert.equal(actions.get('seguir').hidden, false)
       assert.equal(frames.size, 0)
@@ -264,6 +265,8 @@ for (const id of ['cap1', 'cap3']) {
     click('seguir')
     assert.equal(results.length, 1)
     assert.equal(results[0].elapsed, 40)
+    assert.equal(saved.length, 2, '«¡Seguir!» no vuelve a guardar')
+    assert.deepEqual(saved[1], results[0])
     ui.destroy()
     ui.destroy()
     assert.equal(container.children.length, 0)

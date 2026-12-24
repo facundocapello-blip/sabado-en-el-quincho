@@ -33,7 +33,7 @@ export function computeCap5Result(state, completedRoutes) {
   }
 }
 
-export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, context = {}, onFinish, onExit } = {}) {
+export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, context = {}, onResult, onFinish, onExit } = {}) {
   const host = container || document.body
   const audio = sharedAudio || createAudio()
   const cast = sharedCast || createCastHelper()
@@ -192,6 +192,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     if (any === 'serve') {
       serveSoundPlayed = false
       if (state.route) completedRoutes.add(state.route)
+      onResult?.(computeCap5Result(state, completedRoutes))
     }
     if (any === 'again') {
       audio.ui(true)

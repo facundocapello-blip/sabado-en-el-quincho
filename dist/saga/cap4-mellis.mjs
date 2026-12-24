@@ -7,7 +7,7 @@
  * El Canvas solo pinta luz, estelas, gotitas, corazones y partículas.
  *
  * Toda la lógica determinística vive en ./cap4-reglas.mjs.
- * Contrato: mountChapter({ container, audio, cast, context, onFinish, onExit }) → { destroy() }
+ * Contrato: mountChapter({ container, audio, cast, context, onResult, onFinish, onExit }) → { destroy() }
  */
 import {
   TWINS,
@@ -273,7 +273,7 @@ const KICHI_IDLE = { calmo: 'Por ahora, tranquilo', fruncido: 'Mmm... los estoy 
 const SPOON_FLIGHT = 0.52
 const KISS_AT = 0.5
 
-export function mountChapter({ container, audio, cast, context = {}, onFinish, onExit } = {}) {
+export function mountChapter({ container, audio, cast, context = {}, onResult, onFinish, onExit } = {}) {
   if (!container) throw new TypeError('cap4-mellis: falta container')
   const doc = container.ownerDocument || globalThis.document
   const win = doc.defaultView || globalThis
@@ -811,6 +811,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
           break
         case 'finish': {
           lastResult = e.result
+          onResult?.(toFinishPayload(e.result))
           mode = 'ending'
           endAt = now
           const good = e.result.stars >= 2
