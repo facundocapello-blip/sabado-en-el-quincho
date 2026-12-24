@@ -27,6 +27,7 @@ También se hizo la auditoría completa y la prueba de Godot. Conclusión: segui
 
 | Código | Qué es | Qué falta |
 |---|---|---|
+| Dibujos | Lois, Luisa, Mery y Martu con sus dibujos nuevos en los capítulos 2 a 5 y en la postal | El OK de Facundo |
 | E8 | Sumar los efectos de golpe y el capítulo 5 con personajes articulados | Para cerrarlo, elegir las cinemáticas |
 
 ## Le toca a Facundo

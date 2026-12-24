@@ -1,6 +1,6 @@
 // E2: las estrellas quedan al terminar cada ronda, sin tocar «¡Seguir!».   node estrellas.cjs <versión|carpeta dist> [chrome|webkit] [vivo]   (CAPS=cap5 juega solo ese; WebKit de escritorio va a 3-9 cuadros por segundo y se le espera más)
 // Un robot juega con las reglas reales y el reloj acelerado; los botones se tocan de verdad. El cap. 5 se acomoda junto a la mesa.
-// Por capítulo: (A) gana, revancha, pierde y sale con ← sin «¡Seguir!»  (B) gana y toca «¡Seguir!»  (C) termina y sale con Escape antes de la tarjeta
+// Por capítulo: (A) gana, revancha, pierde y sale con ← sin «¡Seguir!»  (B) gana y toca «¡Seguir!»  (C) termina y sale con ← antes de la tarjeta (desde la pausa E4, Escape no sale en ese momento)
 // (en el 5 el festejo no ofrece salida: gana, revancha y ←).
 const {open}=require('./lib.cjs')
 const [,,ver='saga',engine='chrome',vivo]=process.argv
@@ -42,7 +42,7 @@ const robot=async([c,gana])=>{const base=document.baseURI,R=await import(new URL
   ok(c+' A mapa',await mapa(),`★ ${total}/18 ${listos}/6`);const a=await ses(c);if(a)ok(c+' A partidas',a,[3,cinco?1:2])
   await entrar(c);await jugar(true);await tarjeta();await p.locator(cinco?'#finish-chapter':act('seguir')).tap()
   ok(c+' B mapa',await mapa(),`★ ${total}/18 ${listos}/6`);const b=await ses(c);if(b)ok(c+' B partidas',b,[3,cinco?2:3])
-  await entrar(c);await jugar(cinco);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await w(200);if(cinco){await tarjeta();await otra();await w(250);await volver()}else await p.keyboard.press('Escape')
+  await entrar(c);await jugar(cinco);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await w(200);if(cinco){await tarjeta();await otra();await w(250);await volver()}else await volver()
   ok(c+' C mapa',await mapa(),`★ ${total}/18 ${listos}/6`);const d=await ses(c);if(d)ok(c+' C partidas',d,[3,cinco?3:4])
  }
  const bonus=!process.env.CAPS&&await p.evaluate(()=>window.__ses?.getContext());if(bonus)ok('bonus',[bonus.carbonSeco,bonus.asadoAPunto,bonus.mesaLista,bonus.mellisFelices],[true,true,true,true])
