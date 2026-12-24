@@ -25,11 +25,13 @@ import {
   toFinishPayload,
 } from './cap2-reglas.mjs'
 import { getBackdrop } from './fondos.mjs'
+import { ASADOR_CSS, createAsador } from './cap2-asador.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
 const FONT_NUNI = new URL('../vendor/nunito-latin-900-normal.woff2', import.meta.url).href
 const BACKDROP_URL = getBackdrop('cap2') ? new URL('./fondos/cap2-parrilla.webp', import.meta.url).href : ''
 const propUrl = (name) => new URL(`./props/cap2/${name}.webp`, import.meta.url).href
+const asadorUrl = (name) => propUrl(`asador/${name}`)
 
 const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 const ICON_SOUND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.8 6a8.6 8.6 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
@@ -61,7 +63,7 @@ const CSS = `
 .c2-stage{position:absolute;inset:0;will-change:transform}
 .c2-board{position:absolute;overflow:hidden;box-shadow:0 0 60px #061410aa}
 .c2-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.c2-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(14,34,26,.54) 0%,rgba(14,34,26,0) 19%,rgba(18,12,8,0) 80%,rgba(18,10,6,.46) 100%)}
+${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(14,34,26,.54) 0%,rgba(14,34,26,0) 19%,rgba(18,12,8,0) 80%,rgba(18,10,6,.46) 100%)}
 .c2-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
 
 /* HUD superior limpio */
@@ -207,7 +209,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     }
   }
   const pose = (id, p = 'idle') => cast?.pose?.(id, p) || ''
-  const portrait = (id) => cast?.portrait?.(id) || pose(id)
+  // El asador tiene una sola cara en todo el capítulo: la del que está en la parrilla
+  const portrait = (id) => (id === 'lale' ? asadorUrl('retrato') : cast?.portrait?.(id) || pose(id))
 
   // ---------- Precarga de props Pixar 3D ----------
   const propImgs = {}
@@ -225,7 +228,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       im.src = propUrl(name)
       propImgs[name] = im
     }
-    for (const id of ['lale', 'zelois', 'cepi', 'lois']) {
+    for (const id of ['zelois', 'cepi', 'lois']) {
       for (const p of ['idle', 'talk', 'celebrate']) {
         const im = new win.Image()
         im.src = pose(id, p)
@@ -346,7 +349,9 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   const overlay = el('div', 'c2-overlay')
   const live = el('div', 'c2-sr', { 'aria-live': 'polite' })
 
-  board.append(bgImg, vignette, canvas, fireZone, ...cutBtns.values(), meterWrap, boardBadge, fanBtn, loisBtn, pops)
+  const asador = createAsador({ el, makeImg, url: asadorUrl })
+
+  board.append(bgImg, asador.node, vignette, canvas, fireZone, ...cutBtns.values(), meterWrap, boardBadge, fanBtn, loisBtn, pops)
   stage.append(board, cards.lale.card, cards.zelois.card, cards.cepi.card)
   root.append(style, ambient, stage, hud, overlay, live)
   if (win.getComputedStyle && win.getComputedStyle(container)?.position === 'static') root.style.position = 'fixed'
@@ -583,6 +588,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   // ---------- Manejo de eventos de cap2-reglas.mjs ----------
   function handleEvents(evs) {
     for (const e of evs) {
+      asador.react(e, now)
       switch (e.type) {
         case 'say':
           say(e.who, e.text, /quema/i.test(e.text))
@@ -806,7 +812,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     overlay.hidden = false
     overlay.innerHTML = ''
     const card = el('div', 'c2-card')
-    const img = makeImg(pose('lale', res.stars >= 2 ? 'celebrate' : 'talk'), 'Lale')
+    const img = makeImg(asadorUrl(res.stars >= 2 ? '7-llamando-a-la-mesa_a' : '6-quemado_a'), 'Lale')
     const body = el('div')
     const starsEl = el('div', 'c2-stars', { 'aria-label': `${res.stars} de 3 estrellas` })
     for (let i = 1; i <= 3; i++) {
@@ -860,6 +866,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     sfx('ui', true)
     seed += 17
     game = createAsado({ carbonSeco, seed })
+    asador.reset()
     dispHeat = game.heat
     mode = 'play'
     lastResult = null
@@ -1479,6 +1486,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     if (paused) return
 
     now += rawDt
+    asador.update(now, mode === 'play' && Boolean(game?.lois.active))
     if (trauma > 0) trauma = Math.max(0, trauma - rawDt * 2.4)
 
     // Popups DOM vencidos

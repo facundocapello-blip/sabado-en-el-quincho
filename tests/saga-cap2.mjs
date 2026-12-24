@@ -291,6 +291,7 @@ test('el payload de onFinish respeta el contrato y sobrevive a normalizeResult',
 // ---------------------------------------------------------------------------
 import { mountChapter } from '../dist/saga/cap2-asado.mjs'
 import { createCastHelper } from '../dist/saga/elenco.mjs'
+import { POSES, reaccion } from '../dist/saga/cap2-asador.mjs'
 
 function makeFakeDom({ width = 1280, height = 720, reduceMotion = false, imagenes = false } = {}) {
   const listeners = new Set()
@@ -458,8 +459,9 @@ function mountFake(context = {}, domOpts = {}) {
 test('vista: monta HUD con volver y silencio, intro con Lale y destroy() deja todo limpio', () => {
   const { dom, audio, handle, exits } = mountFake({ carbonSeco: true })
   assert.equal(dom.container.children.length, 1)
-  const lale = dom.find((n) => n.tagName === 'IMG' && /personajes\/lale\//.test(n.attrs.src || ''))
-  assert.ok(lale, 'falta el sprite de Lale')
+  const lale = dom.find((n) => n.tagName === 'IMG' && /^Lale/.test(n.attrs.alt || ''))
+  assert.match(lale?.attrs.src || '', /props\/cap2\/asador\/retrato\.webp/, 'falta la cara de Lale')
+  assert.equal(dom.find((n) => /personajes\/lale\//.test(n.attrs.src || '')), null, 'el capítulo muestra una sola cara de Lale')
   for (const id of ['zelois', 'cepi', 'lois']) {
     assert.ok(dom.find((n) => n.tagName === 'IMG' && new RegExp(`personajes/${id}/`).test(n.attrs.src || '')), `falta sprite de ${id}`)
   }
@@ -537,6 +539,83 @@ test('vista: el corte se sigue viendo después de darlo vuelta', () => {
   dom.frames(1)
   assert.equal(seVe(), true, 'un segundo después de darlo vuelta')
   handle.destroy()
+})
+
+// Pose que se ve del asador; falla si no hay exactamente una.
+function poseAsador(dom) {
+  const asador = dom.find((n) => n._cls?.has('c2-asador'))
+  assert.ok(asador, 'falta el asador en su parrilla')
+  const visibles = []
+  dom.find((n) => { if (n.tagName === 'IMG' && n._cls.has('ve')) visibles.push(n.attrs.src); return false }, asador)
+  assert.equal(visibles.length, 1, 'tiene que verse una sola pose')
+  return visibles[0].match(/asador\/([^/]+)\.webp/)[1]
+}
+
+test('vista: el asador está atrás de la mesada y no molesta al jugar', () => {
+  const { dom, handle } = mountFake()
+  const asador = dom.find((n) => n._cls?.has('c2-asador'))
+  assert.ok(asador, 'falta el asador en su parrilla')
+  assert.equal(asador.attrs['aria-hidden'], 'true')
+  const orden = asador.parent.children
+  assert.ok(orden.indexOf(asador) < orden.findIndex((n) => n.tagName === 'CANVAS'), 'va detrás de la carne y las brasas')
+  assert.match(dom.find((n) => n.tagName === 'STYLE').textContent, /\.c2-asador\{[^}]*pointer-events:none/)
+  dom.fire(dom.byAct('start'), 'click')
+  dom.frames(1)
+  assert.match(poseAsador(dom), /^(idle|2-mirando)/)
+  handle.destroy()
+})
+
+test('vista: el asador da vuelta la carne cuando la da vuelta el jugador', () => {
+  const { dom, audio, handle } = mountFake()
+  dom.fire(dom.byAct('start'), 'click')
+  dom.frames(FIRE.duration + GRILL.transition + 1)
+  const antes = audio.count('pick')
+  for (let i = 0; i < 100 && audio.count('pick') === antes; i++) {
+    dom.frames(0.1)
+    dom.fire(dom.byAct('cut-chorizo'), 'pointerdown')
+  }
+  dom.frames(0.05)
+  assert.match(poseAsador(dom), /^3-dando-vuelta/)
+  dom.frames(1.5)
+  assert.doesNotMatch(poseAsador(dom), /^3-dando-vuelta/, 'después vuelve a mirar')
+  handle.destroy()
+})
+
+test('vista: el asador se asusta, se lamenta y empieza tranquilo en «Otra vuelta»', () => {
+  const { dom, handle } = mountFake()
+  dom.fire(dom.byAct('start'), 'click')
+  const vistas = new Set()
+  while (!dom.byAct('again')) {
+    dom.frames(0.1)
+    vistas.add(poseAsador(dom).replace(/_[ab]$/, ''))
+  }
+  assert.ok(vistas.has('5-panico'), 'no se asustó aunque Lois robó')
+  assert.ok(vistas.has('6-quemado'), 'no se lamentó aunque se quemó un corte')
+  const tarjeta = dom.find((n) => n._cls?.has('c2-card'))
+  assert.match(dom.find((n) => n.tagName === 'IMG', tarjeta).attrs.src, /asador\/6-quemado_a/, 'la tarjeta muestra al mismo asador')
+  dom.fire(dom.byAct('again'), 'click')
+  dom.frames(0.5)
+  assert.match(poseAsador(dom), /^(idle|2-mirando)/)
+  handle.destroy()
+})
+
+test('el asador festeja lo que sale a punto y llama a la mesa si ganó', () => {
+  assert.equal(reaccion({ type: 'serve', perfect: true }), 'aplauso')
+  assert.equal(reaccion({ type: 'serve', perfect: false }), 'prueba')
+  assert.equal(reaccion({ type: 'lois-steal' }), 'panico')
+  assert.equal(reaccion({ type: 'finish', result: { stars: 3 } }), 'llama')
+  assert.equal(reaccion({ type: 'finish', result: { stars: 1 } }), 'quemado')
+  assert.equal(reaccion({ type: 'say' }), '')
+})
+
+test('los dibujos del asador existen, son WebP válidos y pesan menos de 40 KB cada uno', () => {
+  const nombres = new Set([...Object.values(POSES).flat(), 'retrato'])
+  assert.equal(nombres.size, 15)
+  for (const n of nombres) {
+    const b = fs.readFileSync(path.join(CAP2_PROPS_DIR, 'asador', `${n}.webp`))
+    assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), 'RIFFWEBP', n)
+    assert.ok(b.length < 40 * 1024, `${n} pesa ${b.length}`)
+  }
 })
 
 test('vista: una partida completa termina, festeja y onFinish recibe el payload del contrato una sola vez', () => {
