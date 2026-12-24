@@ -242,6 +242,75 @@ test('aporrear a una melli tranquila corta la racha y no suma nada', () => {
   assert.equal(Object.values(s.grades).flat().length, 0)
 })
 
+test('un toque de más se perdona; insistir las tienta y cuenta como un pedido perdido', () => {
+  const s = createMellis()
+  const humor = s.humor
+  assert.equal(tapTwin(s, 'ema').type, 'de-mas')
+  assert.equal(s.humor, humor, 'el primero no enoja a Kichi')
+  assert.equal(tapTwin(s, 'valen').type, 'tentadas')
+  assert.ok(s.humor > humor)
+  assert.deepEqual(s.grades.tentadas, ['perdido'])
+  assert.equal(tapTwin(s, 'ema'), null, 'mientras se ríen no hacen caso')
+  assert.equal(s.grades.tentadas.length, 1, 'tocar mientras se ríen no suma otro castigo')
+
+  // Se les pasa solo: después vuelven a responder
+  advance(s, 1.3)
+  until(s, (st) => TWINS.some((id) => st.twins[id].state === 'hambre'))
+  const id = TWINS.find((k) => s.twins[k].state === 'hambre')
+  assert.equal(tapTwin(s, id).type, 'cucharada')
+
+  // Dos toques de más separados no son insistir
+  const lento = createMellis()
+  tapTwin(lento, 'ema')
+  lento.t += 3
+  assert.equal(tapTwin(lento, 'ema').type, 'de-mas')
+})
+
+test('mientras se ríen se puede frenar a Luisa, y una pelea corta la risa', () => {
+  const s = createMellis()
+  tapTwin(s, 'ema')
+  tapTwin(s, 'ema')
+  Object.assign(s.carne, { active: true, age: 0, dur: 3, progress: 0, twin: 'ema' })
+  assert.equal(tapCarne(s).type, 'carne-ok')
+
+  const p = createMellis()
+  tapTwin(p, 'ema')
+  tapTwin(p, 'ema')
+  p.queue = [{ kind: 'pelea', at: 0, twin: null }]
+  step(p, DT)
+  assert.equal(p.pelea.active, true)
+  assert.equal(tapShare(p).type, 'beso')
+})
+
+test('aporrear los botones da 1 estrella a cualquier ritmo', () => {
+  // Toca lo que la pantalla deja tocar: las mellis siempre, y lo demás cuando aparece
+  for (const cada of [0.1, 0.2, 0.35, 0.5, 0.8, 1.2]) {
+    for (let seed = 1; seed <= 12; seed++) {
+      let sig = 0
+      const s = advance(createMellis({ mesaLista: seed % 2 === 0, seed }), 41, (st) => {
+        if (st.t < sig) return
+        sig = st.t + cada
+        for (const id of TWINS) tapTwin(st, id)
+        tapContext(st)
+      })
+      assert.equal(s.result.stars, 1, `cada ${cada} s, semilla ${seed}: ${s.result.score.total} puntos`)
+    }
+  }
+})
+
+test('responder bien con un toque de más cada tanto sigue dando 3 estrellas', () => {
+  for (let seed = 1; seed <= 20; seed++) {
+    let sig = 2
+    const s = advance(createMellis({ seed }), 41, (st) => {
+      solve(st)
+      if (st.t < sig) return
+      sig = st.t + 4
+      tapTwin(st, seed % 2 ? 'ema' : 'valen')
+    })
+    assert.equal(s.result.stars, 3, `semilla ${seed}: ${s.result.score.total} puntos`)
+  }
+})
+
 test('una melli nunca tiene dos pedidos a la vez y la pelea exige a las dos libres', () => {
   const CLOSE = new Set(['cucharada', 'hambre-miss', 'vaso-ok', 'vaso-miss'])
   for (let seed = 1; seed <= 20; seed++) {
@@ -616,6 +685,43 @@ test('vista: sin ayuda, la carne pone a Kichi ¡CABRÓN! con su grito en la tarj
   assert.ok(card._cls.has('is-alert'))
   framesUntil(dom, () => card.attrs['data-zone'] === 'cabron')
   assert.match(card.textContent, /Humor de Kichi.*¡CABRÓN!/)
+  handle.destroy()
+})
+
+test('vista: al insistir se tientan, un cartel avisa que esperes y después se va', () => {
+  const { dom, handle } = mountFake()
+  dom.fire(dom.byAct('start'), 'click')
+  const cartel = dom.byCls('c4-risa')
+  assert.ok(cartel, 'falta el cartel')
+  dom.frames(0.1)
+  assert.equal(cartel.hidden, true)
+  dom.fire(dom.byAct('twin-ema'), 'pointerdown')
+  dom.frame()
+  assert.equal(cartel.hidden, true, 'un toque suelto no lo muestra')
+  dom.fire(dom.byAct('twin-ema'), 'pointerdown')
+  dom.frame()
+  assert.equal(cartel.hidden, false)
+  assert.match(cartel.textContent, /tentaron.*Esperá/i)
+  assert.match(label(dom, 'ema'), /se ríe/)
+  dom.frames(1.4)
+  assert.equal(cartel.hidden, true)
+  assert.doesNotMatch(label(dom, 'ema'), /se ríe/)
+  handle.destroy()
+})
+
+test('vista: aporrear todo lo que se ve da 1 estrella y la tarjeta explica por qué', () => {
+  const { dom, saved, handle } = mountFake({ mesaLista: true })
+  assert.match(dom.container.textContent, /solo cuando pidan/i, 'la presentación avisa la regla')
+  dom.fire(dom.byAct('start'), 'click')
+  let n = 0
+  framesUntil(dom, () => dom.byAct('seguir'), () => {
+    if (n++ % 12) return
+    for (const act of ['twin-ema', 'twin-valen', 'vaso-ema', 'vaso-valen', 'share', 'luisa', 'carne']) {
+      if (dom.isOn(act)) dom.fire(dom.byAct(act), 'pointerdown')
+    }
+  })
+  assert.equal(saved[0].stars, 1)
+  assert.match(dom.byCls('c4-card').textContent, /solo cuando pidan/i)
   handle.destroy()
 })
 
