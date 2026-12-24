@@ -205,7 +205,7 @@ export const ESCENAS = Object.freeze({
       },
       {
         id: 'tenedor', src: 'cap4/tenedor_carne', quieto: true, h: 0.34, y: 0.62,
-        x: [[2.5, -0.12], [3.2, 0.06, 'out'], [5, 0.08], [5.35, -0.15, 'in']], r: [[2.5, 15], [3.2, 25]],
+        x: [[2.5, -0.12], [3.2, 0.015, 'out'], [5, 0.03], [5.35, -0.15, 'in']], r: [[2.5, 15], [3.2, 25]],
       },
       {
         id: 'cartel', tipo: 'cartel', texto: '¡CABRÓN!', centro: true, quieto: true, x: 0.5, y: 0.2, r: -5,
