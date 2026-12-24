@@ -32,7 +32,7 @@ const SHELL = `
 .w4 .bar button{pointer-events:auto;flex:none;width:clamp(44px,7vh,50px);aspect-ratio:1;filter:drop-shadow(0 3px #783c24)}
 .w4 .bar svg{width:54%;height:54%}
 .w4 .heading{flex:1;text-align:center;min-width:0;white-space:nowrap;font:400 clamp(17px,4.5vh,34px)/1 Lilita,sans-serif;-webkit-text-stroke:.14em var(--ink);paint-order:stroke fill;text-shadow:0 3px #49281f}
-.w4 .heading small{color:var(--lemon);font-size:.7em}
+.w4 .heading small{color:var(--lemon);font-size:max(12px,.7em)}
 .w4 .timer,.w4 .stat{height:clamp(33px,6vh,45px);display:flex;align-items:center;gap:.35em;background:var(--deep);padding:0 .75em;border-radius:99px;color:var(--cream);border:2px solid #ffdc9199;font-variant-numeric:tabular-nums;white-space:nowrap}
 .w4 .timer{min-width:4em;justify-content:center}
 .w4 .low{background:#a83319;color:white;border-color:#ffd443}
@@ -41,7 +41,7 @@ const SHELL = `
 .w4 .play button{pointer-events:auto}
 .w4 .prop,.w4 .prop img,.w4 .medallion{width:100%;height:100%;display:grid;place-items:center;object-fit:contain;pointer-events:none}
 .w4 .prop{filter:drop-shadow(0 3px 3px #351b0e55)}
-.w4 .medallion{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:400 clamp(10px,1.9vh,16px)/1 Lilita,sans-serif;white-space:nowrap;background:radial-gradient(circle at 40% 25%,#fffdf3,#fff4d2 64%,#e9ba71);color:var(--ink);border:2px solid #49281f;border-radius:50%}
+.w4 .medallion{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font:400 clamp(12px,1.9vh,16px)/1 Lilita,sans-serif;white-space:nowrap;background:radial-gradient(circle at 40% 25%,#fffdf3,#fff4d2 64%,#e9ba71);color:var(--ink);border:2px solid #49281f;border-radius:50%}
 .w4 .medallion b{font:900 1.42em/1 'Segoe UI Symbol',sans-serif;color:var(--green)}
 .w4 .overlay{position:absolute;inset:0;z-index:8;padding:calc(var(--top) + 52px) 12px max(60px,env(safe-area-inset-bottom));display:grid;place-items:center;grid-template-rows:minmax(0,1fr);background:#0b211bc9;backdrop-filter:blur(3px)}
 .w4 .card{display:flex;align-items:center;gap:clamp(12px,3vw,28px);width:min(650px,100%);max-height:100%;overflow:auto;touch-action:pan-y;padding:clamp(12px,3vh,26px) clamp(14px,2vw,28px);border-radius:24px;border:4px solid var(--ink);box-shadow:0 6px #88452b,0 15px 34px #100a0770;color:var(--ink);background:var(--cream)}
@@ -53,7 +53,7 @@ const SHELL = `
 .w4 .stars{font:400 clamp(24px,5vh,36px)/1 Lilita,sans-serif;color:var(--lemon);-webkit-text-stroke:.055em var(--ink)}
 .w4 .actions{display:flex;flex-wrap:wrap;gap:10px;margin:12px 0 3px}
 .w4 .actions button{padding:0 1.1em;border-radius:15px;background:#edd4a2;filter:drop-shadow(0 3px #8d482a);min-height:clamp(44px,7vh,52px)}
-.w4 .actions button:first-child{background:linear-gradient(#ffe985,#ffc32e)}
+.w4 .actions [data-act=start],.w4 .actions [data-act=seguir]{background:linear-gradient(#ffe985,#ffc32e)}
 .w4 .sr{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px;white-space:nowrap}
 @media(max-width:670px){.w4 .heading small{display:none}.w4 .bar{gap:5px}.w4 .stat{font-size:.9em}}
 @media(max-height:349px){.w4 .card{padding:9px 14px}.w4 .copy p{font-size:12px}.w4 .actions{margin-top:6px}}
@@ -439,7 +439,7 @@ const SHOP_CSS = `
 @keyframes w4-stall-pulse{0%{transform:translate(-50%,-50%) scale(.72);opacity:.95}100%{transform:translate(-50%,-50%) scale(1.45);opacity:0}}
 @keyframes w4-pop-got{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}
 @keyframes w4-danger-pulse{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.07)}}
-.w4 .list{position:absolute;top:calc(var(--top) + clamp(50px,8vh,57px));left:var(--edge);margin:0;padding:5px 10px;display:flex;gap:clamp(7px,1.4vw,18px);list-style:none;color:var(--cream);background:var(--deep);border-radius:14px;border:2px solid #ffe0a978;font-size:clamp(11px,2.05vh,16px);box-shadow:0 4px 12px #140b0655}
+.w4 .list{position:absolute;top:calc(var(--top) + clamp(50px,8vh,57px));left:var(--edge);margin:0;padding:5px 10px;display:flex;gap:clamp(7px,1.4vw,18px);list-style:none;color:var(--cream);background:var(--deep);border-radius:14px;border:2px solid #ffe0a978;font-size:clamp(12px,2.05vh,16px);box-shadow:0 4px 12px #140b0655}
 .w4 .list li{display:flex;align-items:center;gap:.28em;white-space:nowrap;transition:color .2s}
 .w4 .list i{font:900 1.13em/1 sans-serif;display:grid;place-items:center;border-radius:50%;width:1.24em;height:1.24em;color:#fff4d2;background:#654336;border:1px solid #fff4d277;transition:background .2s,color .2s,transform .2s}
 .w4 .list li:first-child{color:#ffe484}
@@ -453,7 +453,7 @@ const SHOP_CSS = `
 .w4 .pose{position:absolute;inset:0;transform-origin:50% 98%;will-change:transform}
 .w4 .pose img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 3px 3px #23110844)}
 .w4 .basket{position:absolute;left:29%;bottom:13%;width:52%;aspect-ratio:1}
-.w4 .basket .medallion{font-size:clamp(9px,1.6vh,13px)}
+.w4 .basket .medallion{font-size:clamp(12px,1.6vh,13px)}
 .w4 .callout{position:absolute;transform:translate(-50%,-50%);padding:.26em .72em;border-radius:14px;background:var(--cream);color:var(--ink);border:2.5px solid var(--ink);box-shadow:0 3px #854328,0 6px 12px #1a0b0555;font:400 clamp(12px,2.2vh,17px)/1.05 Lilita,sans-serif;white-space:nowrap;pointer-events:none;z-index:7;--tail-x:50%}
 .w4 .callout.bad{background:#ffe5dc;color:#8e2212;border-color:#7c1e10}
 .w4 .callout:after{content:"";position:absolute;left:var(--tail-x);top:100%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--ink)}
@@ -486,9 +486,9 @@ const SHOP_CSS = `
 .w4 .landing.bad:before{content:"✕";color:#ffdad0}
 .w4 .landing.bad.danger:before{content:""}
 .w4 .trap-flash{position:absolute;inset:0;z-index:7;pointer-events:none;opacity:0;box-shadow:inset 0 0 60px 14px #d9301899}
-.w4 .help{position:absolute;left:var(--edge);bottom:max(6px,env(safe-area-inset-bottom));max-width:calc(100% - var(--edge) - 172px);padding:.36em .74em;border-radius:16px;background:var(--deep);border:1.5px solid #ffe0a944;font-size:clamp(11px,2.2vh,18px)}
+.w4 .help{position:absolute;left:var(--edge);bottom:max(6px,env(safe-area-inset-bottom));max-width:calc(100% - var(--edge) - 172px);padding:.36em .74em;border-radius:16px;background:var(--deep);border:1.5px solid #ffe0a944;font-size:clamp(12px,2.2vh,18px)}
 .w4 .help strong{color:#ffde73}
-@media(max-width:610px){.w4 .list{gap:5px;padding:4px 7px}.w4 .help{font-size:10px}}
+@media(max-width:610px){.w4 .list{gap:5px;padding:4px 7px}.w4 .help{font-size:12px}}
 `
 const PRODUCTS = {
   carbon: ['bolsa_carbon_seco', '✦', 'Seco', 'Carbón seco'],
@@ -1252,7 +1252,7 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
     endPortrait: s => cast.pose('cepi', s.result.stars > 1 ? 'celebrate' : 'talk'),
     instructions: [
       'Tocá los productos buenos o arrastrá por la vereda para atraparlos. ¡No toques la bolsa mojada: correte hacia un costado!',
-      'El carbón seco mejora las brasas de Lale. En compu usá ← → o A / D y Espacio para ir por el producto.',
+      'El carbón seco mejora las brasas de Lale.' + (Boolean(win.matchMedia?.('(pointer: coarse)').matches) ? '' : ' En compu usá ← → o A / D y Espacio para ir por el producto.'),
     ],
     cta: '¡A comprar!',
     stat: s => `${s.found.size}/5 · ${s.score} pts`,
