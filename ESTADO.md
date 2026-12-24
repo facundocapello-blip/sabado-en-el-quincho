@@ -3,31 +3,31 @@
 ## Continuidad
 
 - Fecha: 2026-12-24
-- Herramienta: Claude Code (Opus 5.6) · auditoría integral, E1, E2 y E3 publicadas. **Este es el estado general al día de la saga.**
+- Herramienta: Claude Code (Opus 5.6) · auditoría integral, E1, E2, E3 y el asador del cap. 2 publicados. **Este es el estado general al día de la saga.**
 - Rama de trabajo: `docs/auditoria-integral-2026-12-23` (worktree `proyectos/Sabado-auditoria`), nacida de `docs/continuidad-2026-12-23` (`55bef07`). Solo documentación: no publica ni modifica el juego.
-- Commit base de la saga integrada: `551f8de`. Rollback: etiqueta `estable-20261224b` (`61f76d9`, saga con E1 y E2, sin E3), `estable-20261224` (`d143999`, saga con E1 y sin E2), `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
+- Commit base de la saga integrada: `8e5d44a`. Rollback: etiqueta `estable-20261224c` (`551f8de`, saga con E1, E2 y E3, sin el asador), `estable-20261224b` (`61f76d9`, saga con E1 y E2, sin E3), `estable-20261224` (`d143999`, saga con E1 y sin E2), `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
 - Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
 - **Auditoría de plataforma (24/12): recomendación, seguir en la web y no pasar a Godot.** Informe en `docs/auditoria-2026-12-24/INFORME.md`. Tres mejoras probadas juntas en la rama local `prueba/mejoras-20261224` (`b1377bb`, sin subir ni publicar): asador en su parrilla (cap. 2), unión de `feel/juice-aaa` y `cap5/rig-piloto`, y que apretar todo no gane (cap. 4). Facundo eligió empezar por el asador.
-- **En curso: el asador en su parrilla (cap. 2), listo y SIN publicar.** Espera el OK de Facundo y su decisión Lale o Ale. Detalle abajo. Está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/asador-cap2`, nacida de `saga/w1-mapa-y-cap5` en `551f8de`). Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron dos commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
+- En curso: nada. La saga al día está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/asador-cap2`, igual a `saga/w1-mapa-y-cap5` en `8e5d44a`). Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron tres commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
 
 ### Inventario para retomar (24/12)
 
 | Versión | Rama | Commit en GitHub | URL registrada |
 |---|---|---|---|
-| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | 551f8de | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
-| Cinemáticas Opus | saga/w7-cinematicas | cf94bd6 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
-| Cinemáticas Astra y workflow de publicación | saga/cine-astra | 2b57b94 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
-| Cap. 5 piloto rig | cap5/rig-piloto | 5db3cbb | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
+| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | 8e5d44a | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
+| Cinemáticas Opus | saga/w7-cinematicas | c7985d7 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
+| Cinemáticas Astra y workflow de publicación | saga/cine-astra | b2cf43c | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
+| Cap. 5 piloto rig | cap5/rig-piloto | ea909ab | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
 | Las mellis y Lois 1.1.0 (B por defecto) | saga/mellis-lois | 87241bf | https://facundocapello-blip.github.io/sabado-en-el-quincho/mellis-lois/ |
 | Asado 0.1.1 | saga/asado | 2f9776d | https://facundocapello-blip.github.io/sabado-en-el-quincho/asado/ |
 | Game feel AAA (no integrado) | feel/juice-aaa | 896a430 | Sin URL propia confirmada |
 | Modo minuto (no integrado) | saga/minuto | 64c551c | Sin URL propia confirmada |
 
-### Asador en su parrilla (24/12): listo, sin publicar
+### Asador en su parrilla publicado (24/12)
 - Qué cambia: en el cap. 2 el asador está atrás de la mesada. Mira, da vuelta la carne, prueba, festeja lo que sale a punto, se asusta cuando Lois roba o algo humea, y llama a la mesa si ganó. Solo lee los eventos: no cambia reglas, puntajes ni toques. Módulo nuevo `dist/saga/cap2-asador.mjs`; 15 dibujos (267 KB) achicados de `asado/arte/personajes/ale` (`saga/asado`).
-- En el cap. 2 toda la cara de Lale es la del asador (presentación, tarjetita y resultado). El resto de la saga sigue con los dibujos anteriores de `personajes/lale/`. El nombre que se lee sigue siendo «Lale».
+- En el cap. 2 toda la cara de Lale es la del asador (presentación, tarjetita y resultado). El resto de la saga sigue con los dibujos anteriores de `personajes/lale/`. **Decidido por Facundo: se llama Lale.**
 
-| Rama local (sin subir) | Commit | Se publicaría en | Pruebas |
+| Rama local | Commit | Publicada en | Pruebas |
 |---|---|---|---|
 | mejora/asador-cap2 | 9945a85 y 8e5d44a (copia en `cinematicas/`) | saga/w1-mapa-y-cap5 | 157/157 |
 | mejora/asador-w7 | c7985d7 | saga/w7-cinematicas | 164/164 |
@@ -35,7 +35,8 @@
 | mejora/asador-rig | ea909ab | cap5/rig-piloto | 167/167 |
 
 - Cinco pruebas nuevas y una cambiada fallaban antes y pasan ahora. `estrellas.cjs` en Chrome móvil emulado: 18/18 en la saga, y el cap. 2 en las otras tres copias; en WebKit de escritorio, el cap. 2 de la saga. Fluidez del cap. 2 en Chrome a 844×390: 59,9 cuadros antes, 58,4 con el asador. **Falta iPhone y Android físicos.**
-- Al publicar: etiquetar antes `551f8de` como vuelta atrás, subir las cuatro ramas sin forzar y verificar por HTTPS.
+- Publicado con OK de Facundo: run `51611635266` desde `b2cf43c`. En vivo por HTTPS: las siete direcciones responden 200 y los 17 archivos del asador son idénticos a los de sus ramas en las cuatro copias. `estrellas.cjs` en vivo: 18/18 en la saga y el cap. 2 en las otras tres, en Chrome; el cap. 2 de la saga también en WebKit de escritorio.
+- Vuelta atrás: `git revert` del commit en cada rama (en la saga, `8e5d44a` y `9945a85`) y `gh workflow run pages.yml --ref saga/cine-astra`.
 
 ### E3 publicada (24/12): salida al perder el capítulo 5
 - Qué cambia: la tarjeta de derrota suma «Volver al mapa» como botón secundario; «Revancha» sigue siendo el principal. Perder no suma ni borra estrellas.
@@ -90,7 +91,7 @@
 ### Próximos pasos (orden)
 1. Prueba familiar del 24/12 y pasada en el iPhone, con el protocolo del informe.
 2. Después de la prueba familiar: D1 (que aporrear no gane el cap. 4) y D2 (que el cap. 5 no sople la respuesta), según el orden del plan y con OK de Facundo.
-3. Decisiones de Facundo: cinemáticas Opus o Astra, Lale o Ale, Lois macho o hembra, y las figuras de Luisa, Mery y Martu.
+3. Decisiones de Facundo: cinemáticas Opus o Astra, Lois macho o hembra, y las figuras de Luisa, Mery y Martu.
 4. No eliminar ramas, worktrees ni versiones. No incluir fotografías reales ni archivos privados.
 
 ## Continuidad anterior (16/12/2026)
