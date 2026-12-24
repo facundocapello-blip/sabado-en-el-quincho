@@ -97,7 +97,7 @@ const MAP_STYLE = `
   .saga-map .map-footer{bottom:max(7px,env(safe-area-inset-bottom))}
   .saga-map .map-quote{font-size:12px;gap:6px}
   .saga-map .map-cta-group button{padding:0 .84em}
-  .saga-dialog .saga-cast-strip{margin:.4rem 0;row-gap:4px}
+  .saga-dialog .saga-cast-strip{display:grid;grid-template-columns:repeat(6,1fr);margin:.4rem 0;gap:4px 2px}
   .saga-dialog .saga-cast-strip img{width:44px;height:44px}
 }
 @media (max-width:730px),(max-height:350px){
@@ -295,7 +295,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
           ${readyCast
             .map(
               (id) =>
-                `<figure><img src="${cast.portrait(id)}" alt="${ELENCO[id].name}"><figcaption>${ELENCO[id].name}</figcaption></figure>`,
+                `<figure><img src="${cast.portrait(id)}" alt="${ELENCO[id].name}"><figcaption>${ELENCO[id].shortName || ELENCO[id].name}</figcaption></figure>`,
             )
             .join('')}
         </div>
