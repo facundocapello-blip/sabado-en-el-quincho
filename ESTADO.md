@@ -2,6 +2,8 @@
 
 ## Continuidad
 
+> **Rama local `saga/personajes` (24/12/2026), sin publicar:** personajes nuevos y animados cuadro por cuadro en los seis capítulos, mapa y cinemáticas. 239 pruebas en verde. Falta: jugarla entera con el robot `estrellas.cjs`, mirarla en celular (caps. 2, 4 y 6) y el OK de Facundo. Las hojas salen de `quincho-arte/v2` (`exportar.py`, `exportar5.py`, `estaticos.py`). Los muñecos 3D del cap. 5 siguen en `?rig=b`.
+
 - Fecha: 2026-12-16
 - Herramienta: Antigravity (integrando ola paralela W6 con Opus y Astra 6.3 Ultra)
 - Rama de trabajo: `saga/w1-mapa-y-cap5`
