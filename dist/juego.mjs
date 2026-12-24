@@ -2,6 +2,7 @@ import { fresh, step, act, intent, spots, KICK_HIT, SPEEDS } from './reglas.mjs'
 import { createAudio } from './audio.mjs'
 import { createCastHelper } from './saga/elenco.mjs'
 import { computeStars } from './saga/contrato.mjs'
+import { createPausa } from './saga/pausa.mjs'
 
 function formatSeconds(sec) {
   return sec.toFixed(1).replace('.', ',') + ' s'
@@ -112,7 +113,6 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   <div id="top-controls">
     <button id="back-map" aria-label="Volver al Mapa del Sábado" title="Volver al Mapa"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
     <button id="mute" aria-label="Silenciar sonido" aria-pressed="false" title="Sonido (M)"><svg viewBox="0 0 24 24"><path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4Z" fill="currentColor"/><path class="on" d="M16.6 8.4a5.3 5.3 0 0 1 0 7.2M19.1 5.9a8.8 8.8 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="off" d="M16.5 9.2 21.5 14.8M21.5 9.2 16.5 14.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
-    <button id="pause" aria-label="Pausa" title="Pausa (Esc)"><svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
   </div>
   <div id="marker"><svg viewBox="0 0 36 29"><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#5c321f" stroke-linejoin="round" stroke-width="6"/><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#fff4bd" stroke-linejoin="round" stroke-width="2.5"/></svg></div>
   <div id="antojo" role="img" hidden>
@@ -150,7 +150,6 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   const button = q('#action')
   const stats = q('#stats')
   const muteBtn = q('#mute')
-  const pauseBtn = q('#pause')
   const backBtn = q('#back-map')
   const acceptBtn = q('#accept')
   const finishBtn = q('#finish-chapter')
@@ -171,7 +170,6 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 
   let pointer = null
-  let paused = false
   let dialog = ''
   let toast = context.asadoAPunto ? '¡Lale sacó el asado a punto! Llevá la tabla.' : ''
   let until = toast ? 3.2 : 0
@@ -241,10 +239,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
       skipOutro = true
       return
     }
-    if (paused) {
-      pause()
-      return
-    }
+    if (pausa.activa) return
     feedback(actionBuffer.press())
     sync()
   }
@@ -263,27 +258,26 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     }
     if (any === 'again') {
       audio.ui(true)
-      reset()
-      until = 0
-      hitStop = 0
-      serveSoundPlayed = false
-      lastStepMark = 0
-      skipOutro = false
-      goodUntil = 0
-      esquivesSeen = 0
+      limpiarRonda()
     }
     if (any === 'miss') {
       audio.ui(false)
       notify(state.phase === 'walk' ? 'Acercate a la tabla' : 'Buscá el lugar marcado en la mesa', 1.6)
     }
   }
-  function pause() {
-    audio.unlock()
-    if (!ready || destroyed || ['won', 'lost'].includes(state.phase)) return
-    paused = !paused
+  function limpiarRonda() {
     reset()
-    audio.ui(!paused)
-    sync()
+    until = 0
+    hitStop = 0
+    serveSoundPlayed = false
+    lastStepMark = 0
+    skipOutro = false
+    goodUntil = 0
+    esquivesSeen = 0
+  }
+  function salir() {
+    audio.ui(false)
+    onExit?.()
   }
   function finishAndReturn() {
     if (destroyed) return
@@ -298,12 +292,8 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     else if (onExit) onExit()
   }
 
-  pauseBtn.addEventListener('click', pause, { signal })
   muteBtn.addEventListener('click', toggleMute, { signal })
-  backBtn.addEventListener('click', () => {
-    audio.ui(false)
-    onExit?.()
-  }, { signal })
+  backBtn.addEventListener('click', salir, { signal })
   acceptBtn.addEventListener('click', action, { signal })
   finishBtn.addEventListener('click', finishAndReturn, { signal })
   syncMute()
@@ -312,14 +302,31 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   function lostFocus() {
     reset()
     audio.suspend()
-    if (ready && !destroyed && !paused && state.elapsed > 0 && !portrait.matches) pause()
   }
   window.addEventListener('blur', lostFocus, { signal })
-  window.addEventListener('focus', () => audio.resume(), { signal })
+  const volver = () => { if (!pausa.activa) audio.resume() }
+  window.addEventListener('focus', volver, { signal })
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) lostFocus()
-    else audio.resume()
+    else volver()
   }, { signal })
+  // Va después de los avisos de foco: si hay pausa, la última palabra sobre el sonido es suya
+  const pausa = createPausa({
+    root: wrap, audio, signal, claseBoton: '', retrato: cast.portrait('facu'),
+    ayuda: 'Llevá la tabla a la mesa. El globito muestra qué quiere Lois: con la pelota se distrae, con la carne no.',
+    enPartida: () => ready && !destroyed && !portrait.matches && (state.phase === 'walk' || state.phase === 'carry'),
+    enTarjeta: () => dialog !== '',
+    alCambiar: reset,
+    reiniciar() {
+      Object.assign(state, fresh(state.round, state.seed))
+      limpiarRonda()
+      sync()
+    },
+    salir,
+  })
+  pausa.boton.id = 'pause'
+  pausa.boton.hidden = false
+  q('#top-controls').append(pausa.boton)
   window.addEventListener('resize', () => {
     reset()
     scene?.resize()
@@ -327,10 +334,6 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   window.addEventListener('keydown', (e) => {
     audio.unlock()
     if (!ready || destroyed || portrait.matches || e.metaKey || e.altKey || e.ctrlKey) return
-    if (e.code === 'Escape') {
-      if (!e.repeat) pause()
-      return
-    }
     if (e.code === 'KeyM') {
       if (!e.repeat) toggleMute()
       return
@@ -341,7 +344,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
       if (!e.repeat) action()
       return
     }
-    if (!paused && /^(Arrow(Left|Up|Right|Down)|Key[WASD])$/.test(e.code)) {
+    if (!pausa.activa && /^(Arrow(Left|Up|Right|Down)|Key[WASD])$/.test(e.code)) {
       e.preventDefault()
       keys.add(e.code)
     }
@@ -392,7 +395,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     if (destroyed) return
     const { phase, reason, route } = state
     const ending = outro() > 0
-    const mode = ending ? '' : paused ? 'pause' : phase === 'won' || phase === 'lost' ? phase : ''
+    const mode = ending ? '' : phase === 'won' || phase === 'lost' ? phase : ''
     if (dialog !== mode) {
       dialog = mode
       modal.hidden = !mode
@@ -408,20 +411,18 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
             ? '¡Atajo listo! ¿Te animás a pasar por la tele en la revancha?'
             : '¡Llegaste por la tele! Te falta el atajo, cuando Lois lo deje.'
         const [title, desc, label, artSrc, artAlt, quote] =
-          mode === 'pause'
-            ? ['Pausa', 'Llevá la tabla a la mesa. El globito muestra qué quiere Lois: con la pelota se distrae, con la carne no.', 'Seguir', cast.portrait('facu'), 'Facu', '']
-            : mode === 'won'
-              ? ['¡A comer!', winDesc, 'Revancha', cast.pose('facu', 'celebrate'), 'Facu festejando', 'Ze Lois: «¿Comiste, Luisa? ¿Comiste, Luisa?»']
-              : reason === 'lois'
-                ? [
-                    '¡Lois te alcanzó!',
-                    pistaCap5(state),
-                    'Revancha',
-                    cast.pose('lois', 'celebrate'),
-                    'Lois',
-                    '',
-                  ]
-                : ['¡Gol de Kichi!', pistaCap5(state), 'Revancha', cast.pose('kichi', 'celebrate'), 'Kichi', '']
+          mode === 'won'
+            ? ['¡A comer!', winDesc, 'Revancha', cast.pose('facu', 'celebrate'), 'Facu festejando', 'Ze Lois: «¿Comiste, Luisa? ¿Comiste, Luisa?»']
+            : reason === 'lois'
+              ? [
+                  '¡Lois te alcanzó!',
+                  pistaCap5(state),
+                  'Revancha',
+                  cast.pose('lois', 'celebrate'),
+                  'Lois',
+                  '',
+                ]
+              : ['¡Gol de Kichi!', pistaCap5(state), 'Revancha', cast.pose('kichi', 'celebrate'), 'Kichi', '']
 
         modalArt.src = artSrc
         modalArt.alt = artAlt
@@ -503,7 +504,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   }
 
   function update(dt) {
-    if (!ready || destroyed || portrait.matches || paused) return
+    if (!ready || destroyed || portrait.matches || pausa.activa) return
     const stepDt = Math.min(dt, 0.1)
     if (hitStop > 0) {
       hitStop = Math.max(0, hitStop - stepDt)
