@@ -7,6 +7,7 @@ import { getBackdrop } from './fondos.mjs'
 import { createCastHelper } from './elenco.mjs'
 import { createPausa } from './pausa.mjs'
 import { createFeel } from './feel.mjs'
+import { ANIMAS, ANIMA_CSS, crearAnimas } from './anima.mjs'
 import { createCompras, LIST, STALLS, SIDEWALK, aim, targetDrop, flight, step } from './cap1-reglas.mjs'
 
 const font = name => new URL(`../vendor/${name}.woff2`, import.meta.url).href
@@ -47,7 +48,7 @@ const SHELL = `
 .w4 .medallion b{font:900 1.42em/1 'Segoe UI Symbol',sans-serif;color:var(--green)}
 .w4 .overlay{position:absolute;inset:0;z-index:8;padding:calc(var(--top) + 52px) 12px max(60px,env(safe-area-inset-bottom));display:grid;place-items:center;grid-template-rows:minmax(0,1fr);background:#0b211bc9;backdrop-filter:blur(3px)}
 .w4 .card{display:flex;align-items:center;gap:clamp(12px,3vw,28px);width:min(650px,100%);max-height:100%;overflow:auto;touch-action:pan-y;padding:clamp(12px,3vh,26px) clamp(14px,2vw,28px);border-radius:24px;border:4px solid var(--ink);box-shadow:0 6px #88452b,0 15px 34px #100a0770;color:var(--ink);background:var(--cream)}
-.w4 .hero{width:clamp(80px,22vh,158px);height:clamp(80px,27vh,180px);object-fit:contain;flex:none;filter:drop-shadow(0 6px 4px #45210f33)}
+.w4 .hero{position:relative;width:clamp(84px,24vh,170px);height:clamp(112px,37vh,250px);flex:none;filter:drop-shadow(0 6px 4px #45210f33)}
 .w4 .copy{flex:1;min-width:0;margin:auto 0}
 .w4 .copy strong{color:#246043;font:400 .86em/1 Lilita,sans-serif}
 .w4 .copy h2{margin:.14em 0;font:400 clamp(21px,5.1vh,38px)/1 Lilita,sans-serif;color:#803e26;text-wrap:balance}
@@ -150,7 +151,7 @@ export function mountStage(params, meta, css, setup) {
   const root = el('section', `w4 ${meta.id}${reduce ? ' reduced' : ''}`)
   root.setAttribute('aria-label', meta.title)
   root.tabIndex = -1
-  const style = el('style', '', SHELL + css)
+  const style = el('style', '', SHELL + ANIMA_CSS + css)
   const ambient = el('div', 'ambient')
   const board = el('div', 'board')
   const bg = new URL(getBackdrop(meta.id), new URL('../', import.meta.url)).href
@@ -178,8 +179,7 @@ export function mountStage(params, meta, css, setup) {
   overlay.setAttribute('aria-label', meta.title)
   const card = el('div', 'card')
   const copy = el('div', 'copy')
-  const hero = image(cast.portrait(meta.leadId))
-  hero.className = 'hero'
+  const hero = el('div', 'hero')
   const caption = el('strong', '')
   const headline = el('h2', '')
   const stars = el('div', 'stars')
@@ -308,7 +308,8 @@ export function mountStage(params, meta, css, setup) {
   const observer = win.ResizeObserver && new win.ResizeObserver(layout)
   observer?.observe(container)
   on(win, 'resize', layout)
-  const scene = setup({ win, root, board, surface, fx, hud, cast, el, image, button, on, prop,
+  const animas = crearAnimas({ doc, base: new URL('./animas', import.meta.url).href, reducido: reduce })
+  const scene = setup({ win, root, board, surface, fx, hud, cast, animas, el, image, button, on, prop,
     position, playing, reduce, sound, say, animate, pop, impact, spark, feel })
   const pausa = createPausa({
     root, audio, signal: ac.signal, claseBoton: 'nav', retrato: scene.portrait, ayuda: scene.ayuda,
@@ -359,7 +360,7 @@ export function mountStage(params, meta, css, setup) {
     caption.textContent = end ? `${game.score} puntos  ·  ${result.elapsed.toLocaleString('es-AR')} s` :
       `CAPÍTULO ${meta.number}  ·  ${meta.time}  ·  ${meta.targetSeconds} s`
     headline.textContent = result?.medal || meta.title
-    hero.src = end ? scene.endPortrait(game) : scene.portrait
+    ponerProtagonista(end)
     stars.hidden = !end
     if (end) {
       revealStars(result.stars)
@@ -377,6 +378,25 @@ export function mountStage(params, meta, css, setup) {
     startButton.setAttribute('aria-label', scene.cta)
     animate(card, [{ transform: 'translateY(7px)', opacity: .8 }, { transform: 'none', opacity: 1 }], 180)
     ;(end ? next : startButton).focus()
+  }
+  // El protagonista de la tarjeta también se mueve: espera al empezar y festeja (o no) al final.
+  let protagonista = null
+  let antes = null
+  function ponerProtagonista(end) {
+    const [clave, estatico] = end ? scene.cierre(game) : scene.apertura
+    protagonista?.soltar()
+    protagonista = animas.actor({ clave, estatico })
+    hero.replaceChildren(protagonista.node)
+    if (reduce) return
+    win.cancelAnimationFrame(frameId)
+    antes = null
+    frameId = win.requestAnimationFrame(moverTarjeta)
+  }
+  function moverTarjeta(ts) {
+    if (mode !== 'intro' && mode !== 'done') return
+    if (!doc.hidden) protagonista.tick(antes === null ? 0 : Math.max(0, Math.min(.1, (ts - antes) / 1000)))
+    antes = ts
+    frameId = win.requestAnimationFrame(moverTarjeta)
   }
   // Las estrellas entran de a una, con rebote y un tic que sube de tono.
   function revealStars(count) {
@@ -414,6 +434,8 @@ export function mountStage(params, meta, css, setup) {
     feel.reset()
     live.textContent = ''
     overlay.hidden = true
+    win.cancelAnimationFrame(frameId)
+    protagonista?.soltar()
     hud.hidden = score.hidden = surface.hidden = pausa.boton.hidden = false
     mode = 'play'
     game = scene.start(2026 + round++ * 17)
@@ -424,6 +446,7 @@ export function mountStage(params, meta, css, setup) {
   }
   function update(dt) {
     scene.update(dt)
+    animas.tick(dt)
     const seconds = Math.max(0, Math.ceil(meta.targetSeconds - game.t))
     const display = `${seconds} s`
     if (timer.textContent !== display) timer.textContent = display
@@ -446,6 +469,7 @@ export function mountStage(params, meta, css, setup) {
       if (mode === 'ending') {
         ending -= dt
         feel.update(dt)
+        animas.tick(dt)
         drawFx(dt)
         if (ending <= 0) { feel.reset(); showCard(game.result); return }
       } else {
@@ -473,6 +497,7 @@ export function mountStage(params, meta, css, setup) {
       scene.resetInput?.()
       scene.clearTransient?.()
       scene.destroy?.()
+      animas.destruir()
       ac.abort()
       observer?.disconnect()
       win.cancelAnimationFrame(frameId)
@@ -504,7 +529,7 @@ const SHOP_CSS = `
 .w4 .actor:before{content:"";position:absolute;bottom:-2%;height:9.5%;width:56%;left:22%;border-radius:50%;background:radial-gradient(ellipse,#1f0d07cc 0 28%,#1f0d0766 58%,transparent 78%);transition:transform .14s ease-out,opacity .14s ease-out}
 .w4 .actor.airborne:before{transform:scale(.72,.78);opacity:.62}
 .w4 .pose{position:absolute;inset:0;transform-origin:50% 98%;will-change:transform}
-.w4 .pose img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 3px 3px #23110844)}
+.w4 .pose .anima{filter:drop-shadow(0 3px 3px #23110844)}
 .w4 .basket{position:absolute;left:29%;bottom:13%;width:52%;aspect-ratio:1}
 .w4 .basket .medallion{font-size:clamp(12px,1.6vh,13px)}
 .w4 .callout{position:absolute;transform:translate(-50%,-50%);padding:.26em .72em;border-radius:14px;background:var(--cream);color:var(--ink);border:2.5px solid var(--ink);box-shadow:0 3px #854328,0 6px 12px #1a0b0555;font:400 clamp(12px,2.2vh,17px)/1.05 Lilita,sans-serif;white-space:nowrap;pointer-events:none;z-index:7;--tail-x:50%}
@@ -556,7 +581,12 @@ export function mountChapter(params = {}) {
   return mountStage(params, getChapterMeta('cap1'), SHOP_CSS, setupShop)
 }
 
-function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, prop,
+const CEPI = Object.freeze({ idle: 'cepi-espera', run: 'cepi-corre', catch: 'cepi-ataja', cheer: 'cepi-bien', dodge: 'cepi-agacha' })
+// Ancho de vereda que avanza en un ciclo de corrida (dos pasos): así las zapatillas no patinan.
+const ZANCADA = .27
+const CICLO = ANIMAS[CEPI.run].ms.reduce((x, y) => x + y, 0) / 1000
+
+function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, button, on, prop,
   position, playing, reduce, sound, say, animate, pop, impact, spark, feel }) {
   const list = el('ul', 'list')
   list.setAttribute('aria-label', 'Lista de compras del sábado')
@@ -584,30 +614,23 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
   dangerBadge.setAttribute('aria-hidden', 'true')
   dangerBadge.hidden = true
   const trapFlash = el('div', 'trap-flash')
-  const cepiFrames = ['idle', 'run1', 'run2', 'run3', 'run4', 'catch', 'cheer', 'dodge']
-  const sprites = {}
   let animReady = false
   const basket = el('div', 'basket')
   basket.append(prop(['canasta_cepi', '⌑', 'Cesta']))
-  for (const f of cepiFrames) {
-    const src = new URL(`./props/cap1/cepi_${f}.webp`, import.meta.url).href
-    const img = image(src, 'Cepi')
-    img.hidden = f !== 'idle'
-    img.onload = () => {
-      img.onload = img.onerror = null
-      if (f === 'idle') {
-        animReady = true
-        basket.hidden = true
-      }
-    }
-    img.onerror = () => {
-      const fb = f === 'idle' ? 'idle' : f === 'catch' || f === 'cheer' ? 'talk' : 'action'
-      img.onload = img.onerror = null
-      img.src = cast.pose('cepi', fb)
-    }
-    sprites[f] = img
-    poses.append(img)
+  // Todos los dibujos traen la canasta en la mano; la suelta solo aparece si no cargó ninguno.
+  const cepi = animas.actor({ clave: CEPI.idle, estatico: new URL('./props/cap1/cepi_espera.webp', import.meta.url).href, alt: 'Cepi' })
+  animas.precargar(Object.values(CEPI))
+  const foto = cepi.node.children[0]
+  foto.onload = () => {
+    foto.onload = foto.onerror = null
+    animReady = true
+    basket.hidden = true
   }
+  foto.onerror = () => {
+    foto.onload = foto.onerror = null
+    foto.src = cast.pose('cepi')
+  }
+  poses.append(cepi.node)
   hero.append(poses, basket)
   const stands = STALLS.map(({ nx, ny, name }, index) => {
     const b = button(`stall-${index}`, 'stall', name, () => visit(index))
@@ -641,7 +664,7 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
 
   let game, current, flying, drag = null, direction = 1, pose = 'idle'
   let actionPose = null, actionStart = 0, actionUntil = 0, actionOriginX = .5
-  let poseAnim = null, runCarryUntil = 0, runClock = 0
+  let poseAnim = null, runCarryUntil = 0
   let stepDustAt = 0, listDoneCelebrated = false
   let activeCallout = null, calloutTimer = 0, dangerRect = null
   const activeToasts = []
@@ -740,6 +763,7 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
     actionStart = game.t
     actionUntil = game.t + duration
     actionOriginX = game.x
+    setPose(kind, true)
     if (frames && ms > 0 && !reduce) {
       const a = animate(poses, frames, ms)
       if (a) {
@@ -1008,6 +1032,11 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
     }
     updateTip()
   }
+  function setPose(next, reinicia = false) {
+    pose = next
+    cepi.ritmo = 1
+    cepi.poner(CEPI[next], { reinicia })
+  }
   function start(seed) {
     resetInput()
     clearTransient()
@@ -1015,7 +1044,6 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
     current = flying = null
     direction = 1
     runCarryUntil = 0
-    runClock = 0
     stepDustAt = 0
     listDoneCelebrated = false
     dust.length = 0
@@ -1023,11 +1051,7 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
     landing.classList.remove('aligned', 'bad', 'danger')
     hero.classList.remove('airborne')
     poses.style.transform = 'scaleX(1)'
-    if (pose !== 'idle') {
-      sprites[pose].hidden = true
-      sprites.idle.hidden = false
-      pose = 'idle'
-    }
+    setPose('idle')
     for (const b of goods) {
       b.hidden = true
       b.style.transform = 'translate(-50%,-50%)'
@@ -1042,12 +1066,12 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
     if (good) {
       const nextAct = game.combo >= 3 || type === 'new' ? 'cheer' : 'catch'
       const hopFrames = animReady ? [
-        { transform: `translateY(0px) scaleX(${direction}) scale(1.10,.90)` },
-        { transform: `translateY(-13px) scaleX(${direction}) scale(.95,1.07)`, offset: .36 },
-        { transform: `translateY(2px) scaleX(${direction}) scale(1.04,.96)`, offset: .78 },
-        { transform: `translateY(0px) scaleX(${direction}) scale(1,1)` },
+        { transform: `scaleX(${direction}) scale(1.07,.93)` },
+        { transform: `scaleX(${direction}) scale(.97,1.05)`, offset: .36 },
+        { transform: `scaleX(${direction}) scale(1.03,.97)`, offset: .78 },
+        { transform: `scaleX(${direction})` },
       ] : null
-      startAction(nextAct, nextAct === 'cheer' ? .42 : .38, hopFrames, 310)
+      startAction(nextAct, nextAct === 'cheer' ? .58 : .5, hopFrames, 310)
       sound('pick')
       // Producto nuevo de la lista pesa más que un extra; completar la lista es el remate.
       let tier = type === 'new' ? 'medium' : 'small'
@@ -1073,7 +1097,7 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
         { transform: `translateX(${-direction * 10}px) scaleX(${direction}) rotate(${-direction * 6}deg)`, offset: .3 },
         { transform: `translateX(0px) scaleX(${direction})` },
       ]
-      startAction('dodge', .46, recoilFrames, 290)
+      startAction('dodge', .5, recoilFrames, 290)
       sound('splash', false)
       impact(x, SIDEWALK.basket, true)
       emitDust(game.x, -direction, 7, '#6b5344')
@@ -1081,7 +1105,7 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
       animate(trapFlash, [{ opacity: .9 }, { opacity: 0 }], 320)
       smartPop(points ? '¡Mojado! −50' : '¡Mojado!', x, true)
     } else if (type === 'dodge') {
-      startAction('dodge', .28)
+      startAction('dodge', .48)
       sound('ui', true)
       feel.feedback('small', { haptic: false })
       emitDust(x, 0, 5, '#5b4b43')
@@ -1121,8 +1145,6 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
           }
         }
       }
-      // Ciclo de pasos estrictamente atado a la distancia real recorrida.
-      runClock += Math.abs(dx) * 16.5
       sound('step', false)
       if (game.t - stepDustAt >= .13) {
         stepDustAt = game.t
@@ -1135,39 +1157,16 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
     if (actionPose && game.t >= actionUntil) clearAction()
 
     position(hero, game.x, SIDEWALK.feet)
-    const runFrames = ['run1', 'run2', 'run3', 'run4']
     const inAction = Boolean(actionPose && game.t < actionUntil)
-    const nextPose = inAction
-      ? actionPose
-      : moving
-        ? runFrames[Math.floor(runClock) % runFrames.length]
-        : 'idle'
-    if (nextPose !== pose) {
-      sprites[pose].hidden = true
-      sprites[nextPose].hidden = false
-      pose = nextPose
-    }
-    const isHopping = pose === 'catch' || (inAction && actionPose === 'cheer' && (game.t - actionStart) < .24)
-    hero.classList.toggle('airborne', isHopping)
-    if (!reduce) {
-      if (moving && !inAction) {
-        const stride = Math.sin(runClock * Math.PI * 0.5)
-        const boost = game.t < runCarryUntil ? 1.8 : 0
-        const bob = -Math.abs(stride) * 3.8
-        const lean = direction * (3.0 + boost + stride * 2.0)
-        poses.style.transform = `translateY(${bob.toFixed(1)}px) scaleX(${direction}) rotate(${lean.toFixed(2)}deg)`
-      } else if (!inAction) {
-        // Respiración orgánica Disney con conservación de volumen.
-        const breath = Math.sin(game.t * 3.4)
-        const sx = (1 + breath * .018) * direction
-        const sy = 1 - breath * .022
-        const sway = Math.sin(game.t * 1.7) * 1.1
-        poses.style.transform = `scale(${sx.toFixed(4)},${sy.toFixed(4)}) rotate(${sway.toFixed(2)}deg)`
-      } else if (!poseAnim) {
-        poses.style.transform = `scaleX(${direction})`
-      }
-    } else {
-      poses.style.transform = `scaleX(${direction})`
+    const nextPose = inAction ? actionPose : moving ? 'run' : 'idle'
+    if (nextPose !== pose) setPose(nextPose)
+    // El ciclo de pasos va atado a la distancia real recorrida.
+    if (pose === 'run' && dt > 0) cepi.ritmo = Math.abs(dx) / ZANCADA * CICLO / dt
+    const enAire = game.t - actionStart
+    hero.classList.toggle('airborne', inAction && actionPose === 'cheer' && enAire > .1 && enAire < .4)
+    if (!poseAnim) {
+      const envion = moving && !inAction && !reduce && game.t < runCarryUntil ? direction * 3 : 0
+      poses.style.transform = `scaleX(${direction})${envion ? ` rotate(${envion}deg)` : ''}`
     }
     if (!animReady) basket.style.left = direction === 1 ? '29%' : '10%'
 
@@ -1303,13 +1302,14 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
   }
   function destroy() {
     clearTransient()
-    for (const img of Object.values(sprites)) img.onload = img.onerror = null
+    foto.onload = foto.onerror = null
     dust.length = 0
   }
   return {
     start, update, key, resetInput, clearTransient, destroy, trail, backdropFx,
     portrait: cast.portrait('cepi'),
-    endPortrait: s => cast.pose('cepi', s.result.stars > 1 ? 'celebrate' : 'talk'),
+    apertura: [CEPI.idle, cast.pose('cepi')],
+    cierre: s => s.result.stars > 1 ? ['cepi-festeja', cast.pose('cepi', 'celebrate')] : [CEPI.idle, cast.pose('cepi', 'talk')],
     instructions: [
       'Tocá los productos buenos o arrastrá por la vereda para atraparlos. ¡No toques la bolsa mojada: correte hacia un costado!',
       'El carbón seco mejora las brasas de Lale.' + (Boolean(win.matchMedia?.('(pointer: coarse)').matches) ? '' : ' En compu usá ← → o A / D y Espacio para ir por el producto.'),

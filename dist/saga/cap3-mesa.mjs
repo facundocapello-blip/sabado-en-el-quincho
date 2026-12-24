@@ -51,14 +51,17 @@ const CSS = `
 .w4 .slot.done:after{display:none}
 .w4 .source{position:absolute;left:var(--edge);top:calc(var(--top) + clamp(51px,8vh,60px));color:var(--cream);font-size:clamp(12px,2.15vh,17px);background:var(--deep);border:2px solid #ffe0a955;padding:.4em .72em;border-radius:14px;max-width:45vw;box-shadow:0 4px 12px #140b0655}
 .w4 .source b{color:#ffdd79}
-.w4 .martu{position:absolute;left:clamp(4px,.8vw,12px);bottom:100%;height:clamp(84px,25vh,176px);aspect-ratio:.6;pointer-events:none;transform-origin:50% 100%}
-.w4 .martu img{display:block;width:100%;height:100%;object-fit:cover;filter:drop-shadow(0 4px 5px #24100766)}
+/* Martu asoma de la cintura para arriba: las piernas quedan atrás de la bandeja */
+.w4 .martu{position:absolute;left:clamp(4px,.8vw,12px);bottom:100%;height:clamp(84px,25vh,176px);aspect-ratio:.6;pointer-events:none;clip-path:inset(-60% -90% 0 -90%)}
+.w4 .martu .anima{height:142%;filter:drop-shadow(0 4px 5px #24100766)}
 .w4 .ze-actor{position:absolute;left:87.5%;top:73.5%;height:36%;aspect-ratio:.6;transform:translate(-50%,-100%);z-index:3;background:none;border-radius:0;min-width:44px;min-height:44px;cursor:default;pointer-events:none}
 .w4 .ze-actor.asking{pointer-events:auto;cursor:pointer}
 .w4 .ze-actor:before{content:"";position:absolute;bottom:-2%;left:14%;width:72%;height:9%;border-radius:50%;background:radial-gradient(ellipse,#1f0d07cc 0 28%,#1f0d0766 58%,transparent 78%);transition:transform .16s,opacity .16s}
 .w4 .ze-actor.happy:before{transform:scale(.76,.8);opacity:.65}
 .w4 .ze-pose{position:absolute;inset:0;transform-origin:50% 98%;will-change:transform}
-.w4 .ze-pose img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;filter:drop-shadow(0 4px 4px #24100755)}
+.w4 .ze-pose .anima{filter:drop-shadow(0 4px 4px #24100755)}
+.w4 .lu-actor{position:absolute;left:95.6%;top:70.5%;height:33.5%;aspect-ratio:.4;transform:translate(-50%,-100%);z-index:2;pointer-events:none;filter:drop-shadow(0 4px 4px #24100755)}
+.w4 .lu-actor:before{content:"";position:absolute;bottom:-2%;left:-4%;width:108%;height:8%;border-radius:50%;background:radial-gradient(ellipse,#1f0d07aa 0 28%,#1f0d0755 58%,transparent 78%)}
 .w4 button.ze{position:absolute;top:calc(var(--top) + clamp(52px,8vh,60px));right:var(--right);border:3px solid #ffd443;border-radius:20px;padding:.38em .72em .52em .42em;overflow:hidden;display:flex;align-items:center;gap:.52em;text-align:left;max-width:clamp(184px,26vw,284px);background:#331b11f4;color:#fff4d2;filter:drop-shadow(0 6px 8px #1e0d0699);z-index:8;animation:m3-ze-alert 1.1s ease-in-out infinite}
 .w4 .ze img{width:clamp(40px,8.5vh,62px);aspect-ratio:1;flex:none;background:#ffe2ac;object-fit:contain;border-radius:50%;border:2px solid var(--cream)}
 .w4 .ze span{font:400 clamp(13px,2.5vh,19px)/1.06 Lilita,sans-serif;display:block}
@@ -72,12 +75,16 @@ const CSS = `
 @media(max-width:505px){.w4 .tray{bottom:58px}.w4 button.dish{width:68px}.w4 .source{max-width:38vw}}
 `
 
+const ZE = Object.freeze({ idle: 'zelois-quieto', talk: 'zelois-habla', celebrate: 'zelois-aplaude', brinda: 'zelois-brinda' })
+const LUISA = Object.freeze({ idle: 'luisa-quieto', come: 'luisa-roba', rie: 'luisa-rie', beso: 'luisa-beso' })
+const LLEGA = 1.3 // segundos que tarda Martu en llegar
+
 export function mountChapter(params = {}) {
   return mountStage(params, getChapterMeta('cap3'), CSS, setupTable)
 }
 
 function setupTable({ win, surface, hud, cast, el, image, button, on, prop, position,
-  playing, reduce, sound, say, animate, pop, impact, spark, feel }) {
+  playing, reduce, animas, sound, say, animate, pop, impact, spark, feel }) {
   const tray = el('div', 'tray')
   tray.setAttribute('role', 'group')
   tray.setAttribute('aria-label', 'Bandeja')
@@ -100,7 +107,9 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
 
   // Martu ayuda asomada atrás de la bandeja y festeja cada lugar listo
   const martu = el('span', 'martu')
-  martu.append(image(cast.portrait('martu')))
+  const martuActriz = animas.actor({ clave: 'martu-quieto', estatico: cast.pose('martu') })
+  animas.precargar(['martu-camina', 'martu-salta', ...Object.values(ZE)])
+  martu.append(martuActriz.node)
   martu.setAttribute('aria-hidden', 'true')
   tray.append(martu)
 
@@ -108,16 +117,18 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
   const zeActor = button('ze-actor', 'ze-actor', 'Ze Lois junto a la mesa', respond)
   zeActor.tabIndex = -1
   const zePoseBox = el('div', 'ze-pose')
-  const zeFrames = ['idle', 'talk', 'action', 'celebrate']
-  const zeSprites = {}
-  for (const name of zeFrames) {
-    const img = image(cast.pose('zelois', name), 'Ze Lois')
-    img.hidden = name !== 'idle'
-    zeSprites[name] = img
-    zePoseBox.append(img)
-  }
+  const zeActorDibujo = animas.actor({ clave: ZE.idle, estatico: cast.pose('zelois'), alt: 'Ze Lois', desfase: .6 })
+  zePoseBox.append(zeActorDibujo.node)
   zeActor.append(zePoseBox)
   surface.append(zeActor)
+
+  // Luisa, atrás de Ze Lois: mientras él pregunta si comió, ella se manda un pedacito a escondidas.
+  const luActor = el('div', 'lu-actor')
+  const luisa = animas.actor({ clave: LUISA.idle, estatico: cast.pose('mami'), desfase: 1.1 })
+  animas.precargar(Object.values(LUISA))
+  luActor.setAttribute('aria-hidden', 'true')
+  luActor.append(luisa.node)
+  surface.append(luActor)
 
   const items = Object.keys(ITEMS)
   const dishes = items.map((key, i) => {
@@ -166,10 +177,16 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
   let zePose = 'idle', zeActionPose = null, zeActionUntil = 0
 
   function setZePose(next) {
-    if (next === zePose || !zeSprites[next]) return
-    zeSprites[zePose].hidden = true
-    zeSprites[next].hidden = false
+    if (next === zePose) return
+    zeActorDibujo.poner(ZE[next])
     zePose = next
+  }
+  // Martu entra con un plato en la mano y se queda atrás de la bandeja.
+  function moverMartu() {
+    const u = reduce ? 1 : Math.min(1, game.t / LLEGA)
+    martu.style.transform = u < 1 ? `translateX(${(-130 * (1 - u)).toFixed(1)}%)` : ''
+    if (u < 1) martuActriz.poner('martu-camina')
+    else if (martuActriz.clave === 'martu-camina') martuActriz.poner('martu-quieto')
   }
   function addRipple(x, y, color = '#ffe580') {
     if (reduce) return
@@ -294,22 +311,11 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     fly(i, key, completedPlace)
     sound(key === 'vaso' ? 'splash' : 'pick')
     if (completedPlace) {
-      animate(martu, [
-        { transform: 'none' },
-        { transform: 'scale(1.06,.9)', offset: .15 },
-        { transform: 'translateY(-14px) scale(.96,1.06) rotate(-4deg)', offset: .45 },
-        { transform: 'scale(1.05,.94)', offset: .8 },
-        { transform: 'none' },
-      ], 460)
+      martuActriz.poner('martu-salta', { luego: 'martu-quieto', reinicia: true })
       pop(i >= 6 ? `¡${ITEMS[key][2]}! +${gained}` : `¡Lugar listo! +${gained}`, TARGETS[i].nx, Math.max(.22, TARGETS[i].ny - .07))
       if (!game.asking) {
-        zeActionPose = game.pieces === 14 ? 'celebrate' : 'action'
-        zeActionUntil = game.t + .75
-        animate(zePoseBox, [
-          { transform: 'scaleX(-1) translateY(0)' },
-          { transform: 'scaleX(-1) translateY(-8px) scale(1.04,.96)', offset: .4 },
-          { transform: 'scaleX(-1) translateY(0)' },
-        ], 280)
+        zeActionPose = game.pieces === 14 ? 'brinda' : 'celebrate'
+        zeActionUntil = game.t + (game.pieces === 14 ? 9 : 1.1)
       }
     } else {
       pop(`+${gained}`, TARGETS[i].nx, Math.max(.22, TARGETS[i].ny - .06))
@@ -341,10 +347,10 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     impact(.86, .42, false, 'medium', zePoseBox)
     emitHearts(.875, .42, 6)
     animate(zePoseBox, [
-      { transform: 'scaleX(-1) translateY(0) scale(1.1,.9)' },
-      { transform: 'scaleX(-1) translateY(-16px) scale(.94,1.08)', offset: .36 },
-      { transform: 'scaleX(-1) translateY(2px) scale(1.06,.94)', offset: .76 },
-      { transform: 'scaleX(-1) translateY(0) scale(1,1)' },
+      { transform: 'scale(1.06,.94)' },
+      { transform: 'translateY(-9px) scale(.97,1.05)', offset: .36 },
+      { transform: 'scale(1.03,.97)', offset: .76 },
+      { transform: 'none' },
     ], 420)
     wasAsking = false
     sync()
@@ -367,9 +373,9 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
         animate(ze, [{ transform: 'translateX(5px) rotate(2deg)' },
           { transform: 'translateX(-3px) rotate(-1deg)' }, { transform: 'none' }], 320)
         animate(zePoseBox, [
-          { transform: 'scaleX(-1) translateY(0)' },
-          { transform: 'scaleX(-1) translateY(-10px) rotate(-4deg)', offset: .45 },
-          { transform: 'scaleX(-1) translateY(0)' },
+          { transform: 'none' },
+          { transform: 'translateY(-7px) rotate(-2deg)', offset: .45 },
+          { transform: 'none' },
         ], 300)
       }
       countdown.style.transform = `scaleX(${Math.min(1, (game.askUntil - game.t) / ANSWER_WINDOW)})`
@@ -386,30 +392,9 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
       if (game.t >= zeActionUntil) zeActor.classList.remove('happy')
     }
 
-    // Animación viva de Ze Lois en escena (nunca estático)
-    const desiredPose = game.asking
-      ? (Math.floor(game.t * 2.4) % 2 === 0 ? 'talk' : 'action')
-      : (game.t < zeActionUntil && zeActionPose ? zeActionPose : 'idle')
-    setZePose(desiredPose)
-    if (!reduce) {
-      const t = game.t
-      if (game.asking) {
-        const bounce = -Math.abs(Math.sin(t * 6.2)) * 4.5
-        const tilt = Math.sin(t * 5.2) * 3.5
-        zePoseBox.style.transform = `translateY(${bounce.toFixed(1)}px) scaleX(-1) rotate(${tilt.toFixed(2)}deg)`
-      } else if (desiredPose === 'celebrate') {
-        const hop = -Math.abs(Math.sin(t * 7.5)) * 5.5
-        zePoseBox.style.transform = `translateY(${hop.toFixed(1)}px) scaleX(-1)`
-      } else {
-        const breath = Math.sin(t * 2.9)
-        const sx = -(1 + breath * .018)
-        const sy = 1 - breath * .022
-        const sway = Math.sin(t * 1.45) * 1.3
-        zePoseBox.style.transform = `scale(${sx.toFixed(4)},${sy.toFixed(4)}) rotate(${sway.toFixed(2)}deg)`
-      }
-    } else {
-      zePoseBox.style.transform = 'scaleX(-1)'
-    }
+    luisa.poner(game.asking ? LUISA.come : game.pieces === 14 ? LUISA.beso : game.t < replyUntil ? LUISA.rie : LUISA.idle)
+    setZePose(game.asking ? 'talk' : game.t < zeActionUntil && zeActionPose ? zeActionPose : 'idle')
+    moverMartu()
   }
   function backdropFx(ctx, w, h, dt) {
     const t = game?.t || 0
@@ -492,7 +477,8 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
   for (const [i, { b }] of slots.entries()) on(b, 'focus', () => { cursor = i })
   return {
     start, update, key, destroy, backdropFx, portrait: cast.portrait('zelois'),
-    endPortrait: s => cast.pose('zelois', s.result.flags.mesaLista ? 'celebrate' : 'talk'),
+    apertura: [ZE.idle, cast.pose('zelois')],
+    cierre: s => s.result.flags.mesaLista ? [ZE.celebrate, cast.pose('zelois', 'celebrate')] : [ZE.talk, cast.pose('zelois', 'talk')],
     instructions: [
       'Elegí de la bandeja y tocá un lugar. Si le falta una sola cosa, tocá el globo directamente.',
       'Cuando Ze Lois pregunte por Luisa, tocá su tarjeta o a él.' + (Boolean(win.matchMedia?.('(pointer: coarse)').matches) ? '' : ' Teclado: 1–4, flechas y Enter. Espacio para responder.'),

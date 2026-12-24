@@ -249,7 +249,7 @@ for (const id of ['cap1', 'cap3']) {
     const results = [], saved = []
     const ui = chapter.module.mountChapter({ container, onResult: r => saved.push(r), onFinish: r => results.push(r) })
     const props = imgs.filter(img => img.src.includes('/props/'))
-    assert.equal(props.length, id === 'cap1' ? 15 : 4)
+    assert.equal(props.length, id === 'cap1' ? 8 : 4)
     assert.ok(props.every(img => img.src.endsWith('.webp') && typeof img.onerror === 'function'))
     for (let round = 0; round < 2; round++) {
       click(round ? 'again' : 'start')
@@ -258,7 +258,7 @@ for (const id of ['cap1', 'cap3']) {
       assert.equal(saved.length, round + 1, 'cada ronda se guarda una vez, sin esperar «¡Seguir!»')
       frame(1100)
       assert.equal(actions.get('seguir').hidden, false)
-      assert.equal(frames.size, 0)
+      assert.equal(frames.size, 1, 'en la tarjeta solo queda andando el dibujo')
       assert.equal(results.length, 0)
     }
     click('seguir')
@@ -269,6 +269,7 @@ for (const id of ['cap1', 'cap3']) {
     assert.deepEqual(saved[1], results[0])
     ui.destroy()
     ui.destroy()
+    assert.equal(frames.size, 0)
     assert.equal(container.children.length, 0)
     assert.ok(props.every(img => img.onerror === null && img.onload === null))
 
@@ -324,12 +325,12 @@ function richFixture({ reduce = false } = {}) {
       }
     }
     get className() { return [...this._cls].join(' ') }
-    setAttribute(k, v) { if (k === 'data-act') actions.set(v, this) }
+    setAttribute(k, v) { (this.attrs ||= {})[k] = String(v); if (k === 'data-act') actions.set(v, this) }
     getBoundingClientRect() { return { left: 0, top: 0, right: 1280, bottom: 720, width: 1280, height: 720 } }
     getContext() { return null }
     append(...kids) { for (const k of kids) { this.children.push(k); k.parent = this } }
     get firstChild() { return this.children[0] }
-    replaceChildren() { this.children = [] }
+    replaceChildren(...kids) { this.children = []; this.append(...kids) }
     remove() { if (this.parent) this.parent.children = this.parent.children.filter(k => k !== this) }
     focus() {}
   }
@@ -371,14 +372,15 @@ test('Compras regresión P1.1/P1.2/P1.3/P2.1: sin patinaje, ¡CORRETE! en primer
   }
   click('catch-pan')
   advance(180)
-  const visiblePose = (byClass.get('pose')[0].children).find(img => !img.hidden)?.src || ''
-  assert.match(visiblePose, /cepi_run[1-4]\.webp$/, `Cepi no debe patinar congelado al correr: ${visiblePose}`)
+  const gesto = () => byClass.get('pose')[0].children[0].attrs['data-anima']
+  assert.equal(gesto(), 'cepi-corre', 'Cepi no debe patinar congelado al correr')
 
   // 2) Esperar a que caiga el pan y llegue el primer carbón mojado -> verificar ¡CORRETE! y P2.1
   advance(2300) // pan aterriza ~4.49s, mojado aparece encima de Cepi
   const danger = byClass.get('danger-badge')[0]
   assert.equal(danger.hidden, false, 'El aviso ¡CORRETE! debe estar visible cuando Cepi está en peligro')
   assert.match(danger.textContent, /¡CORRETE!/)
+  assert.notEqual(gesto(), 'cepi-corre', 'parado no sigue corriendo')
 
   // P2.1: tocar catch-mojado o apretar Espacio NO esquiva automáticamente (Cepi se queda en el blanco y recibe trampa)
   click('catch-mojado')
@@ -388,6 +390,42 @@ test('Compras regresión P1.1/P1.2/P1.3/P2.1: sin patinaje, ¡CORRETE! en primer
   assert.match(stat, /2\/5/, 'Debe seguir con 2/5 después del impacto')
   const badCallouts = (byClass.get('callout') || []).filter(c => c.classList.contains('bad'))
   assert.ok(badCallouts.length >= 1, 'Tocar carbón mojado no debe auto-esquivar: debe activar el impacto de trampa')
+  ui.destroy()
+})
+
+test('Mesa: Ze Lois pregunta, aplaude y brinda; Martu entra caminando y salta con cada lugar listo', async () => {
+  const chapter = await loadChapterModule(getChapterMeta('cap3').modulePath)
+  const { container, byClass, advance, click } = richFixture({ reduce: false })
+  const ui = chapter.module.mountChapter({ container })
+  const gesto = (cls) => byClass.get(cls)[0].children[0].attrs['data-anima']
+  assert.equal(gesto('hero'), 'zelois-quieto', 'la tarjeta de inicio también se mueve')
+  click('start')
+  advance(200)
+  assert.equal(gesto('ze-pose'), 'zelois-quieto')
+  assert.equal(gesto('martu'), 'martu-camina', 'Martu llega con un plato')
+  advance(1600)
+  assert.equal(gesto('martu'), 'martu-quieto')
+  click('tray-plato'); click('place-0'); click('tray-vaso'); click('place-0')
+  advance(60)
+  assert.equal(gesto('martu'), 'martu-salta')
+  assert.equal(gesto('ze-pose'), 'zelois-aplaude')
+  let pregunto = false
+  for (let i = 0; i < 400 && !pregunto; i++) { advance(50); pregunto = gesto('ze-pose') === 'zelois-habla' }
+  assert.ok(pregunto, 'nunca preguntó si Luisa comió')
+  assert.equal(gesto('lu-actor'), 'luisa-roba', 'mientras él pregunta, ella come a escondidas')
+  click('ze')
+  advance(60)
+  assert.equal(gesto('lu-actor'), 'luisa-rie')
+  assert.equal(gesto('ze-pose'), 'zelois-aplaude')
+  for (const [i, what] of [...[1, 2, 3, 4, 5].flatMap(i => [[i, 'plato'], [i, 'vaso']]), [6, null], [7, null]]) {
+    if (what) click(`tray-${what}`)
+    click(`place-${i}`)
+  }
+  advance(60)
+  assert.equal(gesto('ze-pose'), 'zelois-brinda', 'con la mesa completa, brinda')
+  assert.equal(gesto('lu-actor'), 'luisa-beso')
+  advance(9000)
+  assert.equal(gesto('hero'), 'zelois-aplaude', 'y aplaude en la tarjeta final')
   ui.destroy()
 })
 
