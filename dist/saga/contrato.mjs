@@ -96,7 +96,7 @@ export function getChapterMeta(chapterId) {
 }
 
 /**
- * Normaliza y valida el resultado que un capítulo entrega a onFinish(...).
+ * Normaliza y valida el resultado que un capítulo entrega a onResult(...) y onFinish(...).
  */
 export function normalizeResult(raw = {}) {
   const numStars = Number(raw.stars)
@@ -124,20 +124,29 @@ export function computeStars(score, thresholds = { two: 60, three: 85 }) {
  */
 export function assertChapterModule(mod, label = 'chapter') {
   if (!mod || typeof mod.mountChapter !== 'function') {
-    throw new TypeError(`El módulo "${label}" debe exportar mountChapter({ container, audio, cast, context, onFinish, onExit })`)
+    throw new TypeError(`El módulo "${label}" debe exportar mountChapter({ container, audio, cast, context, onResult, onFinish, onExit })`)
   }
   return mod
 }
 
 /**
- * Monta un capítulo garantizando normalización de onFinish y un handle { destroy() } idempotente.
+ * Monta un capítulo garantizando resultados normalizados y un handle { destroy() } idempotente.
+ * - onResult: una vez por ronda, apenas termina. Es lo que guarda las estrellas.
+ * - onFinish: «¡Seguir!». Solo navega; si el capítulo no avisó antes con onResult, primero guarda.
  */
 export function runChapterMount(mod, params) {
   assertChapterModule(mod, params?.chapterId || 'chapter')
   let destroyed = false
   let finished = false
+  let reported = false
+  const safeOnResult = (rawResult) => {
+    if (destroyed || finished) return
+    reported = true
+    params.onResult?.(normalizeResult(rawResult))
+  }
   const safeOnFinish = (rawResult) => {
     if (destroyed || finished) return
+    if (!reported) safeOnResult(rawResult)
     finished = true
     params.onFinish?.(normalizeResult(rawResult))
   }
@@ -150,6 +159,7 @@ export function runChapterMount(mod, params) {
     audio: params.audio,
     cast: params.cast,
     context: { ...(params.context || {}) },
+    onResult: safeOnResult,
     onFinish: safeOnFinish,
     onExit: safeOnExit,
   })
@@ -197,17 +207,19 @@ export function createSession() {
     if (!meta) throw new RangeError(`Capítulo desconocido: ${chapterId}`)
     const clean = normalizeResult(rawResult)
     const prev = results.get(chapterId)
+    // Una revancha peor no pisa lo ganado: ni estrellas, ni medalla, ni bonus para el capítulo siguiente.
+    const improves = !prev || clean.stars >= prev.stars
     const best = prev
       ? {
           stars: Math.max(prev.stars, clean.stars),
-          medal: clean.stars >= prev.stars ? clean.medal : prev.medal,
+          medal: improves ? clean.medal : prev.medal,
           elapsed: prev.elapsed > 0 && clean.elapsed > 0 ? Math.min(prev.elapsed, clean.elapsed) : clean.elapsed || prev.elapsed,
-          flags: { ...prev.flags, ...clean.flags },
+          flags: improves ? { ...prev.flags, ...clean.flags } : prev.flags,
           plays: prev.plays + 1,
         }
       : { ...clean, plays: 1 }
     results.set(chapterId, best)
-    Object.assign(flags, clean.flags)
+    Object.assign(flags, best.flags)
 
     const idx = CHAPTERS.findIndex((c) => c.id === chapterId)
     if (idx >= 0 && idx + 1 < CHAPTERS.length) {

@@ -441,16 +441,18 @@ function mountFake(context = {}, domOpts = {}) {
   const dom = makeFakeDom(domOpts)
   const audio = makeAudioSpy()
   const finished = []
+  const saved = []
   let exits = 0
   const handle = mountChapter({
     container: dom.container,
     audio,
     cast: createCastHelper(),
     context,
+    onResult: (r) => saved.push(r),
     onFinish: (r) => finished.push(r),
     onExit: () => { exits++ },
   })
-  return { dom, audio, finished, handle, exits: () => exits }
+  return { dom, audio, finished, saved, handle, exits: () => exits }
 }
 
 test('vista: monta HUD con volver y silencio, intro con Lale y destroy() deja todo limpio', () => {
@@ -565,6 +567,24 @@ test('vista: una partida completa termina, festeja y onFinish recibe el payload 
   handle.destroy()
   assert.equal(dom.listeners.size, 0)
   assert.equal(dom.container.children.length, 0)
+})
+
+test('vista: el resultado se guarda al terminar cada ronda, aunque se salga sin «¡Seguir!»', () => {
+  const { dom, finished, saved, handle, exits } = mountFake()
+  dom.fire(dom.byAct('start'), 'click')
+  dom.frames(60)
+  assert.equal(saved.length, 1, 'la primera ronda ya quedó guardada')
+  assert.deepEqual(normalizeResult(saved[0]), saved[0])
+  dom.fire(dom.byAct('again'), 'click')
+  dom.frames(1)
+  assert.equal(saved.length, 1, 'pedir otra vuelta no guarda nada nuevo')
+  dom.frames(60)
+  assert.equal(saved.length, 2)
+  dom.fire(dom.byAct('back'), 'click')
+  assert.equal(exits(), 1)
+  assert.equal(saved.length, 2)
+  assert.equal(finished.length, 0)
+  handle.destroy()
 })
 
 test('vista: respeta prefers-reduced-motion, reserva la esquina «Privado» y sirve en 844×390', () => {

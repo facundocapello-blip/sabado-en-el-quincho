@@ -356,8 +356,10 @@ export async function bootSaga({ root = document.getElementById('app') } = {}) {
       audio,
       cast,
       context: session.getContext(),
-      onFinish(result) {
+      onResult(result) {
         session.recordFinish(chapterId, result)
+      },
+      onFinish() {
         exitActiveStage()
       },
       onExit() {

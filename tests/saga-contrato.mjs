@@ -61,6 +61,18 @@ test('estado de sesión en memoria desbloquea capítulos y acumula contexto y es
   assert.equal(s.getCurrentId(), 'cap1')
 })
 
+test('una revancha peor no baja las estrellas ni quita el bonus ganado', () => {
+  const s = createSession()
+  s.recordFinish('cap1', { stars: 3, medal: '¡Cepi resuelve todo!', elapsed: 40, flags: { carbonSeco: true, listaCompleta: true } })
+  s.recordFinish('cap1', { stars: 1, medal: '¡Otra pasada!', elapsed: 40, flags: { carbonSeco: false, listaCompleta: false } })
+  const best = s.getResult('cap1')
+  assert.equal(best.stars, 3)
+  assert.equal(best.medal, '¡Cepi resuelve todo!')
+  assert.equal(best.plays, 2)
+  assert.deepEqual(best.flags, { carbonSeco: true, listaCompleta: true })
+  assert.deepEqual(s.getContext(), { carbonSeco: true, listaCompleta: true })
+})
+
 test('normalizeResult y computeStars acotan valores inválidos', () => {
   assert.deepEqual(normalizeResult({ stars: 9, elapsed: -5, medal: '', flags: null }), {
     stars: 3,
@@ -116,6 +128,47 @@ test('runChapterMount valida contrato, normaliza onFinish una sola vez y limpia 
   handle.destroy()
   assert.equal(destroyedCalls, 1)
   assert.equal(cleared, true)
+})
+
+test('onResult guarda cada ronda al terminar; «¡Seguir!» solo navega y no la cuenta de nuevo', () => {
+  const mount = () => {
+    const session = createSession()
+    const log = []
+    let api
+    const handle = runChapterMount({ mountChapter(params) { api = params; return { destroy() {} } } }, {
+      chapterId: 'cap1',
+      onResult: (r) => { log.push('guarda ' + r.stars); session.recordFinish('cap1', r) },
+      onFinish: () => log.push('mapa'),
+      onExit: () => log.push('sale'),
+    })
+    return { session, log, api, handle }
+  }
+
+  // Ganar 3★, pedir revancha, perder y salir sin tocar «¡Seguir!»
+  const a = mount()
+  a.api.onResult({ stars: 3, elapsed: 30 })
+  assert.equal(a.session.totalStars(), 3, 'las estrellas quedan apenas termina la ronda')
+  a.api.onResult({ stars: 1, elapsed: 40 })
+  a.api.onExit()
+  assert.deepEqual(a.log, ['guarda 3', 'guarda 1', 'sale'])
+  assert.equal(a.session.totalStars(), 3)
+  assert.equal(a.session.getResult('cap1').plays, 2)
+  a.handle.destroy()
+  a.api.onResult({ stars: 2 })
+  assert.equal(a.log.length, 3, 'un capítulo desmontado ya no guarda')
+
+  // Terminar y tocar «¡Seguir!» cuenta una sola partida
+  const b = mount()
+  b.api.onResult({ stars: 2, elapsed: 30 })
+  b.api.onFinish({ stars: 2, elapsed: 30 })
+  b.api.onFinish({ stars: 2, elapsed: 30 })
+  assert.deepEqual(b.log, ['guarda 2', 'mapa'])
+  assert.equal(b.session.getResult('cap1').plays, 1)
+
+  // Un capítulo que todavía no avisa con onResult no pierde su resultado
+  const c = mount()
+  c.api.onFinish({ stars: 9, elapsed: 30 })
+  assert.deepEqual(c.log, ['guarda 3', 'mapa'])
 })
 
 test('loadChapterModule devuelve fallback pendiente si el módulo aún no existe', async () => {

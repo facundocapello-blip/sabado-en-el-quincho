@@ -387,12 +387,14 @@ async function mountCap6(t, domOpts) {
   useWindow(t, dom.win)
   const audio = makeAudioSpy()
   const finished = []
+  const saved = []
   const exits = []
   const handle = mountChapter({
     container: dom.container,
     audio,
     cast: createCastHelper(),
     context: {},
+    onResult: (r) => saved.push(r),
     onFinish: (r) => finished.push(r),
     onExit: () => exits.push(1),
   })
@@ -410,7 +412,7 @@ async function mountCap6(t, domOpts) {
     }
     dom.fire(zone, 'pointerup', at(0.3, 0.6))
   }
-  return { dom, audio, finished, exits, handle, props, key, at, clean, drag }
+  return { dom, audio, finished, saved, exits, handle, props, key, at, clean, drag }
 }
 
 function assertClean({ dom, handle }) {
@@ -520,6 +522,23 @@ test('cap6 vista: partida entera con teclado; onFinish espera a «¡Seguir!» y 
   assert.equal(g.finished.length, 1)
   assert.deepEqual(g.finished[0].flags, { cocinaImpecable: true, piezasLavadas: 5, tablaBrillante: true })
   assert.deepEqual(normalizeResult(g.finished[0]), g.finished[0])
+  assertClean(g)
+})
+
+test('cap6 vista: el resultado se guarda al terminar cada tanda, aunque se salga sin «¡Seguir!»', async (t) => {
+  const g = await mountCap6(t)
+  const tanda = () => { for (let i = 0; i < 60 && !g.dom.byAct('seguir'); i++) g.dom.frames(1) }
+  g.dom.fire(g.dom.byAct('start'), 'click')
+  tanda()
+  assert.equal(g.saved.length, 1, 'la primera tanda ya quedó guardada')
+  assert.deepEqual(normalizeResult(g.saved[0]), g.saved[0])
+  g.dom.fire(g.dom.byAct('again'), 'click')
+  g.dom.frames(50)
+  assert.equal(g.saved.length, 2)
+  g.key('Escape')
+  assert.equal(g.exits.length, 1)
+  assert.equal(g.saved.length, 2)
+  assert.equal(g.finished.length, 0)
   assertClean(g)
 })
 

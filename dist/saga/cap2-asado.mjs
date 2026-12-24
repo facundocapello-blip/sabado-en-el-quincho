@@ -8,7 +8,7 @@
  * y tarjetas de reacción del elenco estilo Overcooked / Mario Party.
  *
  * Toda la lógica determinística vive en ./cap2-reglas.mjs.
- * Contrato: mountChapter({ container, audio, cast, context, onFinish, onExit }) → { destroy() }
+ * Contrato: mountChapter({ container, audio, cast, context, onResult, onFinish, onExit }) → { destroy() }
  */
 import {
   FIRE,
@@ -190,7 +190,7 @@ const easeOutBack = (t) => {
 
 const NAMES = { zelois: 'Ze Lois', cepi: 'Cepi', lale: 'Lale', lois: 'Lois' }
 
-export function mountChapter({ container, audio, cast, context = {}, onFinish, onExit } = {}) {
+export function mountChapter({ container, audio, cast, context = {}, onResult, onFinish, onExit } = {}) {
   if (!container) throw new TypeError('cap2-asado: falta container')
   const doc = container.ownerDocument || globalThis.document
   const win = doc.defaultView || globalThis
@@ -752,6 +752,7 @@ export function mountChapter({ container, audio, cast, context = {}, onFinish, o
         }
         case 'finish': {
           lastResult = e.result
+          onResult?.(toFinishPayload(e.result))
           mode = 'ending'
           endAt = now
           const good = e.result.stars >= 2
