@@ -2,9 +2,8 @@
  * Catálogo oficial del elenco familiar (11 personajes) de
  * «Sábado en el quincho · Operación Asado».
  *
- * - 8 personajes con sprites Pixar 3D transparentes (.webp) listos.
- * - 3 personajes pendientes (Mami/Luisa, Mery, Martu) con avatar SVG cálido
- *   de fallback seguro hasta sumar sus sprites en W6.
+ * - Los 11 tienen dibujos transparentes (.webp). Mery y Martu, por ahora, solo retrato.
+ * - Un id desconocido recibe un avatar SVG con su inicial.
  * - Cero fotos reales en el repositorio.
  */
 
@@ -18,7 +17,7 @@ function makeFallbackSvg(initials, accent, bg) {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`
 }
 
-function pixarSprites(id, poseMap = { idle: 'pose1', talk: 'pose2', action: 'pose3', celebrate: 'pose4' }) {
+function pixarSprites(id, poseMap = { idle: 'pose1', talk: 'pose2', action: 'pose3', celebrate: 'pose4' }, extras = []) {
   const base = `saga/personajes/${id}`
   return Object.freeze({
     ready: true,
@@ -32,25 +31,23 @@ function pixarSprites(id, poseMap = { idle: 'pose1', talk: 'pose2', action: 'pos
       talk: `${base}/${poseMap.talk}.webp`,
       action: `${base}/${poseMap.action}.webp`,
       celebrate: `${base}/${poseMap.celebrate}.webp`,
+      ...Object.fromEntries(extras.map((name) => [name, `${base}/${name}.webp`])),
     }),
   })
 }
 
-function pendingSprites(initials, accent, bg) {
-  const url = makeFallbackSvg(initials, accent, bg)
+/** Personajes con menos dibujos: cada gesto dice qué archivo usa; el que falta usa el retrato. */
+function dibujos(id, { talk = 'retrato', action = 'retrato', celebrate = 'retrato' } = {}, extras = []) {
+  const url = (name) => `saga/personajes/${id}/${name}.webp`
+  const poses = Object.freeze({ idle: url('retrato'), talk: url(talk), action: url(action), celebrate: url(celebrate), ...Object.fromEntries(extras.map((name) => [name, url(name)])) })
   return Object.freeze({
-    ready: false,
-    retrato: url,
-    pose1: url,
-    pose2: url,
-    pose3: url,
-    pose4: url,
-    poses: Object.freeze({
-      idle: url,
-      talk: url,
-      action: url,
-      celebrate: url,
-    }),
+    ready: true,
+    retrato: poses.idle,
+    pose1: poses.idle,
+    pose2: poses.talk,
+    pose3: poses.action,
+    pose4: poses.celebrate,
+    poses,
   })
 }
 
@@ -98,7 +95,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡Qué lindo verlos a todos juntos en la mesa!',
     }),
-    sprites: pendingSprites('LU', '#e57a93', '#ffe5ec'),
+    sprites: dibujos('mami', { action: 'oferta' }, ['oferta', 'mano']),
   }),
 
   facu: Object.freeze({
@@ -197,7 +194,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡Sobrevivimos al almuerzo con las mellis!',
     }),
-    sprites: pendingSprites('ME', '#9c6bb3', '#f3e5fb'),
+    sprites: dibujos('mery'),
   }),
 
   martu: Object.freeze({
@@ -215,7 +212,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡Ganamos todos juntos!',
     }),
-    sprites: pendingSprites('MA', '#f0a830', '#fff0cf'),
+    sprites: dibujos('martu'),
   }),
 
   ema: Object.freeze({
@@ -281,7 +278,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡Guau, guau! *salta de alegría*',
     }),
-    sprites: pixarSprites('lois', { idle: 'pose1', talk: 'pose2', action: 'pose3', celebrate: 'pose4' }),
+    sprites: pixarSprites('lois', undefined, ['asoma', 'corre', 'roba', 'relame']),
   }),
 })
 

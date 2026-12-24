@@ -116,7 +116,8 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 /* Lois asomándose desde el borde inferior de la parrilla/mesada */
 .c2-lois{position:absolute;z-index:8;background:transparent;border:0;box-shadow:none!important;padding:0;cursor:pointer;min-width:72px;min-height:72px;transform-origin:50% 100%}
 .c2-lois:active{transform:none}
-.c2-lois img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(0,0,0,.65))}
+.c2-lois:disabled{pointer-events:none}
+.c2-lois img{position:absolute;bottom:0;left:50%;height:100%;width:auto;max-width:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
 .c2-lois .c2-tag{position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#ff6a3d,#c93118);color:#fff4d2;border:2.5px solid #fff4d2;border-radius:99px;padding:.18em .65em;font:400 max(12px,.8em)/1 Lilita,sans-serif;box-shadow:0 4px 10px #0007;animation:c2pulse .45s ease-in-out infinite alternate}
 .c2-lois-say{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);white-space:nowrap;background:#fff4d2;color:#49281f;border:2.5px solid #49281f;border-radius:14px;padding:.24em .6em;font:900 max(12px,.74em)/1.1 Nuni,sans-serif;box-shadow:0 4px 10px #0006;pointer-events:none}
 
@@ -193,6 +194,9 @@ const easeOutBack = (t) => {
 }
 
 const NAMES = { zelois: 'Ze Lois', cepi: 'Cepi', lale: 'Lale', lois: 'Lois' }
+const MESADA = 0.815 // borde de la mesada en el fondo, en fracción del alto
+const LOIS_CORTE = 0.833 // dónde termina el cuerpo en «asoma»: de ahí para abajo solo cuelgan las patas
+const LOIS_SALE = 0.7 // segundos que tarda en irse
 
 export function mountChapter({ container, audio, cast, context = {}, onResult, onFinish, onExit } = {}) {
   if (!container) throw new TypeError('cap2-asado: falta container')
@@ -221,7 +225,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     'vacio_raw', 'vacio_cooked',
     'tira_raw', 'tira_cooked',
     'provoleta_raw', 'provoleta_cooked',
-    'abanico', 'pinzas', 'lois_peek',
+    'abanico', 'pinzas',
   ]
   if (typeof win.Image === 'function') {
     for (const name of propNames) {
@@ -230,12 +234,13 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       im.src = propUrl(name)
       propImgs[name] = im
     }
-    for (const id of ['zelois', 'cepi', 'lois']) {
+    for (const id of ['zelois', 'cepi']) {
       for (const p of ['idle', 'talk', 'celebrate']) {
         const im = new win.Image()
         im.src = pose(id, p)
       }
     }
+    new win.Image().src = pose('lois', 'relame')
   }
 
   // ---------- Helpers DOM ----------
@@ -328,14 +333,15 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   const boardBadge = el('div', 'c2-board-badge', { text: 'Tabla · 0/4', 'aria-hidden': 'true' })
   boardBadge.hidden = true
 
-  // Lois asomándose (usa nuestro sprite Pixar `lois_peek.webp` + mini retrato en la etiqueta para mantener compatibilidad total)
+  // Lois se asoma con las patas en la mesada; si lo espantan sale corriendo y si roba se escapa con el botín
   const loisBtn = el('button', 'c2-lois', { type: 'button', 'data-act': 'lois', 'aria-label': 'Lois se acerca a la parrilla: tocalo para distraerlo' })
-  const loisImg = makeImg(propUrl('lois_peek'), 'Lois asomándose')
+  const loisDibujos = { asoma: makeImg(pose('lois', 'asoma'), 'Lois asomándose'), corre: makeImg(pose('lois', 'corre'), ''), roba: makeImg(pose('lois', 'roba'), '') }
+  loisDibujos.corre.hidden = loisDibujos.roba.hidden = true
   const loisTag = el('span', 'c2-tag', { text: '¡Tocalo!', 'aria-hidden': 'true' })
   const loisSay = el('span', 'c2-lois-say', { text: '¡Guau! (huele a vacío)', 'aria-hidden': 'true' })
   // Retrato de referencia oculto/sutil de Lois del elenco para precarga y contrato de elenco
   const loisRef = makeImg(portrait('lois'), '', 'c2-sr')
-  loisBtn.append(loisImg, loisTag, loisSay, loisRef)
+  loisBtn.append(...Object.values(loisDibujos), loisTag, loisSay, loisRef)
   loisBtn.hidden = true
 
   const pops = el('div', 'c2-pops', { 'aria-hidden': 'true' })
@@ -509,12 +515,12 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     // Tarjeta de Cepi siempre por encima de 56 px en esquina inferior derecha
     cards.cepi.card.style.bottom = `${Math.max(64, bh < 440 ? 62 : 68)}px`
 
-    // Lois asomándose (tamaño proporcionado y bottom >= 60 px para despejar «Privado»)
-    const loisSize = Math.round(clamp(bh * 0.30, 88, 178))
+    // Lois asomándose: el corte del dibujo cae en el borde de la mesada y las patas cuelgan (bottom >= 60 px para despejar «Privado»)
+    const loisSize = Math.round(clamp(bh * 0.36, 104, 250))
     Object.assign(loisBtn.style, {
-      width: `${loisSize}px`,
+      width: `${Math.round(loisSize * 0.77)}px`,
       height: `${loisSize}px`,
-      bottom: '60px',
+      bottom: `${Math.max(60, Math.round(bh * (1 - MESADA) - loisSize * (1 - LOIS_CORTE)))}px`,
     })
   }
   layout()
@@ -826,7 +832,9 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     overlay.hidden = false
     overlay.innerHTML = ''
     const card = el('div', 'c2-card')
-    const img = makeImg(asadorUrl(res.stars >= 2 ? '7-llamando-a-la-mesa_a' : '6-quemado_a'), 'Lale')
+    const img = res.medal === 'Lois comió primero'
+      ? makeImg(pose('lois', 'relame'), 'Lois relamiéndose')
+      : makeImg(asadorUrl(res.stars >= 2 ? '7-llamando-a-la-mesa_a' : '6-quemado_a'), 'Lale')
     const body = el('div')
     const starsEl = el('div', 'c2-stars', { 'aria-label': `${res.stars} de 3 estrellas` })
     for (let i = 1; i <= 3; i++) {
@@ -1026,7 +1034,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
     // Lois asomándose desde el borde inferior de la parrilla/mesada (solo espeja la imagen, nunca el texto)
     const loisOn = Boolean(game?.lois.active)
-    const loisExiting = now - loisView.exitAt < 0.45
+    const loisExiting = now - loisView.exitAt < LOIS_SALE
     loisBtn.hidden = !(loisOn || loisExiting)
     loisBtn.disabled = !loisOn
     loisTag.hidden = !loisOn
@@ -1037,17 +1045,21 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     if (loisOn) {
       const t = clamp(game.lois.progress, 0, 1)
       const lw = parseFloat(loisBtn.style.width) || 120
-      const targetX = game.lois.side === 'left'
+      const izq = game.lois.side === 'left'
+      const targetX = izq
         ? L.bw * 0.22 - lw * 0.25
         : Math.min(L.bw * 0.78 - lw * 0.75, L.W - L.bx - 165 - lw - 10)
-      const startX = game.lois.side === 'left' ? -lw * 0.75 : L.bw - lw * 0.25
-      const x = lerp(startX, targetX, easeOutCubic(Math.min(1, t * 1.45)))
-      const riseY = lerp(lw * 0.55, 0, easeOutBack(Math.min(1, t * 2.2)))
-      const bob = reduce ? 0 : Math.abs(Math.sin(now * 9)) * 7
+      // Sube de atrás de la mesada: primero los ojos, y al final apoya las patas
+      const sube = clamp(t * 3.2, 0, 1)
+      const x = targetX + (izq ? -1 : 1) * lw * 0.3 * (1 - easeOutCubic(sube))
+      const riseY = 78 * (1 - easeOutCubic(sube))
+      const respira = reduce ? 1 : 1 + Math.sin(now * 7) * 0.018
       loisView.lastX = x
       loisBtn.style.left = `${Math.round(x)}px`
-      loisBtn.style.transform = `translate3d(0,${Math.round(riseY - bob)}px,0)`
-      loisImg.style.transform = game.lois.side === 'right' ? 'scaleX(-1)' : ''
+      loisBtn.style.transform = ''
+      loisDibujos.asoma.style.clipPath = sube < 1 ? `inset(-20% -20% ${(100 * (1 - LOIS_CORTE) + riseY).toFixed(1)}% -20%)` : ''
+      loisDibujos.asoma.style.transformOrigin = `50% ${LOIS_CORTE * 100}%`
+      loisDibujos.asoma.style.transform = `translate(-50%,${riseY.toFixed(1)}%) scale(${izq ? 1 : -1},${respira.toFixed(3)})`
       if (game.lois.side === 'left') {
         loisSay.style.left = '4px'
         loisSay.style.right = 'auto'
@@ -1058,12 +1070,18 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         loisSay.style.transform = 'none'
       }
     } else if (loisExiting) {
-      const u = clamp((now - loisView.exitAt) / 0.45, 0, 1)
-      const hop = reduce ? 0 : Math.sin(u * Math.PI) * 34
-      const drop = u * u * 110
-      loisBtn.style.left = `${Math.round(loisView.exitFromX)}px`
-      loisBtn.style.transform = `translate3d(0,${Math.round(drop - hop)}px,0) scale(${1 - u * 0.15})`
+      const u = clamp((now - loisView.exitAt) / LOIS_SALE, 0, 1)
+      const izq = loisView.side === 'left'
+      const lw = parseFloat(loisBtn.style.width) || 120
+      const salto = reduce ? 0 : Math.abs(Math.sin(u * Math.PI * 2)) * lw * 0.22
+      loisBtn.style.left = `${Math.round(lerp(loisView.exitFromX, izq ? -lw * 1.9 : L.bw + lw * 0.9, u * u * (1.6 - 0.6 * u)))}px`
+      loisBtn.style.transform = `translate3d(0,${Math.round(-salto)}px,0)`
+      // «corre» mira a la izquierda y «roba» a la derecha
+      loisDibujos.corre.style.transform = `translateX(-50%) scale(${izq ? 0.86 : -0.86},.86)`
+      loisDibujos.roba.style.transform = `translateX(-50%) scale(${izq ? -0.95 : 0.95},.95)`
     }
+    const loisDibujo = loisOn ? 'asoma' : loisView.steal ? 'roba' : 'corre'
+    for (const [name, img] of Object.entries(loisDibujos)) img.hidden = name !== loisDibujo
 
     // Trauma screen shake suave sobre `.c2-stage` (solo visual, sin mover hitboxes lógicos)
     if (trauma > 0 && !reduce) {

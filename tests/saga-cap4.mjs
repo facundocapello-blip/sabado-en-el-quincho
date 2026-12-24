@@ -812,6 +812,29 @@ test('vista: «Otra vuelta» reinicia contadores; guarda cada ronda y «¡Seguir
   handle.destroy()
 })
 
+test('vista: Luisa se asoma con el tenedor y, cuando la carne sale, le queda la mano vacía', () => {
+  for (const size of [SAFE_HUD_MARGINS.desktop, SAFE_HUD_MARGINS.mobileLandscape]) {
+    const { dom, handle } = mountFake({}, { width: size.width, height: size.height })
+    assert.match(dom.all((n) => n.tagName === 'IMG' && /mery/.test(n.src))[0]?.src || '', /personajes\/mery\/retrato\.webp$/)
+    dom.fire(dom.byAct('start'), 'click')
+    const luisa = dom.byAct('luisa')
+    const dibujo = () => dom.all((n) => n.tagName === 'IMG' && !n.hidden && n.parent?._cls.has('c4-luisa-face')).map((n) => n.src.match(/mami\/([^/]+)\.webp/)?.[1])
+    framesUntil(dom, () => dom.isOn('luisa'), () => {})
+    dom.frames(0.05)
+    assert.deepEqual(dibujo(), ['oferta'], 'entra con la carne en la mano')
+    assert.equal(dom.byAct('carne').style.opacity, '0', 'todavía no se ve el otro tenedor')
+    assert.ok(dom.isOn('carne'), 'pero ya se la puede frenar')
+    dom.frames(0.6)
+    assert.deepEqual(dibujo(), ['mano'])
+    assert.notEqual(dom.byAct('carne').style.opacity, '0')
+    const board = dom.byCls('c4-board').style
+    assert.ok(px(luisa.style.height) >= px(board.height) * 0.36, 'se tiene que ver bien')
+    assert.ok(px(luisa.style.left) + px(luisa.style.width) <= px(dom.byAct('twin-ema').style.left), 'no tapa a Ema')
+    assert.ok(px(luisa.style.top) + px(luisa.style.height) <= px(board.height))
+    handle.destroy()
+  }
+})
+
 test('el cargador del mapa reconoce el capítulo y runChapterMount lo monta y limpia', async () => {
   const loaded = await loadChapterModule('./cap4-mellis.mjs', () => import('../dist/saga/cap4-mellis.mjs'))
   assert.equal(loaded.ok, true)

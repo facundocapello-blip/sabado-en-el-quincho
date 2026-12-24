@@ -185,11 +185,11 @@ test('loadChapterModule devuelve fallback pendiente si el módulo aún no existe
   assert.equal(ok.pending, false)
 })
 
-test('elenco familiar tiene los 11 personajes, canon real y fallbacks seguros', () => {
+test('elenco familiar tiene los 11 personajes dibujados, canon real y fallback seguro', () => {
   assert.equal(ELENCO_IDS.length, 11)
   const cast = createCastHelper()
-  assert.equal(cast.listReady().length, 8)
-  assert.deepEqual(cast.listPending().sort(), ['mami', 'martu', 'mery'])
+  assert.equal(cast.listReady().length, 11, 'todos tienen su dibujo')
+  assert.deepEqual(cast.listPending(), [])
 
   // Canon familiar verificado
   assert.match(ELENCO.zelois.lines.signature, /Comiste, Luisa/)
@@ -197,18 +197,20 @@ test('elenco familiar tiene los 11 personajes, canon real y fallbacks seguros', 
   assert.equal(ELENCO.ema.shareCue.prompt, '¡Hay que compartir!')
   assert.equal(ELENCO.valen.shareCue.prompt, '¡Hay que compartir!')
 
-  // Fallbacks SVG para pendientes e IDs desconocidos
-  for (const id of ['mami', 'mery', 'martu', 'desconocido']) {
-    assert.ok(cast.portrait(id).startsWith('data:image/svg+xml'), `fallback inválido para ${id}`)
-    assert.ok(cast.pose(id, 'celebrate').startsWith('data:image/svg+xml'))
-  }
+  for (const id of ['mami', 'mery', 'martu']) assert.match(cast.portrait(id), new RegExp(`personajes/${id}/retrato\\.webp$`))
+  assert.match(cast.pose('mami', 'action'), /mami\/oferta\.webp$/)
+  assert.match(cast.pose('lois', 'relame'), /lois\/relame\.webp$/)
+
+  // Fallback SVG para IDs desconocidos
+  assert.ok(cast.portrait('desconocido').startsWith('data:image/svg+xml'))
+  assert.ok(cast.pose('desconocido', 'celebrate').startsWith('data:image/svg+xml'))
 })
 
-test('todos los sprites .webp de los 8 personajes listos existen, son WebP válidos y pesan < 80 KB', () => {
+test('todos los sprites .webp de los 11 personajes existen, son WebP válidos y pesan < 80 KB', () => {
   const cast = createCastHelper()
   for (const id of cast.listReady()) {
     const c = ELENCO[id]
-    for (const rel of [c.sprites.retrato, c.sprites.pose1, c.sprites.pose2, c.sprites.pose3, c.sprites.pose4]) {
+    for (const rel of new Set([c.sprites.retrato, c.sprites.pose1, c.sprites.pose2, c.sprites.pose3, c.sprites.pose4, ...Object.values(c.sprites.poses)])) {
       const full = path.join(DIST_DIR, rel)
       assert.ok(fs.existsSync(full), `Falta sprite: ${rel}`)
       const buf = fs.readFileSync(full)
