@@ -730,6 +730,9 @@ test('vista: respeta prefers-reduced-motion, reserva la esquina «Privado» y si
   // Cepi y Lois (lo único que vive del lado derecho abajo) quedan por encima de los 56 px reservados
   assert.ok(px(dom.find((n) => n._cls?.has('c2-cepi')).style.bottom) >= 56)
   assert.ok(px(dom.byAct('lois').style.bottom) >= 56)
+  // el medidor se mide sobre la escena, no sobre la pantalla: en celular, la pantalla de Lale (desde el 64 % del ancho) no lo tapa
+  const medidor = css.match(/\.c2-meter-wrap\{[^}]*left:([\d.]+)%[^}]*width:min\(420px,([\d.]+)%\)/)
+  assert.ok(medidor && +medidor[1] + medidor[2] / 2 <= 63, 'Lale tapa el medidor de brasas')
   // botones táctiles de los cortes y del abanico >= 44 px
   for (const c of CUTS) {
     const b = dom.byAct(`cut-${c.id}`)

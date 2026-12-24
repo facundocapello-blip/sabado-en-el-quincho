@@ -100,7 +100,7 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 .c2-cepi{right:max(12px,env(safe-area-inset-right));bottom:64px}
 
 /* Medidor de brasas en el fondo sombreado de la parrilla */
-.c2-meter-wrap{position:absolute;z-index:5;left:44.5%;transform:translateX(-50%);width:min(420px,38vw);text-align:center;pointer-events:none}
+.c2-meter-wrap{position:absolute;z-index:5;left:44.5%;transform:translateX(-50%);width:min(420px,36%);text-align:center;pointer-events:none}
 .c2-meter-label{display:inline-block;background:#26140ee8;border:2px solid #ffd44388;color:#fff4d2;border-radius:99px;padding:.22em .85em;font:400 .88em/1.1 Lilita,sans-serif;margin-bottom:7px;box-shadow:0 4px 10px #0006;white-space:nowrap}
 .c2-meter{position:relative;height:22px;border-radius:99px;border:3px solid #3f2017;box-shadow:0 4px 12px #0008,inset 0 2px 4px #0007;background:linear-gradient(90deg,#3d2620 0 15%,#9b5c34 15% 45%,#3eb85d 45% 75%,#eb4f28 75%)}
 .c2-meter::before{content:'';position:absolute;top:-3px;bottom:-3px;left:45%;width:30%;border:3px solid #fff8dc;border-radius:99px;box-shadow:0 0 12px #7cff9c88}
