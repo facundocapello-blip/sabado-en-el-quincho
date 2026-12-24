@@ -113,7 +113,7 @@ try{
     assert.ok(c.height>=44&&c.x>=0&&c.y>=0&&c.x+c.width<=v.width&&c.y+c.height<=v.height,'botón cómodo y dentro de la pantalla')
   }
   await page.locator('#finish-chapter').click()
-  assert.match(await page.locator('.map-meta').innerText(),/★ 0\/18\s+0\/6 listos/,'perder no suma ni cuenta como capítulo listo')
+  assert.match(await page.locator('.map-meta').innerText(),/★ 0\/21\s+0\/7 listos/,'perder no suma ni cuenta como capítulo listo')
 
   await entrar(page)
   mando=await control(page,tactil)
@@ -135,8 +135,8 @@ try{
   await page.waitForSelector('[data-chapter=cap5]')
   assert.equal(await page.locator('#mundo').count(),0)
   const marcador=await page.locator('.map-meta').innerText()
-  assert.match(marcador,/★ [123]\/18/,'las estrellas quedan aunque se salga sin «¡Seguir!»')
-  assert.match(marcador,/1\/6 listos/)
+  assert.match(marcador,/★ [123]\/21/,'las estrellas quedan aunque se salga sin «¡Seguir!»')
+  assert.match(marcador,/1\/7 listos/)
   assert.deepEqual([...solapes],[]);assert.deepEqual(errores,[])
   console.log('OK',modo,'sin solapes ni errores')
 }finally{await browser.close()}

@@ -2,7 +2,7 @@
  * Catálogo oficial del elenco familiar (11 personajes) de
  * «Sábado en el quincho · Operación Asado».
  *
- * - Los 11 tienen dibujos transparentes (.webp). Mery y Martu, por ahora, solo retrato.
+ * - Los 11 tienen dibujos transparentes (.webp). Mery, por ahora, solo retrato.
  * - Un id desconocido recibe un avatar SVG con su inicial.
  * - Cero fotos reales en el repositorio.
  */
@@ -203,7 +203,7 @@ export const ELENCO = Object.freeze({
     role: 'Hija de Kichi (4 años) · Ayudante estrella',
     color: '#f0a830',
     badge: '4 años · Ayudante',
-    traits: Object.freeze(['curiosa', 'ayuda con la mesa', 'cuida a las mellis']),
+    traits: Object.freeze(['curiosa', 'dibuja todo con crayones', 'ayuda con la mesa', 'cuida a las mellis']),
     lines: Object.freeze({
       signature: '¡Yo ayudo a poner la mesa y cuido a las mellis!',
       table: Object.freeze([
@@ -212,7 +212,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡Ganamos todos juntos!',
     }),
-    sprites: dibujos('martu'),
+    sprites: dibujos('martu', { action: 'dibuja' }, ['dibuja']),
   }),
 
   ema: Object.freeze({

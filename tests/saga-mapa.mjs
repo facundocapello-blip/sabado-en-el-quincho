@@ -15,7 +15,7 @@ const DIST_DIR = path.resolve(__dirname, '..', 'dist')
 test('buildMapViewModel marca Cap. 5 jugable con pin y fondo asociados', () => {
   const s = createSession()
   const vm = buildMapViewModel(s, { cap5: true }, true)
-  assert.equal(vm.cards.length, 6)
+  assert.equal(vm.cards.length, 7)
   assert.equal(vm.recommendedId, 'cap5')
   const cap5 = vm.cards.find((c) => c.id === 'cap5')
   const cap4 = vm.cards.find((c) => c.id === 'cap4')
@@ -26,7 +26,7 @@ test('buildMapViewModel marca Cap. 5 jugable con pin y fondo asociados', () => {
   assert.equal(cap4.backdrop, 'saga/fondos/cap4-sillitas.webp')
 })
 
-test('MAP_PINS cubre los 6 capítulos dentro del área segura del overworld', () => {
+test('MAP_PINS cubre los 7 capítulos dentro del área segura del overworld', () => {
   for (const ch of CHAPTERS) {
     const pin = MAP_PINS[ch.id]
     assert.ok(pin, `Falta pin para ${ch.id}`)
@@ -35,11 +35,11 @@ test('MAP_PINS cubre los 6 capítulos dentro del área segura del overworld', ()
   }
 })
 
-test('todos los 7 fondos AAA existen en dist/saga/fondos y son WebP válidos', () => {
+test('todos los 8 fondos AAA existen en dist/saga/fondos y son WebP válidos', () => {
   assert.equal(getBackdrop('mapa'), 'saga/fondos/mapa-overworld.webp')
   assert.equal(getBackdrop('cap6'), 'saga/fondos/cap6-bacha.webp')
   assert.equal(getBackdrop('postal'), 'saga/fondos/postal-atardecer.webp')
-  assert.equal(Object.keys(FONDOS).length, 7)
+  assert.equal(Object.keys(FONDOS).length, 8)
   for (const entry of Object.values(FONDOS)) {
     assert.equal(entry.ready, true, `Fondo aún marcado no listo: ${entry.id}`)
     const full = path.join(DIST_DIR, entry.path)
@@ -63,7 +63,7 @@ test('buildMapViewModel actualiza estrellas y medalla al terminar Cap. 5', () =>
 
 test('pickSpotlightQuote rota frases del canon familiar sin salirse de rango', () => {
   const q0 = pickSpotlightQuote(0)
-  const q6 = pickSpotlightQuote(6)
+  const q6 = pickSpotlightQuote(7)
   assert.equal(q0.id, 'zelois')
   assert.match(q0.text, /Comiste, Luisa/)
   assert.equal(q6.id, q0.id)
@@ -100,7 +100,7 @@ test('computeCap5Result calcula estrellas, medalla y flags de sesión', () => {
   assert.match(slowBoth.medal, /dos rutas/i)
 })
 
-test('audio: conserva la API de los seis capítulos, incluso sin Web Audio', () => {
+test('audio: conserva la API de los siete capítulos, incluso sin Web Audio', () => {
   const audio = createAudio()
   const legacy = 'unlock pick kick serveImpact kichiGoal loisBark lose step ui sizzle splash kiss fanfare setMuted toggleMute isMuted suspend resume'
   for (const key of (legacy + ' scrub rinse shine mapClick camera ambience destroy').split(' ')) {
@@ -255,18 +255,18 @@ test('E7: en Campaña la postal avisa cuántos capítulos faltan y no se abre; e
     assert.equal(opened, 1, 'en Campaña sin capítulos no se abre')
     assert.equal(stage.hidden, true)
     assert.equal(dialog.hidden, false)
-    assert.match(dialog.innerHTML, /Te faltan 6 capítulos/)
+    assert.match(dialog.innerHTML, /Te faltan 7 capítulos/)
     click(dialog, '#gate-close')
     assert.equal(dialog.hidden, true)
 
-    for (const id of ['cap1', 'cap2', 'cap3', 'cap4', 'cap5']) finish(id)
+    for (const id of ['cap1', 'cap2', 'cap3', 'cap4', 'cap5', 'cap6']) finish(id)
     click(map, '#map-postal')
     assert.match(dialog.innerHTML, /Te falta 1 capítulo /)
     assert.equal(opened, 1)
 
-    finish('cap6')
+    finish('cap7')
     click(map, '#map-postal')
-    assert.equal(opened, 2, 'con los seis completos se abre')
+    assert.equal(opened, 2, 'con los siete completos se abre')
     app.destroy()
   } finally {
     for (const [key, value] of Object.entries(original)) {
