@@ -4,7 +4,7 @@ Actualizado el 24 de diciembre de 2026. El detalle de cada código está en [el 
 
 ## Cómo venimos
 
-De las 31 tareas del plan, 5 están publicadas, 2 están probadas sin publicar y 2 están en marcha en otra sesión. Las otras 22 no empezaron. El juego se puede jugar entero. Todavía le falta desafío, y nadie lo probó en un celular de verdad.
+De las 31 tareas del plan, 6 están publicadas, 1 está probada en una copia y 2 están en marcha en otra sesión. Las otras 22 no empezaron. El juego se puede jugar entero. Todavía le falta desafío, y nadie lo probó en un celular de verdad.
 
 Nota: 5,4 el 23 de diciembre; 5,5 antes de publicar a Lale en su parrilla. Es criterio de Claude, no una medición con personas.
 
@@ -17,6 +17,7 @@ Nota: 5,4 el 23 de diciembre; 5,5 antes de publicar a Lale en su parrilla. Es cr
 | E3 | Al perder el capítulo 5 podés volver al mapa |
 | A2 | Lale está en su parrilla y reacciona. Detalle pendiente: todavía hay unas pinzas que se mueven solas sobre la carne |
 | D1 | En el capítulo 4, apretar todo sin mirar ya no gana: da 1★ |
+| D2 | En el capítulo 5, el camino se elige mirando qué quiere Lois, no leyendo un cartel |
 
 También se hizo la auditoría completa y la prueba de Godot. Conclusión: seguir en la web.
 
@@ -24,7 +25,6 @@ También se hizo la auditoría completa y la prueba de Godot. Conclusión: segui
 
 | Código | Qué es | Qué falta |
 |---|---|---|
-| D2 | En el capítulo 5, el camino se elige mirando qué quiere Lois, no leyendo un cartel | El OK de Facundo. Está listo en las cuatro copias |
 | E8 | Sumar los efectos de golpe y el capítulo 5 con personajes articulados | Para cerrarlo, elegir las cinemáticas |
 
 ## Le toca a Facundo
@@ -44,16 +44,15 @@ Cada publicación necesita además su OK.
 
 ### Puede empezar ya, en este orden
 
-1. **D2** · Capítulo 5: que el cartel no diga qué camino tomar. Listo, espera el OK para publicar.
-2. **E4** · La misma pausa en los capítulos 1, 2, 3, 4 y 6.
-3. **E6** · Sacar el tirón al empezar los capítulos.
-4. **D4** · Capítulo 3: que se pueda errar.
-5. **D5** · Capítulo 6: que lave quien peor cocinó, atajó o sirvió.
-6. **D3, D6 y D7** · Final del capítulo 1, estrellas más exigentes y consecuencias entre capítulos.
-7. **V3, E7 y textos** · Letra legible, un solo botón principal, postal cerrada hasta completar la Campaña y los textos de abajo. Es lo simple: lo está haciendo Sonnet en otra sesión.
-8. **E5** · Reloj fiel en equipos lentos.
-9. **E8, primera parte** · Sumar los efectos y el capítulo 5 articulado. Después, **A5 y V2**: final en la mesa y luz del 3D.
-10. **V1, V4, V6 y V7** · Bordes blancos, sonido, detalles y pantalla completa.
+1. **E4** · La misma pausa en los capítulos 1, 2, 3, 4 y 6.
+2. **E6** · Sacar el tirón al empezar los capítulos.
+3. **D4** · Capítulo 3: que se pueda errar.
+4. **D5** · Capítulo 6: que lave quien peor cocinó, atajó o sirvió.
+5. **D3, D6 y D7** · Final del capítulo 1, estrellas más exigentes y consecuencias entre capítulos.
+6. **V3, E7 y textos** · Letra legible, un solo botón principal, postal cerrada hasta completar la Campaña y los textos de abajo. Es lo simple: lo está haciendo Sonnet en otra sesión.
+7. **E5** · Reloj fiel en equipos lentos.
+8. **E8, primera parte** · Sumar los efectos y el capítulo 5 articulado. Después, **A5 y V2**: final en la mesa y luz del 3D.
+9. **V1, V4, V6 y V7** · Bordes blancos, sonido, detalles y pantalla completa.
 
 Después de la prueba familiar este orden puede cambiar.
 

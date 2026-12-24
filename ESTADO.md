@@ -3,41 +3,41 @@
 ## Continuidad
 
 - Fecha: 2026-12-24
-- Herramienta: Claude Code (Opus 5.6) · auditoría integral, E1, E2, E3, el asador del cap. 2 y la regla nueva del cap. 4 (D1) publicados. **Este es el estado general al día de la saga.**
+- Herramienta: Claude Code (Opus 5.6) · auditoría integral, E1, E2, E3, el asador del cap. 2, la regla nueva del cap. 4 (D1) y el cap. 5 sin cartel que sople (D2) publicados. **Este es el estado general al día de la saga.**
 - Rama de trabajo: `docs/auditoria-integral-2026-12-23` (worktree `proyectos/Sabado-auditoria`), nacida de `docs/continuidad-2026-12-23` (`55bef07`). Solo documentación: no publica ni modifica el juego.
-- Commit base de la saga integrada: `cc63db2`. Rollback: etiqueta `estable-20261224d` (`8e5d44a`, saga con el asador, antes de D1), `estable-20261224c` (`551f8de`, saga con E1, E2 y E3, sin el asador), `estable-20261224b` (`61f76d9`, saga con E1 y E2, sin E3), `estable-20261224` (`d143999`, saga con E1 y sin E2), `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
+- Commit base de la saga integrada: `ae0e561`. Rollback: etiqueta `estable-20261224e` (`cc63db2`, saga con D1, antes de D2), `estable-20261224d` (`8e5d44a`, saga con el asador, antes de D1), `estable-20261224c` (`551f8de`, saga con E1, E2 y E3, sin el asador), `estable-20261224b` (`61f76d9`, saga con E1 y E2, sin E3), `estable-20261224` (`d143999`, saga con E1 y sin E2), `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
 - Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
 - **Auditoría de plataforma (24/12): recomendación, seguir en la web y no pasar a Godot.** Informe en `docs/auditoria-2026-12-24/INFORME.md`. Tres mejoras probadas juntas en la rama local `prueba/mejoras-20261224` (`b1377bb`, sin subir ni publicar): asador en su parrilla (cap. 2), unión de `feel/juice-aaa` y `cap5/rig-piloto`, y que apretar todo no gane (cap. 4). Facundo eligió empezar por el asador.
 - **Reparto de tareas (24/12): `docs/TAREAS.md`.** Qué está hecho, qué le toca a Facundo, qué le toca a Claude y qué está frenado por una decisión.
-- **En curso: D2, que el cap. 5 no diga qué camino tomar, listo y SIN publicar.** Espera el OK de Facundo. Está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/cap5-sin-soplar`, nacida de `saga/w1-mapa-y-cap5` en `cc63db2`).
-- Otra sesión (Sonnet) trabaja en paralelo V3, E7 y los textos simples, en la rama local `mejora/textos-letra-postal`, nacida del mismo `cc63db2`. No toca el cap. 5. Las dos cambian `tests/saga-mapa.mjs`: al juntarlas, conservar las pruebas de ambas. Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron cuatro commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
+- La saga al día está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/cap5-sin-soplar`, igual a `saga/w1-mapa-y-cap5` en `ae0e561`).
+- **En curso:** otra sesión (Sonnet) trabaja V3, E7 y los textos simples, en la rama local `mejora/textos-letra-postal`, nacida de `cc63db2` (antes de D2). No toca el cap. 5. Las dos cambian `tests/saga-mapa.mjs`: al juntarlas, conservar las pruebas de ambas. Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron varios commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
 
 ### Inventario para retomar (24/12)
 
 | Versión | Rama | Commit en GitHub | URL registrada |
 |---|---|---|---|
-| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | cc63db2 | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
-| Cinemáticas Opus | saga/w7-cinematicas | bef75aa | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
-| Cinemáticas Astra y workflow de publicación | saga/cine-astra | 322ec56 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
-| Cap. 5 piloto rig | cap5/rig-piloto | 2530252 | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
+| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | ae0e561 | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
+| Cinemáticas Opus | saga/w7-cinematicas | 8b7264c | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
+| Cinemáticas Astra y workflow de publicación | saga/cine-astra | 208c732 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
+| Cap. 5 piloto rig | cap5/rig-piloto | ce02068 | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
 | Las mellis y Lois 1.1.0 (B por defecto) | saga/mellis-lois | 87241bf | https://facundocapello-blip.github.io/sabado-en-el-quincho/mellis-lois/ |
 | Asado 0.1.1 | saga/asado | 2f9776d | https://facundocapello-blip.github.io/sabado-en-el-quincho/asado/ |
 | Game feel AAA (no integrado) | feel/juice-aaa | 896a430 | Sin URL propia confirmada |
 | Modo minuto (no integrado) | saga/minuto | 64c551c | Sin URL propia confirmada |
 
-### D2 · El camino se elige mirando a Lois (24/12): listo, sin publicar
+### D2 publicada (24/12): el camino se elige mirando a Lois
 - Regla: cada ronda Lois espera de un lado y quiere la pelota o la carne. Si es la pelota, patearla la manda al otro lado; si es la carne, ni la mira. De cada cinco rondas, dos cuida el atajo por la carne y hay una de cada una de las otras tres; nunca dos iguales seguidas. Perder no cambia la ronda.
 - Cómo se lee: un globito sobre Lois y su postura (salta frente a la pelota o se agazapa siguiendo la tabla). Los avisos cuentan qué pasó y no nombran la ruta. Kichi queda igual.
 - Estrellas: la vuelta por la tele es más larga, así que tiene sus tiempos: 3★ hasta 26 s y 2★ hasta 38 s. El atajo sigue en 18 y 30.
 
-| 1000 partidas simuladas de cada tipo | Hoy | Con la regla |
+| 1000 partidas simuladas de cada tipo | Antes | Con la regla |
 |---|---|---|
 | Jugador medio: gana | 91 % | 83 % |
 | Jugador medio: de lo que gana, atajo / tele | 86 / 14 | 62 / 38 |
 | Repetir siempre el mismo plan, sin mirar: el mejor gana | 60 % | 60 % |
 | Leer bien a Lois | 100 % | 100 % |
 
-| Rama local (sin subir) | Commit | Se publicaría en | Pruebas |
+| Rama local | Commit | Publicada en | Pruebas |
 |---|---|---|---|
 | mejora/cap5-sin-soplar | ae0e561 (f4a1797, b8fd5b0 y la copia en `cinematicas/`) | saga/w1-mapa-y-cap5 | 170/170 |
 | mejora/cap5-w7 | 8b7264c | saga/w7-cinematicas | 177/177 |
@@ -45,8 +45,9 @@
 | mejora/cap5-rig | ce02068 | cap5/rig-piloto | 180/180 |
 
 - Seis pruebas nuevas fallaban antes; otra cuida que ningún plan fijo pase del 65 %. En Chrome móvil emulado: 18/18 en la saga y el cap. 5 en las otras tres. En WebKit de escritorio: el cap. 5 de la saga y del rig. `leer5.cjs` gana las cuatro situaciones con la palanca real mirando solo la pantalla. `tests/partida.cjs` pasa en móvil y sin placa de video. **Falta iPhone y Android físicos.**
-- **Error viejo arreglado de paso en el rig (`ce02068`):** al reiniciar, si alguien se movía en ese mismo cuadro, la escena quedaba congelada. Está en lo publicado de `cap5/rig-piloto`, con un margen de un cuadro. Las pruebas automáticas no lo ven; `rig-azar.cjs` sí: antes fallaba, ahora 402 partidas al azar sin fallas. Las otras tres copias no usan esos esqueletos.
-- Al publicar: etiquetar antes `cc63db2` como vuelta atrás, subir las cuatro ramas sin forzar y verificar por HTTPS.
+- **Error viejo arreglado de paso en el rig (`ce02068`):** al reiniciar, si alguien se movía en ese mismo cuadro, la escena quedaba congelada. Estaba en lo publicado de `cap5/rig-piloto`, con un margen de un cuadro. Las pruebas automáticas no lo ven; `rig-azar.cjs` sí: antes fallaba, ahora 402 partidas al azar sin fallas. Las otras tres copias no usan esos esqueletos.
+- Publicada con OK de Facundo: run `51635201652` desde `208c732`. En vivo por HTTPS: las siete direcciones responden 200 y los archivos del cap. 5 son idénticos a los de sus ramas en las cuatro copias. En vivo y en Chrome: 18/18 en la saga, `leer5.cjs` gana en la saga y en el rig, y el cap. 5 completo en las otras dos. El cap. 5 de la saga también en WebKit de escritorio.
+- Vuelta atrás: `git revert` de los commits en cada rama (en la saga, `ae0e561`, `b8fd5b0` y `f4a1797`) y `gh workflow run pages.yml --ref saga/cine-astra`. En el rig conviene conservar `ce02068`, que arregla la escena congelada.
 
 ### D1 publicada (24/12): apretar todo no gana el capítulo 4
 - Regla: el primer toque de más se perdona. Otro dentro de 2,5 s tienta a las mellis 1,2 s: no hacen caso, Kichi se enoja y cuenta como un pedido perdido. A Luisa se la puede frenar igual y una pelea corta la risa. Se avisa en la presentación, con un cartel y en la tarjeta final. Usa los dibujos que ya había.
