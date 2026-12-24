@@ -32,6 +32,7 @@ import { getBackdrop } from './fondos.mjs'
 import { createPausa } from './pausa.mjs'
 import { createFeel } from './feel.mjs'
 import { prefersReducedMotion } from './contrato.mjs'
+import { ANIMAS, ANIMA_CSS, crearAnimas } from './anima.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
 const FONT_NUNI = new URL('../vendor/nunito-latin-900-normal.woff2', import.meta.url).href
@@ -48,7 +49,7 @@ const PROPS = Object.freeze({
   tenedor_carne: Object.freeze({ glyph: '🍖', label: 'Carne' }),
   juguete_peluche: Object.freeze({ glyph: '🧸', label: 'Peluche' }),
 })
-const TWIN_FRAMES = Object.freeze(['idle', 'blink', 'hungry', 'fussy', 'kiss', 'happy'])
+const GESTOS = Object.freeze(['quieta', 'pide', 'boca', 'mastica', 'beso', 'aplaude', 'puchero', 'llora'])
 const KICHI_MOOD_URL = Object.freeze({
   calmo: propUrl('kichi_calmo'),
   fruncido: propUrl('kichi_fruncido'),
@@ -134,12 +135,13 @@ const CSS = `
 .c4-mood{position:relative;height:12px;border-radius:99px;border:2px solid #fff4d2;background:linear-gradient(90deg,#4cc15e 0 35%,#f5b32b 35% 70%,#e5432a 70%);margin-bottom:4px}
 .c4-mood i{position:absolute;top:-5px;bottom:-5px;width:9px;margin-left:-4.5px;border-radius:5px;background:#fff7da;border:2.5px solid #49281f;box-shadow:0 2px 5px #0009}
 
-/* Mellis: personaje Pixar 3D integrado de una sola pieza en su sillita (6 cuadros animados) */
+/* Mellis: personaje y sillita de una sola pieza, dibujados cuadro por cuadro (anima.mjs) */
 .c4-seat{position:absolute;z-index:2;pointer-events:none}
+.c4-grande{position:absolute;z-index:1;pointer-events:none;transform:scaleX(-1);filter:drop-shadow(0 5px 6px #24100766)}
+.c4-grande::before{content:'';position:absolute;left:-12%;right:-12%;bottom:-2.5%;height:8%;border-radius:50%;background:radial-gradient(closest-side,rgba(28,11,4,.7),rgba(34,14,6,.4) 55%,rgba(34,14,6,0))}
 .c4-shadow{position:absolute;z-index:0;border-radius:50%;background:radial-gradient(closest-side,rgba(28,11,4,.72),rgba(34,14,6,.44) 50%,rgba(34,14,6,.16) 76%,rgba(34,14,6,0));filter:blur(2px);pointer-events:none}
 .c4-girl-rig{position:absolute;inset:0;transform-origin:50% 94%;will-change:transform}
-.c4-girl-rig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;opacity:0;filter:drop-shadow(0 9px 11px rgba(32,14,6,.36));transition:opacity .045s linear}
-.c4-girl-rig img.on{opacity:1}
+.c4-girl-rig .anima{filter:drop-shadow(0 9px 11px rgba(32,14,6,.36))}
 .c4-chair-ficha{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;border-radius:28%;background:linear-gradient(180deg,#fff9e4,#fff4d2 55%,#f1d9a0);border:5px solid #49281f;box-shadow:inset 0 0 0 4px #ffd443,0 7px 0 #8d482a,0 14px 18px #2a120866;color:#49281f;font:400 clamp(12px,2.2vh,16px)/1 Lilita,sans-serif}
 .c4-chair-ficha b{font:400 4.2em/.95 Lilita,sans-serif;color:#c9496d}
 .c4-seat--valen .c4-chair-ficha b{color:#8a5bb0}
@@ -199,7 +201,7 @@ const CSS = `
 .c4-overlay{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(36,18,10,.72);backdrop-filter:blur(3px);padding:64px 14px 64px}
 .c4-card{background:#fff4d2;color:#49281f;border:4px solid #49281f;border-radius:24px;box-shadow:0 8px 0 #8d482a,0 18px 40px #0009;padding:clamp(12px,2.8vh,26px) clamp(16px,2.8vw,30px);width:min(700px,100%);max-height:100%;overflow:auto;display:grid;grid-template-columns:auto 1fr;gap:clamp(12px,2.2vw,24px);align-items:center;animation:c4in .3s cubic-bezier(.22,1.25,.36,1)}
 .c4-duo{display:flex;flex-direction:column;gap:6px}
-.c4-duo img{height:clamp(74px,19vh,136px);width:auto;display:block;filter:drop-shadow(0 8px 10px #49281f44)}
+.c4-duo span{position:relative;height:clamp(84px,22vh,156px);aspect-ratio:.64;display:block;filter:drop-shadow(0 8px 10px #49281f44)}
 .c4-card h2{font:400 clamp(21px,4.8vh,36px)/1 Lilita,sans-serif;margin:.1em 0 .2em;color:#803e26}
 .c4-card p{margin:.24em 0;font-size:.9em}
 .c4-card ul{margin:.28em 0;padding-left:1.15em;font-size:.86em}
@@ -279,6 +281,8 @@ const KICHI_IDLE = { calmo: 'Por ahora, tranquilo', fruncido: 'Mmm... los estoy 
 // Tiempos internos de las reacciones (s desde el toque, dentro de RULES.comiendo / RULES.beso)
 const SPOON_FLIGHT = 0.52
 const KISS_AT = 0.5
+// El cuadro del beso cae en KISS_AT y el aplauso termina con el gesto de las reglas
+const BESO_RITMO = ANIMAS['ema-beso'].ms.slice(0, 4).reduce((x, y) => x + y, 0) / 1000 / KISS_AT
 
 export function mountChapter({ container, audio, cast, context = {}, onResult, onFinish, onExit } = {}) {
   if (!container) throw new TypeError('cap4-mellis: falta container')
@@ -353,7 +357,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
   // ---------- Construcción DOM ----------
   const root = el('div', `c4${reduce ? ' c4--rm' : ''}`, { role: 'region', 'aria-label': 'Capítulo 4: ¡Quilombo con las mellis!' })
-  const style = el('style', '', { text: CSS })
+  const animas = crearAnimas({ doc, base: new URL('./animas', import.meta.url).href, reducido: reduce })
+  const style = el('style', '', { text: ANIMA_CSS + CSS })
   const ambient = el('div', 'c4-ambient', { 'aria-hidden': 'true' })
   const stage = el('div', 'c4-stage')
   const board = el('div', 'c4-board')
@@ -363,35 +368,38 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   const ctx = canvas.getContext('2d')
   board.append(bgImg, vignette, canvas)
 
-  // Una melli Pixar integrada en su sillita (6 cuadros animados) + botón táctil + globito + vaso
+  // Kichi y Mery, parados atrás de las sillitas: solo miran y reaccionan, no reciben toques.
+  function makeGrande(id, claves, desfase) {
+    const caja = el('div', 'c4-grande', { 'aria-hidden': 'true' })
+    const actriz = animas.actor({ clave: `${id}-quieto`, estatico: pose(id), desfase })
+    animas.precargar(claves)
+    caja.append(actriz.node)
+    board.append(caja)
+    return { caja, actriz, pose: '', hasta: 0 }
+  }
+  const grandes = {
+    mery: makeGrande('mery', ['mery-ataja', 'mery-calma'], 1.7),
+    kichi: makeGrande('kichi', ['kichi-enoja'], 0.9),
+  }
+
+  // Una melli en su sillita + botón táctil + globito + vaso
   function makeTwinView(id, key) {
     const shadow = el('div', 'c4-shadow', { 'aria-hidden': 'true' })
     const seat = el('div', `c4-seat c4-seat--${id}`, { 'aria-hidden': 'true' })
     const rig = el('div', 'c4-girl-rig')
-    const imgs = {}
     const ficha = el('div', 'c4-chair-ficha', { 'data-ficha': 'sillita_madera' })
     ficha.append(el('b', '', { text: NAMES[id][0] }), el('span', '', { text: PROPS.sillita_madera.label }))
     ficha.hidden = true
 
-    for (const f of TWIN_FRAMES) {
-      const im = el('img', `c4-chair${f === 'idle' ? ' on' : ''}`, {
-        alt: '',
-        draggable: 'false',
-        decoding: 'async',
-        'data-prop': `${id}_${f}`,
-      })
-      if (f === 'idle') {
-        im.addEventListener('error', () => {
-          im.hidden = true
-          ficha.hidden = false
-        }, { signal })
-      } else {
-        im.addEventListener('error', () => { im.hidden = true }, { signal })
-      }
-      im.src = propUrl(`${id}_${f}`)
-      imgs[f] = im
-      rig.append(im)
-    }
+    const actriz = animas.actor({ clave: `${id}-quieta`, estatico: propUrl(`${id}_idle`), desfase: id === 'ema' ? 0 : 2.4 })
+    const foto = actriz.node.children[0]
+    foto.setAttribute('data-prop', `${id}_idle`)
+    foto.addEventListener('error', () => {
+      foto.hidden = true
+      ficha.hidden = false
+    }, { signal })
+    animas.precargar(GESTOS.map((g) => `${id}-${g}`))
+    rig.append(actriz.node)
     seat.append(rig, ficha)
 
     const plate = el('div', 'c4-plate', { 'aria-hidden': 'true' })
@@ -420,8 +428,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
     board.append(shadow, seat, plate, hit, spoon, vaso)
     return {
-      id, shadow, seat, rig, imgs, ficha, plate, calmaFill, hit, need, spoon, spoonProp, vaso, vasoProp,
-      poseName: 'idle', ph: id === 'ema' ? 0 : 2.4, dir: id === 'ema' ? 1 : -1,
+      id, shadow, seat, rig, actriz, ficha, plate, calmaFill, hit, need, spoon, spoonProp, vaso, vasoProp,
+      ph: id === 'ema' ? 0 : 2.4, dir: id === 'ema' ? 1 : -1,
       needAt: -9, landed: false, kissed: false, grade: 'bien', from: null, spillAt: -9, label: '',
     }
   }
@@ -617,6 +625,10 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       const ns = clamp(bh * 0.15, 60, 108)
       place(v.need, hw / 2 + v.dir * bw * 0.092 - ns / 2, bh * 0.39 - hTop - ns / 2, ns, ns)
     }
+    for (const [id, nx, piso] of [['kichi', 0.803, 0.852], ['mery', 0.9, 0.895]]) {
+      const alto = bh * (id === 'kichi' ? 0.5 : 0.475)
+      place(grandes[id].caja, bw * nx - alto * 0.15, bh * piso - alto, alto * 0.3, alto)
+    }
     const sw = clamp(bw * 0.175, 134, 210)
     const sh = clamp(bh * 0.14, 58, 94)
     place(shareBtn, bw * SHARE.nx - sw / 2, bh * SHARE.ny - sh / 2, sw, sh)
@@ -721,8 +733,31 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   }
 
   // ---------- Eventos de cap4-reglas.mjs ----------
+  // Un gesto entero de Kichi o de Mery; después vuelven a mirar.
+  const GRANDE = Object.freeze({
+    'hambre-miss': 'enoja', 'pelea-miss': 'enoja', 'carne-in': 'enoja', 'carne-miss': 'enoja', 'vaso-miss': 'enoja',
+    'vaso-ok': 'ataja', beso: 'calma', 'de-mas': 'calma', tentadas: 'calma',
+  })
+  function gestoGrande(tipo) {
+    const g = GRANDE[tipo]
+    if (!g) return
+    const id = g === 'enoja' ? 'kichi' : 'mery'
+    const v = grandes[id]
+    if (v.pose === g && now < v.hasta) return
+    v.pose = g
+    v.hasta = now + ANIMAS[`${id}-${g}`].ms.reduce((a, b) => a + b, 0) / 1000
+    v.actriz.poner(`${id}-${g}`, { reinicia: true })
+  }
+  function moverGrandes() {
+    for (const [id, v] of Object.entries(grandes)) if (v.pose && now >= v.hasta) {
+      v.pose = ''
+      v.actriz.poner(id === 'kichi' && game && humorZone(game.humor) === 'cabron' ? 'kichi-enoja' : `${id}-quieto`)
+    }
+  }
+
   function handleEvents(evs) {
     for (const e of evs) {
+      gestoGrande(e.type)
       const v = e.twin ? twins[e.twin] : null
       const nx = e.twin ? SEAT[e.twin] : 0.5
       switch (e.type) {
@@ -893,9 +928,18 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   }
 
   // ---------- Pantallas Intro y Cierre ----------
-  function duo(poseName) {
+  let enTarjeta = []
+  function duo(gesto) {
+    for (const a of enTarjeta) a.soltar()
+    enTarjeta = []
     const box = el('div', 'c4-duo')
-    for (const id of TWINS) box.append(makeImg(poseName ? pose(id, poseName) : portrait(id), NAMES[id]))
+    for (const id of TWINS) {
+      const lugar = el('span', '')
+      const a = animas.actor({ clave: `${id}-${gesto}`, estatico: propUrl(`${id}_idle`), alt: NAMES[id], desfase: id === 'ema' ? 0 : 0.35 })
+      enTarjeta.push(a)
+      lugar.append(a.node)
+      box.append(lugar)
+    }
     return box
   }
   function showIntro() {
@@ -922,7 +966,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     startBtn.addEventListener('click', startPlay, { signal })
     actions.append(startBtn)
     body.append(actions)
-    card.append(duo(), body)
+    card.append(duo('quieta'), body)
     overlay.append(card)
     startBtn.focus?.()
   }
@@ -976,7 +1020,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       chips,
       actions,
     )
-    card.append(duo(res.stars >= 2 ? 'celebrate' : 'idle'), body)
+    card.append(duo(res.stars >= 2 ? 'aplaude' : 'puchero'), body)
     overlay.append(card)
     announce(`${res.medal}. ${res.stars} de 3 estrellas.`)
     seguirBtn.focus?.()
@@ -1055,7 +1099,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     lastTs = null
   }, { signal })
 
-  // ---------- Actuación de las mellis con 6 cuadros reales Pixar + parpadeo orgánico ----------
+  // ---------- Actuación de las mellis: el dibujo hace el gesto y el cuerpo entero lo acompaña apenas ----------
   const riendo = () => mode === 'play' && game?.risa > 0
   function actTwin(id) {
     const tw = game?.twins[id]
@@ -1065,117 +1109,70 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const age = tw ? tw.age : 0
     const t = now + v.ph
     const m = reduce ? 0 : 1
-    const a = { pose: 'idle', x: 0, y: 0, rot: 0, sx: 1, sy: 1 }
+    const a = { pose: 'quieta', ritmo: 1, x: 0, y: 0, rot: 0, sx: 1, sy: 1 }
     if (riendo() && (st === 'quieta' || st === 'hambre')) {
       // Tentadas: carcajada con todo el cuerpo, cada una a su ritmo
       const ja = Math.abs(Math.sin(t * 11))
-      a.pose = Math.sin(t * 5) > -0.2 ? 'blink' : 'happy'
-      a.y = -m * ja * 0.012
-      a.sy = 1 + m * (ja - 0.5) * 0.07
+      a.pose = 'aplaude'
+      a.ritmo = id === 'ema' ? 1.25 : 1.1
+      a.y = -m * ja * 0.008
+      a.sy = 1 + m * (ja - 0.5) * 0.035
       a.sx = 2 - a.sy
-      a.rot = m * Math.sin(t * 7) * 3
+      a.rot = m * Math.sin(t * 7) * 1.6
     } else if (st === 'quieta') {
-      // Respiración orgánica + parpadeo natural cada ~3.1 s + inquietud si baja la calma
       const k = 0.4 + (1 - calma / 100) * 1.15
-      const hop = Math.abs(Math.sin(t * 2.8))
-      const blinkCycle = (t % 3.2)
-      a.pose = calma < 38 ? 'fussy' : blinkCycle > 3.04 ? 'blink' : 'idle'
-      a.rot = m * Math.sin(t * 1.8) * 1.9 * k
-      a.y = -m * hop * 0.006 * k
-      a.sy = 1 + m * (hop - 0.5) * 0.024 * k
-      a.sx = 2 - a.sy
+      a.pose = calma < 38 ? 'puchero' : 'quieta'
+      a.rot = m * Math.sin(t * 1.8) * 0.6 * k
     } else if (st === 'hambre') {
       const u = urgency(game, id)
-      const hop = Math.abs(Math.sin(t * lerp(4.8, 8.2, u)))
-      a.pose = 'hungry'
-      a.y = -m * hop * lerp(0.011, 0.022, u)
-      a.sy = 1 + m * (hop - 0.35) * 0.065
-      a.sx = 2 - a.sy
-      a.rot = m * Math.sin(t * 4.2) * 2.1
+      a.pose = 'pide'
+      a.ritmo = lerp(0.85, 1.5, u)
+      a.y = -m * Math.abs(Math.sin(t * lerp(4.8, 8.2, u))) * lerp(0.003, 0.011, u)
     } else if (st === 'tambalea') {
-      a.pose = 'fussy'
-      a.rot = -v.dir * lerp(0, 4.2, easeInOut(age / RULES.vasoWobble))
-      a.sy = 0.975
-      a.sx = 1.025
+      a.pose = 'puchero'
+      a.rot = -v.dir * lerp(0, 3, easeInOut(age / RULES.vasoWobble))
     } else if (st === 'vuela') {
-      a.pose = 'hungry'
-      a.y = -m * 0.008
-      a.rot = v.dir * 2.5
+      a.pose = 'pide'
+      a.ritmo = 1.4
+      a.rot = v.dir * 1.6
     } else if (st === 'atajado') {
-      const k = easeOutBack(age / 0.24)
-      a.pose = 'happy'
-      a.y = -0.014 * k
-      a.sy = 1 + 0.045 * Math.sin(clamp(age / RULES.atajado, 0, 1) * Math.PI)
-      a.sx = 2 - a.sy
+      a.pose = 'aplaude'
+      a.ritmo = 1.3
+      a.y = -0.012 * easeOutBack(age / 0.24)
     } else if (st === 'pelea') {
       const tug = Math.sin(now * 6.4) * v.dir
-      a.pose = 'fussy'
-      a.x = m * tug * 0.007 + v.dir * 0.005
-      a.rot = v.dir * 2.4 + m * tug * 3.8
-      a.sx = 1 + m * Math.abs(tug) * 0.032
-      a.sy = 2 - a.sx
+      a.pose = 'llora'
+      a.x = m * tug * 0.006 + v.dir * 0.005
+      a.rot = v.dir * 1.6 + m * tug * 2.4
     } else if (st === 'comiendo') {
-      if (age < 0.1) {
-        // Anticipación cortita antes de inclinarse a recibir el avioncito
-        const k = easeOutCubic(age / 0.1)
-        a.pose = 'hungry'
-        a.sy = 1 - 0.055 * k * (m || 0.35)
-        a.sx = 2 - a.sy
-      } else if (age < SPOON_FLIGHT) {
-        const k = easeInOut((age - 0.1) / (SPOON_FLIGHT - 0.1))
-        a.pose = 'hungry'
-        a.rot = v.dir * 3.6 * k
-        a.y = -0.008 * k * m
-        a.sy = 1 + 0.048 * k
-        a.sx = 1 - 0.028 * k
+      if (age < SPOON_FLIGHT) {
+        // Abre la boca y se inclina a recibir el avioncito
+        const k = easeInOut(age / SPOON_FLIGHT)
+        a.pose = 'boca'
+        a.rot = v.dir * 3 * k
+        a.sy = 1 + 0.025 * k * m
       } else {
         const u = clamp((age - SPOON_FLIGHT) / (RULES.comiendo - SPOON_FLIGHT), 0, 1)
         const impact = Math.max(0, 1 - u / 0.22)
-        const chew = Math.cos(u * Math.PI * 4) * (1 - u)
-        a.pose = 'happy'
-        a.y = -0.01 * Math.sin(clamp(u / 0.35, 0, 1) * Math.PI) * m
-        a.sy = 1 - (0.095 * impact + 0.065 * chew) * (m || 0.35)
+        a.pose = 'mastica'
+        a.sy = 1 - 0.05 * impact * (m || 0.35)
         a.sx = 2 - a.sy
       }
     } else if (st === 'beso') {
-      // Asimetría sutil entre hermanas (0.06 s): anticipación → beso al techo → aplauso final
-      const bAge = Math.max(0, age - (id === 'valen' && !reduce ? 0.06 : 0))
-      if (bAge < 0.16) {
-        const k = easeOutCubic(bAge / 0.16)
-        a.pose = 'blink'
-        a.sy = 1 - 0.08 * k
-        a.sx = 1 + 0.06 * k
-      } else if (age > RULES.beso - 0.26) {
-        const u = clamp((age - (RULES.beso - 0.26)) / 0.26, 0, 1)
-        const clap = Math.sin(u * Math.PI)
-        a.pose = 'happy'
-        a.y = -0.012 * clap * m
-        a.sy = 1 + 0.045 * clap * (m || 0.35)
-        a.sx = 2 - a.sy
-      } else {
-        const up = easeOutBack((bAge - 0.16) / 0.24) * (1 - easeInOut((age - 1.24) / 0.24))
-        const mua = age > KISS_AT ? Math.max(0, 1 - (age - KISS_AT) / 0.32) : 0
-        a.pose = 'kiss'
-        a.y = -0.02 * up
-        a.rot = -v.dir * 3.4 * up
-        a.sy = lerp(0.93, 1, clamp((bAge - 0.16) / 0.12, 0, 1)) + 0.062 * up + 0.048 * mua * m
-        a.sx = 1 + 0.036 * mua * m
-      }
+      // Mira al techo, tira el beso justo cuando suena y termina aplaudiendo; Valen, un pelito después
+      a.pose = 'beso'
+      a.ritmo = BESO_RITMO * (id === 'valen' && !reduce ? 0.94 : 1)
+      const mua = age > KISS_AT ? Math.max(0, 1 - (age - KISS_AT) / 0.32) : 0
+      a.sy = 1 + 0.035 * mua * m
+      a.sx = 1 + 0.02 * mua * m
     } else if (st === 'lloriquea') {
       const k = 1 - clamp(age / RULES.lloriqueo, 0, 1)
-      a.pose = 'fussy'
-      a.rot = m * Math.sin(now * 28) * 3.2 * k
-      a.sy = 1 - 0.06 * k
-      a.sx = 1 + 0.045 * k
+      a.pose = 'llora'
+      a.rot = m * Math.sin(now * 28) * 1.6 * k
     } else if (st === 'fin') {
       const good = lastResult?.stars >= 2
-      a.pose = good ? 'happy' : 'fussy'
-      if (good) {
-        const hop = Math.abs(Math.sin(t * 4.6))
-        a.y = -m * hop * 0.016
-        a.sy = 1 + m * (hop - 0.4) * 0.045
-        a.sx = 2 - a.sy
-      }
+      a.pose = good ? 'aplaude' : 'puchero'
+      if (good) a.y = -m * Math.abs(Math.sin(t * 4.6)) * 0.009
     }
     return a
   }
@@ -1212,11 +1209,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const tw = game?.twins[id]
     const playing = mode === 'play'
     const a = actTwin(id)
-    if (a.pose !== v.poseName) {
-      v.imgs[v.poseName].classList.remove('on')
-      v.imgs[a.pose].classList.add('on')
-      v.poseName = a.pose
-    }
+    v.actriz.ritmo = a.ritmo || 1
+    v.actriz.poner(`${id}-${a.pose}`)
     v.rig.style.transform = `translate3d(${(a.x * L.bw).toFixed(1)}px,${(a.y * L.bh).toFixed(1)}px,0) rotate(${a.rot.toFixed(2)}deg) scale(${a.sx.toFixed(3)},${a.sy.toFixed(3)})`
 
     const calma = tw ? tw.calma : mesaLista ? 78 : 55
@@ -1704,6 +1698,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     }
 
     syncDom()
+    moverGrandes()
+    animas.tick(dt)
     draw()
   }
 
@@ -1716,6 +1712,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     destroy() {
       if (destroyed) return
       destroyed = true
+      animas.destruir()
       feel.destroy()
       ac.abort()
       ro?.disconnect?.()

@@ -589,10 +589,8 @@ test('vista: usa las rutas AAA animadas de sillita, props y Kichi, con fallback 
     assert.ok(fichas.every((f) => !f.hidden) && imgs.every((i) => i.hidden), `${name}: falta la ficha tras onerror`)
   }
   for (const id of ['ema', 'valen']) {
-    for (const frame of ['idle', 'blink', 'hungry', 'fussy', 'kiss', 'happy']) {
-      const im = dom.all((n) => n.tagName === 'IMG' && n.attrs['data-prop'] === `${id}_${frame}`)
-      assert.equal(im.length, 1, `falta cuadro animado ${id}_${frame}.webp`)
-    }
+    const rig = dom.all((n) => n._cls?.has('anima') && String(n.attrs['data-anima']).startsWith(id) && n.parent._cls.has('c4-girl-rig'))
+    assert.equal(rig.length, 1, `falta ${id} en su sillita`)
   }
   const idleChairs = dom.all((n) => n.tagName === 'IMG' && (n.attrs['data-prop'] === 'ema_idle' || n.attrs['data-prop'] === 'valen_idle'))
   const chairFichas = dom.all((n) => n.attrs['data-ficha'] === 'sillita_madera')
@@ -614,6 +612,25 @@ test('vista: usa las rutas AAA animadas de sillita, props y Kichi, con fallback 
     assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF', `${name}.webp no es RIFF/WebP`)
     assert.ok(buf.length < 40 * 1024, `${name}.webp supera 40 KB (${buf.length})`)
   }
+})
+
+test('vista: cada melli hace el gesto que le toca: pide, come, tira el beso, llora y aplaude', () => {
+  const { dom, handle } = mountFake()
+  const gesto = (id) => dom.all((n) => n.parent?._cls.has('c4-girl-rig') && String(n.attrs['data-anima']).startsWith(id))[0].attrs['data-anima']
+  dom.fire(dom.byAct('start'), 'click')
+  const act = player(dom, false)
+  const vistos = { ema: new Set(), valen: new Set() }
+  for (let i = 0; i < 1200; i++) {
+    for (const id of TWINS) {
+      if (/hambre/.test(label(dom, id))) assert.equal(gesto(id), `${id}-pide`)
+      if (/beso mirando/.test(label(dom, id))) assert.equal(gesto(id), `${id}-beso`)
+      vistos[id].add(gesto(id).split('-')[1])
+    }
+    if (i % 6 === 0) act()
+    dom.frames(0.04)
+  }
+  for (const id of TWINS) for (const g of ['quieta', 'pide', 'boca', 'mastica', 'beso', 'llora', 'aplaude']) assert.ok(vistos[id].has(g), `${id} nunca hizo «${g}»: ${[...vistos[id]]}`)
+  handle.destroy()
 })
 
 test('vista: el Canvas no dibuja sprites, muebles ni cajas', () => {
@@ -817,10 +834,33 @@ test('vista: «Otra vuelta» reinicia contadores; guarda cada ronda y «¡Seguir
   handle.destroy()
 })
 
+test('vista: Kichi se enoja con cada macana y Mery ataja y calma; ninguno recibe toques', () => {
+  const { dom, handle } = mountFake()
+  const gesto = (id) => dom.all((n) => n.parent?._cls.has('c4-grande') && String(n.attrs['data-anima']).startsWith(id))[0].attrs['data-anima']
+  assert.equal(gesto('kichi'), 'kichi-quieto')
+  assert.equal(gesto('mery'), 'mery-quieto')
+  dom.fire(dom.byAct('start'), 'click')
+  framesUntil(dom, () => gesto('kichi') === 'kichi-enoja', () => {})
+  assert.equal(gesto('kichi'), 'kichi-enoja')
+  handle.destroy()
+
+  const otra = mountFake()
+  const juega = player(otra.dom, false)
+  const vistos = new Set()
+  otra.dom.fire(otra.dom.byAct('start'), 'click')
+  framesUntil(otra.dom, () => otra.dom.byAct('seguir'), () => {
+    juega()
+    vistos.add(otra.dom.all((n) => n.parent?._cls.has('c4-grande') && String(n.attrs['data-anima']).startsWith('mery'))[0].attrs['data-anima'])
+  })
+  assert.deepEqual([...vistos].sort(), ['mery-ataja', 'mery-calma', 'mery-quieto'])
+  assert.match(otra.dom.all((n) => n.tagName === 'STYLE')[0].textContent, /\.c4-grande\{[^}]*pointer-events:none/)
+  otra.handle.destroy()
+})
+
 test('vista: Luisa se asoma con el tenedor y, cuando la carne sale, le queda la mano vacía', () => {
   for (const size of [SAFE_HUD_MARGINS.desktop, SAFE_HUD_MARGINS.mobileLandscape]) {
     const { dom, handle } = mountFake({}, { width: size.width, height: size.height })
-    assert.match(dom.all((n) => n.tagName === 'IMG' && /mery/.test(n.src))[0]?.src || '', /personajes\/mery\/retrato\.webp$/)
+    assert.match(dom.all((n) => n.tagName === 'IMG' && /mery/.test(n.src) && n.parent?._cls.has('c4-avatar'))[0]?.src || '', /personajes\/mery\/retrato\.webp$/)
     dom.fire(dom.byAct('start'), 'click')
     const luisa = dom.byAct('luisa')
     const dibujo = () => dom.all((n) => n.tagName === 'IMG' && !n.hidden && n.parent?._cls.has('c4-luisa-face')).map((n) => n.src.match(/mami\/([^/]+)\.webp/)?.[1])
