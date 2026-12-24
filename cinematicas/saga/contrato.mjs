@@ -87,6 +87,18 @@ export const CHAPTERS = Object.freeze([
     targetSeconds: 40,
     mode: '2d',
   }),
+  Object.freeze({
+    id: 'cap7',
+    number: 7,
+    time: '16:00',
+    title: 'Los crayones de Martu',
+    subtitle: 'Martu dibuja el sábado para la postal',
+    modulePath: './cap7-dibujo.mjs',
+    leadId: 'martu',
+    castIds: Object.freeze(['martu', 'kichi', 'mery', 'lale', 'facu']),
+    targetSeconds: 75,
+    mode: '2d',
+  }),
 ])
 
 export const POSTAL_MODULE_PATH = './postal.mjs'
