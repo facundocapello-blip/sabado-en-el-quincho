@@ -1,7 +1,8 @@
 import * as pc from './vendor/playcanvas.min.mjs'
 import {furniture,blocked,KICK_HIT} from './reglas.mjs'
 import {tenir} from './cpu.mjs'
-import {useRigPilot,setupRigPlayer,setupRigLois,setupRigKichi} from './rig-elenco.mjs'
+import {setupRigPlayer,setupRigLois,setupRigKichi} from './rig-elenco.mjs'
+import {modoElenco,createElencoDibujado} from './elenco-dibujado.mjs'
 import {createQuinchoCamera} from './camara-quincho.mjs'
 import {attachQuinchoVfx} from './vfx-quincho.mjs'
 
@@ -176,15 +177,16 @@ export async function stage(canvas,update){
       root.addChild(entity);return entity
     })
   }
-  const rigMode=useRigPilot()
-  const [patio,grill,playerLoaded,dogLoaded,kichiLoaded,board,ball,garden]=await Promise.all([
-    glb('patio'),glb('parrilla'),rigMode?glbRes('jugador-rig'):glb('jugador'),
-    rigMode?glbRes('lois-rig'):glb('lois'),rigMode?glbRes('kichi-rig'):glb('kichi'),
-    glb('tabla'),glb('pelota'),glb('jardin')
+  // Los personajes: dibujos de la saga (lo normal), muñecos articulados (?rig=b) o los primeros (?rig=a)
+  const modo=modoElenco(),rigMode=modo==='b'
+  const muneco=(rigName,name)=>modo==='c'?null:rigMode?glbRes(rigName):glb(name)
+  const [patio,grill,playerLoaded,dogLoaded,kichiLoaded,board,ball,garden,dibujos]=await Promise.all([
+    glb('patio'),glb('parrilla'),muneco('jugador-rig','jugador'),muneco('lois-rig','lois'),muneco('kichi-rig','kichi'),
+    glb('tabla'),glb('pelota'),glb('jardin'),modo==='c'?createElencoDibujado(pc,app,{camRight,camUp}):null
   ])
-  const rig=rigMode?setupRigPlayer(pc,root,playerLoaded):null
-  const rigLois=rigMode?setupRigLois(pc,root,dogLoaded):null
-  const rigKichi=rigMode?setupRigKichi(pc,root,kichiLoaded):null
+  const rig=dibujos?dibujos.facu:rigMode?setupRigPlayer(pc,root,playerLoaded):null
+  const rigLois=dibujos?dibujos.lois:rigMode?setupRigLois(pc,root,dogLoaded):null
+  const rigKichi=dibujos?dibujos.kichi:rigMode?setupRigKichi(pc,root,kichiLoaded):null
   const player=rig?rig.entity:playerLoaded
   const dog=rigLois?rigLois.entity:dogLoaded
   const kichi=rigKichi?rigKichi.entity:kichiLoaded
@@ -197,10 +199,10 @@ export async function stage(canvas,update){
   tint(garden,.95,.86,.7)
   tint(patio,.9,.95,1.08)
   tint(board,1,.94,.88,.52)
-  for(const m of [grill,rig?rig.model:player,rigLois?rigLois.model:dog,rigKichi?rigKichi.model:kichi,ball])tint(m,1,1,1)
+  for(const m of [grill,rig?rig.model:player,rigLois?rigLois.model:dog,rigKichi?rigKichi.model:kichi,ball])if(m)tint(m,1,1,1)
   // En modo rig (?rig=b) la paleta de saga y el AO vienen horneados en Blender (COLOR_0 UINT16); nunca correr bake().
   bake(patio,'patio',[0,0]);bake(garden,'jardin',[0,0]);bake(grill,'parrilla',[5.62,-4.22])
-  if(!rigMode){
+  if(modo==='a'){
     for(const [model,id] of [[player,'jugador'],[dog,'lois'],[kichi,'kichi']])bake(model,id)
   }
   const vfx=attachQuinchoVfx(pc,app,{camera,camRight,camUp,reduced})
@@ -213,7 +215,7 @@ export async function stage(canvas,update){
   for(const [m,c,k] of RIM)vfx.applyStylizedRim(m,c,k)
   if(typeof window!=='undefined'){
     window.__cap5={pc,app,vfx,camera,RIM}
-    window.__rigDebug=rigMode
+    window.__rigDebug=rig
       ?()=>{const facu=rig.inspect(),lois=rigLois.inspect(),kichiInfo=rigKichi.inspect();return {...facu,facu,lois,kichi:kichiInfo}}
       :()=>{const p=piv.Grip.getPosition();const grip=[+p.x.toFixed(4),+p.y.toFixed(4),+p.z.toFixed(4)];return {rig:'a',state:'procedural',joints:{Grip:grip},facu:{rig:'a',state:'procedural',joints:{Grip:grip}},lois:{rig:'a',state:'procedural'},kichi:{rig:'a',state:'procedural'}}}
   }
@@ -267,6 +269,7 @@ export async function stage(canvas,update){
   function patch(x,z,w,d,m=shadow,y=.012){
     const e=group(x,y,z);e.setLocalScale(w,1,d)
     e.addComponent('render',{type:'plane',material:m,castShadows:false,receiveShadows:false})
+    if(dibujos)e.render.meshInstances[0].drawBucket=240 // el piso, antes que los personajes dibujados
     return e
   }
   const ps=patch(0,0,1.3,1),ds=patch(0,0,1.3,1.25),ks=patch(0,0,1.7,1.4),bs=patch(0,0,.83,.72)
@@ -409,7 +412,7 @@ export async function stage(canvas,update){
     }
     let lift=0
     if(rig){
-      rig.update({phase,speed:p.speed,yawDeg:p.yaw*DEG,pickT,wt,kickTime:s.kickTime,support,pX:p.x,pZ:p.z,rollDeg:vis.roll.x*M,reduced:reduced.matches})
+      rig.update({phase,speed:p.speed,yawDeg:p.yaw*DEG,pickT,wt,kickTime:s.kickTime,support,pX:p.x,pZ:p.z,rollDeg:vis.roll.x*M,reduced:reduced.matches,lt,dt,t})
       lift=phase==='won'&&wt>.44?Math.max(0,Math.sin(((wt-.44)*1.2)%1*Math.PI)*.16*M):0
     }else{
       const swing=Math.sin(cyc)*run*32
@@ -483,7 +486,7 @@ export async function stage(canvas,update){
     }
     let dogX=d.x,dogZ=d.z
     if(rigLois){
-      rigLois.update({phase,speed:d.speed,yawDeg:mirada*DEG,stalk,juega,following:s.following,dogX:d.x,dogZ:d.z,lt,wt,reason:s.reason,dropX:drop.x,dropZ:drop.z,rollDeg:vis.dogRoll.x*M,reduced:reduced.matches})
+      rigLois.update({phase,speed:d.speed,yawDeg:mirada*DEG,stalk,juega,following:s.following,dogX:d.x,dogZ:d.z,lt,wt,reason:s.reason,dropX:drop.x,dropZ:drop.z,rollDeg:vis.dogRoll.x*M,reduced:reduced.matches,dt,t})
       const dp=rigLois.entity.getPosition();dogX=dp.x;dogZ=dp.z
     }else{
       const gait=d.walk*(dash>.4?6.2:9),amp=Math.min(1,d.speed)
@@ -523,7 +526,7 @@ export async function stage(canvas,update){
       spring(vis.fanSq,0,300,14,dt)
     }
     if(rigKichi){
-      rigKichi.update({phase,kichiPhase:s.kichiPhase||'',kX:k.x,kZ:k.z,raise:rise,ct,wt,nearTv,reduced:reduced.matches})
+      rigKichi.update({phase,kichiPhase:s.kichiPhase||'',kX:k.x,kZ:k.z,raise:rise,ct,wt,nearTv,reduced:reduced.matches,dt,t})
     }else{
       const jump=rise>.9?Math.abs(Math.sin(ct*6.2)):0
       if(live&&jump&&jump<.22)vis.fanSq.v-=26*dt
@@ -608,6 +611,8 @@ export async function stage(canvas,update){
       }
       squash(board,pickT<.7&&pickT>.34?-.16*Math.exp(-(pickT-.34)*13)*Math.cos((pickT-.34)*36)*M:0)
     }
+    // Cuando la lleva en las manos, la tabla ya viene en el dibujo
+    if(dibujos)board.enabled=!dibujos.facu.tablaDibujada
     goal.enabled=carrying
     if(carrying){
       const g=1+.05*Math.sin(t*5.4)*M
