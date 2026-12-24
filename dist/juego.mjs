@@ -398,7 +398,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
                   '¡Lois te alcanzó!',
                   pistaCap5(state),
                   'Revancha',
-                  cast.pose('lois', 'celebrate'),
+                  cast.pose('lois', state.antojo === 'carne' ? 'relame' : 'celebrate'),
                   'Lois',
                   '',
                 ]

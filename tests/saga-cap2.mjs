@@ -591,8 +591,6 @@ test('vista: el asador se asusta, se lamenta y empieza tranquilo en «Otra vuelt
   }
   assert.ok(vistas.has('5-panico'), 'no se asustó aunque Lois robó')
   assert.ok(vistas.has('6-quemado'), 'no se lamentó aunque se quemó un corte')
-  const tarjeta = dom.find((n) => n._cls?.has('c2-card'))
-  assert.match(dom.find((n) => n.tagName === 'IMG', tarjeta).attrs.src, /asador\/6-quemado_a/, 'la tarjeta muestra al mismo asador')
   dom.fire(dom.byAct('again'), 'click')
   dom.frames(0.5)
   assert.match(poseAsador(dom), /^(idle|2-mirando)/)
@@ -606,6 +604,39 @@ test('el asador festeja lo que sale a punto y llama a la mesa si ganó', () => {
   assert.equal(reaccion({ type: 'finish', result: { stars: 3 } }), 'llama')
   assert.equal(reaccion({ type: 'finish', result: { stars: 1 } }), 'quemado')
   assert.equal(reaccion({ type: 'say' }), '')
+})
+
+test('vista: Lois se asoma, sale corriendo si lo espantan y se escapa con el botín si roba', () => {
+  const visto = (dom) => {
+    const btn = dom.byAct('lois')
+    if (btn.hidden) return ''
+    const imgs = []
+    dom.find((n) => { if (n.tagName === 'IMG' && !n.hidden && !n._cls.has('c2-sr')) imgs.push(n.attrs.src); return false }, btn)
+    assert.equal(imgs.length, 1, 'tiene que verse un solo dibujo de Lois')
+    return imgs[0].match(/lois\/([^/]+)\.webp/)?.[1]
+  }
+  for (const [espantar, salida] of [[true, 'corre'], [false, 'roba']]) {
+    const { dom, handle } = mountFake()
+    dom.fire(dom.byAct('start'), 'click')
+    for (let i = 0; i < 600 && !visto(dom); i++) dom.frames(0.1)
+    assert.equal(visto(dom), 'asoma')
+    if (espantar) dom.fire(dom.byAct('lois'), 'pointerdown')
+    for (let i = 0; i < 200 && visto(dom) === 'asoma'; i++) dom.frames(0.05)
+    assert.equal(visto(dom), salida)
+    dom.frames(1)
+    assert.equal(visto(dom), '', 'después se va')
+    handle.destroy()
+  }
+})
+
+test('vista: si Lois comió primero, la tarjeta final lo muestra relamiéndose', () => {
+  const { dom, handle } = mountFake()
+  dom.fire(dom.byAct('start'), 'click')
+  while (!dom.byAct('again')) dom.frames(0.1)
+  const tarjeta = dom.find((n) => n._cls?.has('c2-card'))
+  assert.match(tarjeta.textContent, /Lois comió primero/)
+  assert.match(dom.find((n) => n.tagName === 'IMG', tarjeta).attrs.src, /lois\/relame\.webp/)
+  handle.destroy()
 })
 
 test('los dibujos del asador existen, son WebP válidos y pesan menos de 40 KB cada uno', () => {

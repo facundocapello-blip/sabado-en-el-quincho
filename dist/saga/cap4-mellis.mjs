@@ -62,7 +62,7 @@ const MOUTH_NY = 0.535
 const TRAY_CUP_OFFSET_NY = -0.045
 const SHARE = Object.freeze({ nx: 0.5, ny: 0.255 })
 const TOY_NY = 0.73
-const LUISA = Object.freeze({ nx: 0.125, ny: 0.565 })
+const LUISA = Object.freeze({ alto: 0.43, aspecto: 290 / 420, mano: Object.freeze({ x: 0.84, y: 0.5 }) }) // proporciones del dibujo
 
 // Lamparitas reales de la guirnalda del fondo (px sobre 1280×720)
 const BULBS = Object.freeze([
@@ -175,9 +175,10 @@ const CSS = `
 .c4-share-ring i{display:block;height:100%;background:#c93118;border-radius:99px}
 
 /* Luisa asomándose por la izquierda */
-.c4-luisa{z-index:7;border-radius:50%}
-.c4-luisa-face{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9f2,#ffd9e3);border:3.5px solid #fff4d2;box-shadow:0 0 0 3.5px #49281f,0 10px 18px #0007;overflow:hidden;display:block}
-.c4-luisa-face img{width:100%;height:100%;object-fit:contain;display:block}
+.c4-luisa{z-index:6;border-radius:24px}
+.c4-luisa-face{position:absolute;inset:0;display:block;transform-origin:20% 100%}
+.c4-luisa-face img{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;display:block;filter:drop-shadow(0 6px 10px rgba(0,0,0,.45))}
+.c4-luisa .c4-tag{bottom:16%;left:46%}
 .c4-tag{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#ff6a3d,#c93118);color:#fff4d2;border:2.5px solid #fff4d2;border-radius:99px;padding:.2em .62em;font:400 clamp(12px,2.2vh,17px)/1 Lilita,sans-serif;box-shadow:0 4px 10px #0007;display:inline-flex;align-items:center;gap:.32em}
 .c4-luisa-say{position:absolute;z-index:8;background:#fff8e2;color:#49281f;border:2.5px solid #49281f;border-radius:14px;padding:.28em .56em;font:900 clamp(12px,1.85vh,14px)/1.16 Nuni,sans-serif;box-shadow:0 5px 12px #0006;pointer-events:none;text-align:left;overflow-wrap:break-word;transition:opacity .16s ease}
 .c4-luisa-say::after{content:'';position:absolute;left:22px;bottom:-8px;width:11px;height:11px;background:#fff8e2;border-right:2.5px solid #49281f;border-bottom:2.5px solid #49281f;transform:rotate(45deg);z-index:-1}
@@ -440,7 +441,10 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   // Luisa (Mami) entra por la izquierda con el tenedor
   const luisaBtn = el('button', 'c4-hit c4-luisa', { type: 'button', 'data-act': 'luisa', 'aria-label': 'Frenar a Luisa: está por darles carne' })
   const luisaFace = el('span', 'c4-luisa-face')
-  luisaFace.append(makeImg(portrait('mami'), ''))
+  // Al salir la carne le queda la mano vacía: el tenedor que vuela es otro botón
+  const luisaDibujos = { oferta: makeImg(pose('mami', 'oferta'), ''), mano: makeImg(pose('mami', 'mano'), '') }
+  luisaDibujos.mano.hidden = true
+  luisaFace.append(...Object.values(luisaDibujos))
   const luisaTag = el('span', 'c4-tag', { 'aria-hidden': 'true' })
   luisaTag.append(el('span', '', { text: '¡Frenala!' }), el('span', 'c4-key', { text: 'Espacio' }))
   luisaBtn.append(luisaFace, luisaTag)
@@ -587,8 +591,11 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     canvas.height = Math.round(bh * dpr)
 
     const prop = Math.max(58, bh * 0.145)
-    const luisaSz = clamp(bh * 0.155, 68, 112)
-    L = { W, H, bw, bh, bx, by, prop, hitProp: Math.max(68, prop * 1.15), luisa: luisaSz }
+    // Asomada en el borde izquierdo, con el corte de abajo escondido detrás de la tarjeta de Mery
+    const luisaH = Math.round(Math.max(118, bh * LUISA.alto))
+    const meryTop = H - (bh < 450 ? 10 : 16) - (cards.mery.card.offsetHeight || 46) - by
+    const luisaL = { h: luisaH, w: Math.round(luisaH * LUISA.aspecto), top: Math.round(Math.min(bh, meryTop + 12) - luisaH) }
+    L = { W, H, bw, bh, bx, by, prop, hitProp: Math.max(68, prop * 1.15), luisa: luisaL }
 
     for (const id of TWINS) {
       const v = twins[id]
@@ -616,7 +623,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const sayLeft = Math.max(6, Math.round(bw * 0.01))
     const sayMaxW = Math.max(116, Math.min(Math.round(bw * 0.205), emaLeft - sayLeft - 8))
     luisaSay.style.left = `${sayLeft}px`
-    luisaSay.style.bottom = `${Math.round(bh - (LUISA.ny * bh - luisaSz / 2) + 10)}px`
+    luisaSay.style.bottom = `${bh - luisaL.top + 8}px`
     luisaSay.style.maxWidth = `${sayMaxW}px`
   }
   layout()
@@ -1310,15 +1317,19 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const showSay = on || (exiting && luisa.kind === 'ok' && out < 0.28)
     luisaSay.hidden = !showSay
     if (!on && !exiting) return
-    const s = L.luisa
+    const { w, h, top } = L.luisa
+    const mano = { nx: (w * LUISA.mano.x) / L.bw, ny: (top + h * LUISA.mano.y) / L.bh }
+    // 0: la carne sigue en su mano · 1: ya va por el aire
+    const suelta = on ? clamp((c.age - 0.32) / 0.3, 0, 1) : 1
+    luisaDibujos.oferta.hidden = suelta > 0
+    luisaDibujos.mano.hidden = suelta === 0
     // Entra sigilosa (se asoma, frena, avanza) y sale de golpe sin dejar restos en el borde
     const inn = on ? easeOutBack(c.age / 0.5) : 1 - easeInOut((out - 0.25) / 0.45)
     const sneak = on && !reduce ? Math.sin(now * 5) * 0.005 : 0
-    const x = lerp(-0.14, LUISA.nx, inn) + sneak
-    place(luisaBtn, x * L.bw - s / 2, LUISA.ny * L.bh - s / 2, s, s)
+    place(luisaBtn, Math.min(0, lerp(-w, 0, inn)) + Math.min(0, sneak * L.bw), top, w, h)
     luisaBtn.style.opacity = exiting ? `${clamp(1 - (out - 0.35) / 0.35, 0, 1).toFixed(2)}` : ''
     luisaSay.style.opacity = on ? `${clamp(c.age / 0.22, 0, 1).toFixed(2)}` : `${clamp(1 - out / 0.28, 0, 1).toFixed(2)}`
-    luisaFace.style.transform = `rotate(${(on && !reduce ? Math.sin(now * 5) * 4 : luisa.kind === 'ok' ? -10 : 5).toFixed(1)}deg)`
+    luisaFace.style.transform = `rotate(${(on && !reduce ? 1 + Math.sin(now * 5) * 1.6 : luisa.kind === 'ok' ? -7 : 3).toFixed(1)}deg)`
 
     const hs = L.hitProp
     let p
@@ -1332,12 +1343,12 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       p.nx -= Math.sin(clamp(c.age / 0.5, 0, 1) * Math.PI) * 0.028
       const dirAng = (Math.atan2((q.ny - p.ny) * L.bh, (q.nx - p.nx) * L.bw) * 180) / Math.PI + 52
       rot = clamp(dirAng * 0.65, -36, 52) + (reduce ? 0 : Math.sin(now * 7) * 5)
-      k = easeOutBack(c.age / 0.35)
+      p = { nx: lerp(mano.nx, p.nx, easeOutCubic(suelta)), ny: lerp(mano.ny, p.ny, easeOutCubic(suelta)) }
     } else if (luisa.kind === 'ok') {
       // Rebota en arco de vuelta a Luisa
       const a = carnePath(luisa.twin, luisa.p)
       const u = clamp(out / 0.5, 0, 1)
-      p = { nx: lerp(a.nx, LUISA.nx, easeOutCubic(u)), ny: lerp(a.ny, LUISA.ny + 0.06, u) + Math.sin(u * Math.PI) * 0.07 }
+      p = { nx: lerp(a.nx, mano.nx, easeOutCubic(u)), ny: lerp(a.ny, mano.ny, u) + Math.sin(u * Math.PI) * 0.07 }
       rot = reduce ? 0 : -420 * easeOutCubic(u)
       k = 1 - easeInOut((u - 0.6) / 0.4)
     } else {
@@ -1348,6 +1359,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       k = 1 - easeInOut((out - 0.3) / 0.15)
     }
     place(forkBtn, p.nx * L.bw - hs / 2, p.ny * L.bh - hs / 2, hs, hs)
+    forkBtn.style.opacity = suelta > 0 ? '1' : '0'
     forkProp.style.transform = `rotate(${rot.toFixed(1)}deg) scale(${Math.max(0, k * 0.9).toFixed(3)})`
   }
 
