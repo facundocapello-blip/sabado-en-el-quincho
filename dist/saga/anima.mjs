@@ -84,18 +84,13 @@ export function crearAnimas({ doc = globalThis.document, base = '', reducido = f
       node.setAttribute('data-anima', k)
     }
 
-    function dibujar(a, i, sig, mezcla) {
-      const firma = `${puesta}/${i}/${mezcla}`
+    function dibujar(a, i) {
+      const firma = `${puesta}/${i}`
       if (firma === dibujado) return
       const { img } = hoja(puesta)
       ctx.clearRect(0, 0, a.w, a.h)
-      const pinta = (c) => {
-        const n = a.orden ? a.orden[c] : c
-        ctx.drawImage(img, a.w * (n % COLUMNAS), a.h * Math.floor(n / COLUMNAS), a.w, a.h, 0, 0, a.w, a.h)
-      }
-      ctx.globalAlpha = 1
-      pinta(i)
-      if (mezcla) { ctx.globalAlpha = mezcla; pinta(sig); ctx.globalAlpha = 1 }
+      const n = a.orden ? a.orden[i] : i
+      ctx.drawImage(img, a.w * (n % COLUMNAS), a.h * Math.floor(n / COLUMNAS), a.w, a.h, 0, 0, a.w, a.h)
       dibujado = firma
     }
 
@@ -124,17 +119,13 @@ export function crearAnimas({ doc = globalThis.document, base = '', reducido = f
       if (luego && puesta === pedida && t >= total) { poner(luego, { reinicia: true }); return tick(0) }
       if (a.modo === 'una') t = Math.min(t, total - 1)
       else t = ((t % total) + total) % total
-      if (reducido && !a.marcha) { cuadro = a.foto; return dibujar(a, cuadro, cuadro, 0) }
+      if (reducido && !a.marcha) { cuadro = a.foto; return dibujar(a, cuadro) }
       let i = 0
       let r = t + 1e-6
       while (i < a.n - 1 && r >= a.ms[i]) r -= a.ms[i++]
       cuadro = i
-      // En reposo, el cambio de cuadro se funde un instante para que respire en vez de saltar.
-      const falta = a.ms[i] - r
-      // Un parpadeo no se funde: se verían los ojos abiertos y cerrados a la vez.
-      const f = a.fundido && Math.min(a.ms[i], a.ms[(i + 1) % a.n]) >= 200 ? a.fundido : 0
-      const mezcla = f && falta < f ? Math.floor(5 * (1 - falta / f)) / 5 : 0
-      dibujar(a, i, (i + 1) % a.n, mezcla)
+      // Los cuadros no se funden entre sí: con dos a la vez se ven ojos dobles.
+      dibujar(a, i)
     }
 
     const api = {

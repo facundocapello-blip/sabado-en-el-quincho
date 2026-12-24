@@ -41,8 +41,9 @@ test('cada animación del juego tiene su hoja, con el tamaño anotado y un peso 
     const b = fs.readFileSync(path.join(DIR, `${k}.webp`))
     assert.equal(b.subarray(8, 16).toString('ascii'), 'WEBPVP8X', `${k} no es WebP con transparencia`)
     assert.ok(b.length < 230 * 1024, `${k} pesa ${(b.length / 1024).toFixed(0)} KB`)
-    assert.equal(1 + b.readUIntLE(24, 3), a.w * Math.min(4, a.n), `ancho de ${k}`)
-    assert.equal(1 + b.readUIntLE(27, 3), a.h * Math.ceil(a.n / 4), `alto de ${k}`)
+    const cuadros = a.orden ? Math.max(...a.orden) + 1 : a.n
+    assert.equal(1 + b.readUIntLE(24, 3), a.w * Math.min(4, cuadros), `ancho de ${k}`)
+    assert.equal(1 + b.readUIntLE(27, 3), a.h * Math.ceil(cuadros / 4), `alto de ${k}`)
   }
   const sueltas = fs.readdirSync(DIR).filter((f) => !ANIMAS[f.replace('.webp', '')])
   assert.deepEqual(sueltas, [], 'hojas que nadie usa')
@@ -123,6 +124,24 @@ test('si la próxima animación no llegó, sigue la anterior: el personaje nunca
   set.tick(.01)
   assert.match(lienzo(a).dibujos[0][0], /ema-llora/)
   assert.equal(a.cuadro, 0, 'arranca desde el principio aunque haya tardado en cargar')
+})
+
+test('nunca se ven dos cuadros a la vez: al cambiar la mirada no quedan ojos dobles', () => {
+  for (const clave of Object.keys(ANIMAS)) {
+    const { doc, cargar } = navegador()
+    const set = crearAnimas({ doc, base: '/x' })
+    const a = set.actor({ clave })
+    cargar(ANIMAS[clave].hoja || clave)
+    for (let t = 0; t < 5; t += 1 / 60) { set.tick(1 / 60); assert.equal(lienzo(a).dibujos.length, 1, `${clave} a los ${t.toFixed(2)} s`) }
+  }
+})
+
+test('en reposo, pasan de mirar a un lado al otro con un parpadeo en el medio', () => {
+  for (const k of ['valen-quieta', 'ema-quieta', 'kichi-quieto', 'mery-quieto', 'luisa-quieto', 'zelois-quieto', 'martu-quieto', 'cepi-espera']) {
+    const { orden } = ANIMAS[k]
+    const i = orden.indexOf(5)
+    assert.deepEqual(orden.slice(i, i + 4), [5, 2, 3, 6], k)
+  }
 })
 
 test('un gesto puede salir de la hoja de otro sin bajar nada más', () => {
