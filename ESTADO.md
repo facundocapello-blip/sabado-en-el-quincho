@@ -7,8 +7,8 @@
 - Rama de trabajo: `docs/auditoria-integral-2026-12-23` (worktree `proyectos/Sabado-auditoria`), nacida de `docs/continuidad-2026-12-23` (`55bef07`). Solo documentación: no publica ni modifica el juego.
 - Commit base de la saga integrada: `551f8de`. Rollback: etiqueta `estable-20261224b` (`61f76d9`, saga con E1 y E2, sin E3), `estable-20261224` (`d143999`, saga con E1 y sin E2), `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
 - Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
-- **Auditoría de plataforma (24/12): recomendación, seguir en la web y no pasar a Godot.** Informe en `docs/auditoria-2026-12-24/INFORME.md`. Tres mejoras probadas juntas en la rama local `prueba/mejoras-20261224` (`b1377bb`, sin subir ni publicar): asador en su parrilla (cap. 2), unión de `feel/juice-aaa` y `cap5/rig-piloto`, y que apretar todo no gane (cap. 4). Espera la decisión de Facundo sobre cuál va primero, y Lale o Ale para el asador.
-- En curso: nada. La saga al día está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `fix/e3-salida-cap5`, igual a `saga/w1-mapa-y-cap5` en `551f8de`). Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron dos commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
+- **Auditoría de plataforma (24/12): recomendación, seguir en la web y no pasar a Godot.** Informe en `docs/auditoria-2026-12-24/INFORME.md`. Tres mejoras probadas juntas en la rama local `prueba/mejoras-20261224` (`b1377bb`, sin subir ni publicar): asador en su parrilla (cap. 2), unión de `feel/juice-aaa` y `cap5/rig-piloto`, y que apretar todo no gane (cap. 4). Facundo eligió empezar por el asador.
+- **En curso: el asador en su parrilla (cap. 2), listo y SIN publicar.** Espera el OK de Facundo y su decisión Lale o Ale. Detalle abajo. Está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/asador-cap2`, nacida de `saga/w1-mapa-y-cap5` en `551f8de`). Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron dos commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
 
 ### Inventario para retomar (24/12)
 
@@ -22,6 +22,20 @@
 | Asado 0.1.1 | saga/asado | 2f9776d | https://facundocapello-blip.github.io/sabado-en-el-quincho/asado/ |
 | Game feel AAA (no integrado) | feel/juice-aaa | 896a430 | Sin URL propia confirmada |
 | Modo minuto (no integrado) | saga/minuto | 64c551c | Sin URL propia confirmada |
+
+### Asador en su parrilla (24/12): listo, sin publicar
+- Qué cambia: en el cap. 2 el asador está atrás de la mesada. Mira, da vuelta la carne, prueba, festeja lo que sale a punto, se asusta cuando Lois roba o algo humea, y llama a la mesa si ganó. Solo lee los eventos: no cambia reglas, puntajes ni toques. Módulo nuevo `dist/saga/cap2-asador.mjs`; 15 dibujos (267 KB) achicados de `asado/arte/personajes/ale` (`saga/asado`).
+- En el cap. 2 toda la cara de Lale es la del asador (presentación, tarjetita y resultado). El resto de la saga sigue con los dibujos anteriores de `personajes/lale/`. El nombre que se lee sigue siendo «Lale».
+
+| Rama local (sin subir) | Commit | Se publicaría en | Pruebas |
+|---|---|---|---|
+| mejora/asador-cap2 | 9945a85 y 8e5d44a (copia en `cinematicas/`) | saga/w1-mapa-y-cap5 | 157/157 |
+| mejora/asador-w7 | c7985d7 | saga/w7-cinematicas | 164/164 |
+| mejora/asador-astra | b2cf43c | saga/cine-astra | 165/165 |
+| mejora/asador-rig | ea909ab | cap5/rig-piloto | 167/167 |
+
+- Cinco pruebas nuevas y una cambiada fallaban antes y pasan ahora. `estrellas.cjs` en Chrome móvil emulado: 18/18 en la saga, y el cap. 2 en las otras tres copias; en WebKit de escritorio, el cap. 2 de la saga. Fluidez del cap. 2 en Chrome a 844×390: 59,9 cuadros antes, 58,4 con el asador. **Falta iPhone y Android físicos.**
+- Al publicar: etiquetar antes `551f8de` como vuelta atrás, subir las cuatro ramas sin forzar y verificar por HTTPS.
 
 ### E3 publicada (24/12): salida al perder el capítulo 5
 - Qué cambia: la tarjeta de derrota suma «Volver al mapa» como botón secundario; «Revancha» sigue siendo el principal. Perder no suma ni borra estrellas.
