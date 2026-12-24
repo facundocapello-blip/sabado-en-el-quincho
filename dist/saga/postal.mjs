@@ -579,7 +579,7 @@ export function mountPostal({ container, audio, cast, summary, onReplay, onBack 
       root.append(link)
       link.click()
       link.remove()
-      setStatus('Descarga iniciada · PNG de 1280 × 720')
+      setStatus('Postal guardada en tus descargas')
       sfx('shine')
     } catch {
       if (!destroyed) setStatus('No se pudo guardar la postal. Probá de nuevo.', true)
