@@ -472,6 +472,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
       'Elegí de la bandeja y tocá un lugar. Si le falta una sola cosa, tocá el globo directamente.',
       'Cuando Ze Lois pregunte por Luisa, tocá su tarjeta o a él.' + (Boolean(win.matchMedia?.('(pointer: coarse)').matches) ? '' : ' Teclado: 1–4, flechas y Enter. Espacio para responder.'),
     ],
+    ayuda: 'Elegí algo de la bandeja y tocá dónde va. Si Ze Lois pregunta, contestale.',
     cta: '¡A la mesa!',
     stat: s => `${s.score} pts · ×${s.combo}`,
     summary: s => [

@@ -38,7 +38,11 @@ export function createAudio() {
         master = ctx.createGain()
         master.gain.value = .8
         master.connect(ctx.destination)
-        ctx.onstatechange = updateAmbience
+        ctx.onstatechange = () => {
+          // Un resume que termina tarde no puede ganarle a la pausa.
+          if (paused && ctx.state === 'running') ctx.suspend().catch(() => {})
+          else updateAmbience()
+        }
         // iOS: iniciar una fuente muda DENTRO del gesto, no después de un await.
         const prime = ctx.createBufferSource()
         prime.buffer = ctx.createBuffer(1, 1, ctx.sampleRate)
