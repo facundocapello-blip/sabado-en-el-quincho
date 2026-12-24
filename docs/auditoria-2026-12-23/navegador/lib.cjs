@@ -5,6 +5,7 @@ const pw=require(P+'Sabado-mellis-lois/mellis-lois/node_modules/playwright')
 const pwk=()=>require(P+'margoush-3d/node_modules/playwright-core')
 const BASE='https://facundocapello-blip.github.io/sabado-en-el-quincho/'
 const TIPOS={'.mjs':'text/javascript','.js':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.png':'image/png','.glb':'model/gltf-binary','.woff2':'font/woff2'}
+// también acepta una carpeta dist cualquiera, relativa a P: open({ver:'Sabado-x/dist'})
 const DIRS={fix:'Sabado-fix-carne/dist',saga:'Sabado-asador/dist',opus:'Sabado-w7-cinematicas/dist',astra:'Sabado-cine-astra/dist',rig:'Sabado-rig-piloto/dist',feel:'Sabado-feel/dist',minuto:'Sabado-minuto/dist'}
 const LIVE={saga:'dist/',opus:'cinematicas/',astra:'cine-astra/',rig:'rig-piloto/',mellis:'mellis-lois/',asado:'asado/'}
 // instrumentación de solo lectura: expone el estado, no cambia reglas
@@ -21,7 +22,7 @@ async function open({ver='astra',live=false,w=932,h=430,touch=true,dpr=2,engine=
     await page.goto(BASE+LIVE[ver]+pathq,{waitUntil:'load'})
   }
   else{
-    await page.route('https://quincho.test/**',route=>{const u=new URL(route.request().url());const p=decodeURIComponent(u.pathname);const f=path.join(P+DIRS[ver],p.endsWith('/')?p+'index.html':p)
+    await page.route('https://quincho.test/**',route=>{const u=new URL(route.request().url());const p=decodeURIComponent(u.pathname);const f=path.join(P+(DIRS[ver]||ver),p.endsWith('/')?p+'index.html':p)
       if(!fs.existsSync(f))return route.fulfill({status:404,body:''}); let b=fs.readFileSync(f)
       for(const [m,a,c] of [...HOOK,...parche])if(p===m){const s=b.toString();if(!s.includes(a))errs.push('hook ausente '+m);b=s.replaceAll(a,c)}
       route.fulfill({contentType:TIPOS[path.extname(f)]||'application/octet-stream',body:b})})
