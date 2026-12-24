@@ -445,7 +445,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     audio.mapClick()
     closeDialog()
     if (activeHandle) activeHandle.destroy()
-    audio.ambience('game')
+    audio.ambience(chapterId)
     activeChapterId = chapterId
     mapLayer.hidden = true
     stageLayer.hidden = false
