@@ -4,7 +4,7 @@ Actualizado el 24 de diciembre de 2026. El detalle de cada código está en [el 
 
 ## Cómo venimos
 
-De las 31 tareas del plan, 6 están publicadas, 1 está probada en una copia y 2 están en marcha en otra sesión. Las otras 22 no empezaron. El juego se puede jugar entero. Todavía le falta desafío, y nadie lo probó en un celular de verdad.
+De las 31 tareas del plan, 9 están publicadas y 1 está probada en una copia. Las otras 21 no empezaron. El juego se puede jugar entero. Todavía le falta desafío, y nadie lo probó en un celular de verdad.
 
 Nota: 5,4 el 23 de diciembre; 5,5 antes de publicar a Lale en su parrilla. Es criterio de Claude, no una medición con personas.
 
@@ -18,6 +18,8 @@ Nota: 5,4 el 23 de diciembre; 5,5 antes de publicar a Lale en su parrilla. Es cr
 | A2 | Lale está en su parrilla y reacciona. Detalle pendiente: todavía hay unas pinzas que se mueven solas sobre la carne |
 | D1 | En el capítulo 4, apretar todo sin mirar ya no gana: da 1★ |
 | D2 | En el capítulo 5, el camino se elige mirando qué quiere Lois, no leyendo un cartel |
+| V3, E7 y textos | Letra legible, un solo botón principal, y en Campaña la postal espera a los seis capítulos |
+| E4 | La misma pausa en todos los capítulos, también en el 5 |
 
 También se hizo la auditoría completa y la prueba de Godot. Conclusión: seguir en la web.
 
@@ -44,15 +46,14 @@ Cada publicación necesita además su OK.
 
 ### Puede empezar ya, en este orden
 
-1. **E4** · La misma pausa en los capítulos 1, 2, 3, 4 y 6.
-2. **E6** · Sacar el tirón al empezar los capítulos.
-3. **D4** · Capítulo 3: que se pueda errar.
-4. **D5** · Capítulo 6: que lave quien peor cocinó, atajó o sirvió.
-5. **D3, D6 y D7** · Final del capítulo 1, estrellas más exigentes y consecuencias entre capítulos.
-6. **V3, E7 y textos** · Letra legible, un solo botón principal, postal cerrada hasta completar la Campaña y los textos de abajo. Hecho y publicado el 24/12; falta cambiar «Revancha» en el capítulo 5.
-7. **E5** · Reloj fiel en equipos lentos.
-8. **E8, primera parte** · Sumar los efectos y el capítulo 5 articulado. Después, **A5 y V2**: final en la mesa y luz del 3D.
-9. **V1, V4, V6 y V7** · Bordes blancos, sonido, detalles y pantalla completa.
+1. **E6** · Sacar el tirón al empezar los capítulos.
+2. **D4** · Capítulo 3: que se pueda errar.
+3. **D5** · Capítulo 6: que lave quien peor cocinó, atajó o sirvió.
+4. **D3, D6 y D7** · Final del capítulo 1, estrellas más exigentes y consecuencias entre capítulos.
+5. **Texto que quedó** · Revisar «Revancha» en el capítulo 5: la propuesta es «Otra vuelta» en todos.
+6. **E5** · Reloj fiel en equipos lentos.
+7. **E8, primera parte** · Sumar los efectos y el capítulo 5 articulado. Después, **A5 y V2**: final en la mesa y luz del 3D.
+8. **V1, V4, V6 y V7** · Bordes blancos, sonido, detalles y pantalla completa.
 
 Después de la prueba familiar este orden puede cambiar.
 

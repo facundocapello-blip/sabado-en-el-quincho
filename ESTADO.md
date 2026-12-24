@@ -5,13 +5,14 @@
 - Fecha: 2026-12-24
 - Herramienta: Claude Code (Opus 5.6) · auditoría integral, E1, E2, E3, el asador del cap. 2, la regla nueva del cap. 4 (D1) el cap. 5 sin cartel que sople (D2) y la letra, los textos y la postal (V3 y E7) publicados. **Este es el estado general al día de la saga.**
 - Rama de trabajo: `docs/auditoria-integral-2026-12-23` (worktree `proyectos/Sabado-auditoria`), nacida de `docs/continuidad-2026-12-23` (`55bef07`). Solo documentación: no publica ni modifica el juego.
-- Commit base de la saga integrada: `b4223e0`. Rollback: etiqueta `estable-20261224f` (`ae0e561`, saga con D2, antes de V3 y E7), `estable-20261224e` (`cc63db2`, saga con D1, antes de D2), `estable-20261224d` (`8e5d44a`, saga con el asador, antes de D1), `estable-20261224c` (`551f8de`, saga con E1, E2 y E3, sin el asador), `estable-20261224b` (`61f76d9`, saga con E1 y E2, sin E3), `estable-20261224` (`d143999`, saga con E1 y sin E2), `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
+- Commit base de la saga integrada: `18d0d9d`. Rollback: etiqueta `estable-20261224g` (`b4223e0`, saga con V3 y E7, antes de E4), `estable-20261224f` (`ae0e561`, saga con D2, antes de V3 y E7), `estable-20261224e` (`cc63db2`, saga con D1, antes de D2), `estable-20261224d` (`8e5d44a`, saga con el asador, antes de D1), `estable-20261224c` (`551f8de`, saga con E1, E2 y E3, sin el asador), `estable-20261224b` (`61f76d9`, saga con E1 y E2, sin E3), `estable-20261224` (`d143999`, saga con E1 y sin E2), `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
 - Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
 - **Auditoría de plataforma (24/12): recomendación, seguir en la web y no pasar a Godot.** Informe en `docs/auditoria-2026-12-24/INFORME.md`. Tres mejoras probadas juntas en la rama local `prueba/mejoras-20261224` (`b1377bb`, sin subir ni publicar): asador en su parrilla (cap. 2), unión de `feel/juice-aaa` y `cap5/rig-piloto`, y que apretar todo no gane (cap. 4). Facundo eligió empezar por el asador.
 - **Reparto de tareas (24/12): `docs/TAREAS.md`.** Qué está hecho, qué le toca a Facundo, qué le toca a Claude y qué está frenado por una decisión.
 - La saga al día está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/textos-saga`, igual a `saga/w1-mapa-y-cap5` en `b4223e0`).
 - **Publicados el 24/12 con OK de Facundo: V3, E7 y los textos simples** (run `51639258758`). Ramas: `mejora/textos-saga` (`b4223e0`, con `cinematicas/` sincronizada), `mejora/textos-w7` (`62ff695`), `mejora/textos-astra` (`cdf3a74`) y `mejora/textos-rig` (`7d17ddd`). Pruebas: 177, 184, 185 y 187, todas pasan. Chrome: 18/18 en las cuatro. `tests/letra.cjs`: sin problemas en la saga a 844x390 y 932x430, y en w7 y cine-astra a 844x390. WebKit de escritorio: 18/18 en la saga. En vivo: las siete direcciones responden 200, los archivos `.mjs`, `.css` y `.html` de las cuatro copias son idénticos a los de sus ramas, y en Chrome móvil emulado la postal espera en Campaña, abre en Modo libre y no hay errores de consola. `letra.cjs` no se corrió en rig. **Falta iPhone y Android físicos.** Vuelta atrás: `git revert` de los commits en cada rama y `gh workflow run pages.yml --ref saga/cine-astra`.
 - La falla de WebKit en los caps. 2 y 4 (3 partidas guardadas en vez de 4) era de `estrellas.cjs`: salía antes de que se dibujara el cuadro que guarda el resultado. Se reproduce igual en lo publicado y en lo nuevo; ahora espera ese cuadro.
+- **E4 publicada (24/12), según su hilo:** la misma pausa en los capítulos; `saga/pausa.mjs`, prueba en `tests/pausa.cjs`. Commits: `18d0d9d`, `02aeafb` (w7), `032f0cb` (astra) y `ff97481` (rig). **Falta teléfono real.**
 - Queda «Revancha» en `dist/juego.mjs` (cap. 5); `docs/TAREAS.md` propone «Otra vuelta» en todos.
 - **Dibujos nuevos sin integrar:** 8 recortes en `proyectos/quincho-arte/recortes` (Lois 1-4, Luisa 1-2, Mery 1, Martu 1). Leer su `ESTADO.md`. Faltan Luisa 3, Mery 2 y Martu 2; Flow frenó el pedido. Los personajes 3D de `personajes-prueba` son para `hilo-y-boton`, no para este juego.
 
@@ -19,10 +20,10 @@
 
 | Versión | Rama | Commit en GitHub | URL registrada |
 |---|---|---|---|
-| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | b4223e0 | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
-| Cinemáticas Opus | saga/w7-cinematicas | 62ff695 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
-| Cinemáticas Astra y workflow de publicación | saga/cine-astra | cdf3a74 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
-| Cap. 5 piloto rig | cap5/rig-piloto | 7d17ddd | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
+| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | 18d0d9d | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
+| Cinemáticas Opus | saga/w7-cinematicas | 02aeafb | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
+| Cinemáticas Astra y workflow de publicación | saga/cine-astra | 032f0cb | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
+| Cap. 5 piloto rig | cap5/rig-piloto | ff97481 | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
 | Las mellis y Lois 1.1.0 (B por defecto) | saga/mellis-lois | 87241bf | https://facundocapello-blip.github.io/sabado-en-el-quincho/mellis-lois/ |
 | Asado 0.1.1 | saga/asado | 2f9776d | https://facundocapello-blip.github.io/sabado-en-el-quincho/asado/ |
 | Game feel AAA (no integrado) | feel/juice-aaa | 896a430 | Sin URL propia confirmada |
