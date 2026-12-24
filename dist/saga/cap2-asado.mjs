@@ -28,6 +28,7 @@ import { getBackdrop } from './fondos.mjs'
 import { createPausa } from './pausa.mjs'
 import { ASADOR_CSS, createAsador } from './cap2-asador.mjs'
 import { createFeel } from './feel.mjs'
+import { ANIMA_CSS, crearAnimas } from './anima.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
 const FONT_NUNI = new URL('../vendor/nunito-latin-900-normal.woff2', import.meta.url).href
@@ -99,7 +100,7 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 .c2-cepi{right:max(12px,env(safe-area-inset-right));bottom:64px}
 
 /* Medidor de brasas en el fondo sombreado de la parrilla */
-.c2-meter-wrap{position:absolute;z-index:5;left:50%;transform:translateX(-50%);width:min(420px,50vw);text-align:center;pointer-events:none}
+.c2-meter-wrap{position:absolute;z-index:5;left:44.5%;transform:translateX(-50%);width:min(420px,38vw);text-align:center;pointer-events:none}
 .c2-meter-label{display:inline-block;background:#26140ee8;border:2px solid #ffd44388;color:#fff4d2;border-radius:99px;padding:.22em .85em;font:400 .88em/1.1 Lilita,sans-serif;margin-bottom:7px;box-shadow:0 4px 10px #0006;white-space:nowrap}
 .c2-meter{position:relative;height:22px;border-radius:99px;border:3px solid #3f2017;box-shadow:0 4px 12px #0008,inset 0 2px 4px #0007;background:linear-gradient(90deg,#3d2620 0 15%,#9b5c34 15% 45%,#3eb85d 45% 75%,#eb4f28 75%)}
 .c2-meter::before{content:'';position:absolute;top:-3px;bottom:-3px;left:45%;width:30%;border:3px solid #fff8dc;border-radius:99px;box-shadow:0 0 12px #7cff9c88}
@@ -118,7 +119,7 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 .c2-lois{position:absolute;z-index:8;background:transparent;border:0;box-shadow:none!important;padding:0;cursor:pointer;min-width:72px;min-height:72px;transform-origin:50% 100%}
 .c2-lois:active{transform:none}
 .c2-lois:disabled{pointer-events:none}
-.c2-lois img{position:absolute;bottom:0;left:50%;height:100%;width:auto;max-width:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
+.c2-lois .anima{filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
 .c2-lois .c2-tag{position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#ff6a3d,#c93118);color:#fff4d2;border:2.5px solid #fff4d2;border-radius:99px;padding:.18em .65em;font:400 max(12px,.8em)/1 Lilita,sans-serif;box-shadow:0 4px 10px #0007;animation:c2pulse .45s ease-in-out infinite alternate}
 .c2-lois-say{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);white-space:nowrap;background:#fff4d2;color:#49281f;border:2.5px solid #49281f;border-radius:14px;padding:.24em .6em;font:900 max(12px,.74em)/1.1 Nuni,sans-serif;box-shadow:0 4px 10px #0006;pointer-events:none}
 
@@ -196,7 +197,7 @@ const easeOutBack = (t) => {
 
 const NAMES = { zelois: 'Ze Lois', cepi: 'Cepi', lale: 'Lale', lois: 'Lois' }
 const MESADA = 0.815 // borde de la mesada en el fondo, en fracción del alto
-const LOIS_CORTE = 0.833 // dónde termina el cuerpo en «asoma»: de ahí para abajo solo cuelgan las patas
+const LOIS_CORTE = 0.97 // dónde termina el cuerpo en «asoma»: de ahí para abajo solo cuelgan las patas
 const LOIS_SALE = 0.7 // segundos que tarda en irse
 
 export function mountChapter({ container, audio, cast, context = {}, onResult, onFinish, onExit } = {}) {
@@ -276,7 +277,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
   // ---------- Construcción DOM ----------
   const root = el('div', `c2${reduce ? ' c2--rm' : ''}`, { role: 'region', 'aria-label': 'Capítulo 2: Aplauso para el asador' })
-  const style = el('style', '', { text: CSS })
+  const animas = crearAnimas({ doc, base: new URL('./animas', import.meta.url).href, reducido: reduce })
+  const style = el('style', '', { text: ANIMA_CSS + CSS })
   const ambient = el('div', 'c2-ambient', { 'aria-hidden': 'true' })
   const stage = el('div', 'c2-stage')
   const board = el('div', 'c2-board')
@@ -336,7 +338,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
   // Lois se asoma con las patas en la mesada; si lo espantan sale corriendo y si roba se escapa con el botín
   const loisBtn = el('button', 'c2-lois', { type: 'button', 'data-act': 'lois', 'aria-label': 'Lois se acerca a la parrilla: tocalo para distraerlo' })
-  const loisDibujos = { asoma: makeImg(pose('lois', 'asoma'), 'Lois asomándose'), corre: makeImg(pose('lois', 'corre'), ''), roba: makeImg(pose('lois', 'roba'), '') }
+  const lois = Object.fromEntries(['asoma', 'corre', 'roba'].map((n) => [n, animas.actor({ clave: `lois-${n}`, estatico: pose('lois', n), alt: n === 'asoma' ? 'Lois asomándose' : '' })]))
+  const loisDibujos = Object.fromEntries(Object.entries(lois).map(([n, a]) => [n, a.node]))
   loisDibujos.corre.hidden = loisDibujos.roba.hidden = true
   const loisTag = el('span', 'c2-tag', { text: '¡Tocalo!', 'aria-hidden': 'true' })
   const loisSay = el('span', 'c2-lois-say', { text: '¡Guau! (huele a vacío)', 'aria-hidden': 'true' })
@@ -357,7 +360,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   const overlay = el('div', 'c2-overlay')
   const live = el('div', 'c2-sr', { 'aria-live': 'polite' })
 
-  const asador = createAsador({ el, makeImg, url: asadorUrl })
+  const asador = createAsador({ el, animas, estatico: asadorUrl('idle') })
 
   board.append(bgImg, asador.node, vignette, canvas, fireZone, ...cutBtns.values(), meterWrap, boardBadge, fanBtn, loisBtn, pops)
   stage.append(board, cards.lale.card, cards.zelois.card, cards.cepi.card)
@@ -1064,7 +1067,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       loisBtn.style.transform = ''
       loisDibujos.asoma.style.clipPath = sube < 1 ? `inset(-20% -20% ${(100 * (1 - LOIS_CORTE) + riseY).toFixed(1)}% -20%)` : ''
       loisDibujos.asoma.style.transformOrigin = `50% ${LOIS_CORTE * 100}%`
-      loisDibujos.asoma.style.transform = `translate(-50%,${riseY.toFixed(1)}%) scale(${izq ? 1 : -1},${respira.toFixed(3)})`
+      loisDibujos.asoma.style.transform = `translateY(${riseY.toFixed(1)}%) scale(${izq ? 1 : -1},${respira.toFixed(3)})`
       if (game.lois.side === 'left') {
         loisSay.style.left = '4px'
         loisSay.style.right = 'auto'
@@ -1081,9 +1084,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       const salto = reduce ? 0 : Math.abs(Math.sin(u * Math.PI * 2)) * lw * 0.22
       loisBtn.style.left = `${Math.round(lerp(loisView.exitFromX, izq ? -lw * 1.9 : L.bw + lw * 0.9, u * u * (1.6 - 0.6 * u)))}px`
       loisBtn.style.transform = `translate3d(0,${Math.round(-salto)}px,0)`
-      // «corre» mira a la izquierda y «roba» a la derecha
-      loisDibujos.corre.style.transform = `translateX(-50%) scale(${izq ? 0.86 : -0.86},.86)`
-      loisDibujos.roba.style.transform = `translateX(-50%) scale(${izq ? -0.95 : 0.95},.95)`
+      // Los dos dibujos miran a la derecha
+      loisDibujos.corre.style.transform = loisDibujos.roba.style.transform = `scaleX(${izq ? -1 : 1})`
     }
     const loisDibujo = loisOn ? 'asoma' : loisView.steal ? 'roba' : 'corre'
     for (const [name, img] of Object.entries(loisDibujos)) img.hidden = name !== loisDibujo
@@ -1157,7 +1159,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     ctx.restore()
   }
 
-  function drawWindAndFan() {
+  function drawWind() {
     const { bw, bh } = L
     // Ráfagas curvas de aire al abanicar
     for (let i = windGusts.length - 1; i >= 0; i--) {
@@ -1180,35 +1182,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         ctx.quadraticCurveTo(x0 + len * 0.5, y0 - 12 * (1 - u), x0 + len, y0 + k * 5)
         ctx.stroke()
       }
-      ctx.restore()
-    }
-
-    // Abanico Pixar animado inclinándose sobre el frente de las brasas al pulsar
-    const swingT = now - fanSwingAt
-    if (game?.phase === 'fuego' && swingT >= 0 && swingT < 0.34) {
-      const u = swingT / 0.34
-      // Anticipación corta (0..0.22) -> golpe rápido (0.22..0.55) -> recuperación (0.55..1)
-      let ang = 0.25
-      let scale = 1
-      if (u < 0.22) {
-        const k = u / 0.22
-        ang = lerp(0.25, 0.72, k)
-        scale = lerp(1, 0.94, k)
-      } else if (u < 0.55) {
-        const k = (u - 0.22) / 0.33
-        ang = lerp(0.72, -0.58, easeOutCubic(k))
-        scale = lerp(0.94, 1.12, Math.sin(k * Math.PI))
-      } else {
-        const k = (u - 0.55) / 0.45
-        ang = lerp(-0.58, 0.25, easeOutCubic(k))
-      }
-      const im = propImgs.abanico
-      const sz = bw * 0.13
-      ctx.save()
-      ctx.translate(bw * 0.65, bh * 0.87)
-      ctx.rotate(ang)
-      ctx.scale(scale, scale)
-      drawImgCentered(im, -sz * 0.18, -sz * 0.34, sz * 0.76, sz)
       ctx.restore()
     }
   }
@@ -1495,7 +1468,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     drawLiveEmbers(heatN)
     drawServedBoard()
     drawActiveCuts()
-    drawWindAndFan()
+    drawWind()
     drawTongsFx()
     drawParticles()
 
@@ -1524,6 +1497,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     // Pausa de impacto: el juego va lento y después recupera ese tiempo;
     // temblor y partículas siguen en tiempo real.
     const dt = feel.advance(rawDt)
+    animas.tick(dt)
 
     if (mode === 'play' && game) {
       step(game, dt)
@@ -1582,6 +1556,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     destroy() {
       if (destroyed) return
       destroyed = true
+      animas.destruir()
       feel.destroy()
       ac.abort()
       ro?.disconnect?.()

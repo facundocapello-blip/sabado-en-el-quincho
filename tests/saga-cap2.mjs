@@ -291,7 +291,7 @@ test('el payload de onFinish respeta el contrato y sobrevive a normalizeResult',
 // ---------------------------------------------------------------------------
 import { mountChapter } from '../dist/saga/cap2-asado.mjs'
 import { createCastHelper } from '../dist/saga/elenco.mjs'
-import { POSES, reaccion } from '../dist/saga/cap2-asador.mjs'
+import { GESTOS, reaccion } from '../dist/saga/cap2-asador.mjs'
 
 function makeFakeDom({ width = 1280, height = 720, reduceMotion = false, imagenes = false } = {}) {
   const listeners = new Set()
@@ -541,14 +541,12 @@ test('vista: el corte se sigue viendo después de darlo vuelta', () => {
   handle.destroy()
 })
 
-// Pose que se ve del asador; falla si no hay exactamente una.
+// Gesto que está haciendo el asador.
 function poseAsador(dom) {
   const asador = dom.find((n) => n._cls?.has('c2-asador'))
   assert.ok(asador, 'falta el asador en su parrilla')
-  const visibles = []
-  dom.find((n) => { if (n.tagName === 'IMG' && n._cls.has('ve')) visibles.push(n.attrs.src); return false }, asador)
-  assert.equal(visibles.length, 1, 'tiene que verse una sola pose')
-  return visibles[0].match(/asador\/([^/]+)\.webp/)[1]
+  const dibujo = dom.find((n) => n._cls?.has('anima'), asador)
+  return Object.keys(GESTOS).find((g) => GESTOS[g] === dibujo.attrs['data-anima'])
 }
 
 test('vista: el asador está atrás de la mesada y no molesta al jugar', () => {
@@ -561,7 +559,7 @@ test('vista: el asador está atrás de la mesada y no molesta al jugar', () => {
   assert.match(dom.find((n) => n.tagName === 'STYLE').textContent, /\.c2-asador\{[^}]*pointer-events:none/)
   dom.fire(dom.byAct('start'), 'click')
   dom.frames(1)
-  assert.match(poseAsador(dom), /^(idle|2-mirando)/)
+  assert.equal(poseAsador(dom), 'mira')
   handle.destroy()
 })
 
@@ -575,9 +573,24 @@ test('vista: el asador da vuelta la carne cuando la da vuelta el jugador', () =>
     dom.fire(dom.byAct('cut-chorizo'), 'pointerdown')
   }
   dom.frames(0.05)
-  assert.match(poseAsador(dom), /^3-dando-vuelta/)
+  assert.equal(poseAsador(dom), 'vuelta')
   dom.frames(1.5)
-  assert.doesNotMatch(poseAsador(dom), /^3-dando-vuelta/, 'después vuelve a mirar')
+  assert.notEqual(poseAsador(dom), 'vuelta', 'después vuelve a mirar')
+  handle.destroy()
+})
+
+test('vista: el asador abanica cuando abanica el jugador y echa a Lois cuando se asoma', () => {
+  const { dom, handle } = mountFake()
+  dom.fire(dom.byAct('start'), 'click')
+  dom.frames(0.6)
+  dom.fire(dom.byAct('fan'), 'pointerdown')
+  dom.frames(0.05)
+  assert.equal(poseAsador(dom), 'apantalla')
+  dom.frames(2)
+  assert.equal(poseAsador(dom), 'mira')
+  const vistas = new Set()
+  for (let i = 0; i < 600 && !vistas.has('echa'); i++) { dom.frames(0.1); if (!dom.byAct('lois').hidden) vistas.add(poseAsador(dom)) }
+  assert.ok(vistas.has('echa'), 'no echó a Lois')
   handle.destroy()
 })
 
@@ -587,13 +600,13 @@ test('vista: el asador se asusta, se lamenta y empieza tranquilo en «Otra vuelt
   const vistas = new Set()
   while (!dom.byAct('again')) {
     dom.frames(0.1)
-    vistas.add(poseAsador(dom).replace(/_[ab]$/, ''))
+    vistas.add(poseAsador(dom))
   }
-  assert.ok(vistas.has('5-panico'), 'no se asustó aunque Lois robó')
-  assert.ok(vistas.has('6-quemado'), 'no se lamentó aunque se quemó un corte')
+  assert.ok(vistas.has('panico'), 'no se asustó aunque Lois robó')
+  assert.ok(vistas.has('quemado'), 'no se lamentó aunque se quemó un corte')
   dom.fire(dom.byAct('again'), 'click')
   dom.frames(0.5)
-  assert.match(poseAsador(dom), /^(idle|2-mirando)/)
+  assert.equal(poseAsador(dom), 'mira')
   handle.destroy()
 })
 
@@ -619,10 +632,9 @@ test('vista: Lois se asoma, sale corriendo si lo espantan y se escapa con el bot
   const visto = (dom) => {
     const btn = dom.byAct('lois')
     if (btn.hidden) return ''
-    const imgs = []
-    dom.find((n) => { if (n.tagName === 'IMG' && !n.hidden && !n._cls.has('c2-sr')) imgs.push(n.attrs.src); return false }, btn)
-    assert.equal(imgs.length, 1, 'tiene que verse un solo dibujo de Lois')
-    return imgs[0].match(/lois\/([^/]+)\.webp/)?.[1]
+    const dibujos = btn.children.filter((n) => n._cls?.has('anima') && !n.hidden)
+    assert.equal(dibujos.length, 1, 'tiene que verse un solo dibujo de Lois')
+    return dibujos[0].attrs['data-anima'].replace('lois-', '')
   }
   for (const [espantar, salida] of [[true, 'corre'], [false, 'roba']]) {
     const { dom, handle } = mountFake()
@@ -648,10 +660,8 @@ test('vista: si Lois comió primero, la tarjeta final lo muestra relamiéndose',
   handle.destroy()
 })
 
-test('los dibujos del asador existen, son WebP válidos y pesan menos de 40 KB cada uno', () => {
-  const nombres = new Set([...Object.values(POSES).flat(), 'retrato'])
-  assert.equal(nombres.size, 15)
-  for (const n of nombres) {
+test('el dibujo de arranque y el retrato del asador existen y son livianos', () => {
+  for (const n of ['idle', 'retrato']) {
     const b = fs.readFileSync(path.join(CAP2_PROPS_DIR, 'asador', `${n}.webp`))
     assert.equal(b.toString('latin1', 0, 4) + b.toString('latin1', 8, 12), 'RIFFWEBP', n)
     assert.ok(b.length < 40 * 1024, `${n} pesa ${b.length}`)
