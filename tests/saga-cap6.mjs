@@ -514,6 +514,7 @@ test('cap6 vista: partida entera con teclado; onFinish espera a «¡Seguir!» y 
   }
   const seguir = g.dom.byAct('seguir')
   assert.ok(seguir, 'falta el botón ¡Seguir!')
+  assert.equal(g.dom.byAct('again').textContent, 'Otra vuelta', 'mismo nombre que en los demás capítulos')
   assert.equal(g.audio.count('fanfare'), 1)
   g.dom.frames(3)
   assert.equal(g.finished.length, 0, 'no debe terminar solo')
@@ -710,7 +711,7 @@ test('postal vista: descarga el PNG con el nombre pactado y libera la URL', asyn
   assert.equal(link.download, 'sabado-en-el-quincho-postal.png')
   assert.match(link.href, /^blob:/)
   assert.equal(g.urls.blob.type, 'image/png')
-  assert.match(g.dom.byCls('pf-status').textContent, /descarga iniciada/i)
+  assert.equal(g.dom.byCls('pf-status').textContent, 'Postal guardada en tus descargas')
   assertClean(g)
   assert.equal(g.urls.open.size, 0, 'quedó una URL de blob sin liberar')
 })

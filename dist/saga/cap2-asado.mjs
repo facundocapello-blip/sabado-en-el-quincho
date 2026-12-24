@@ -78,7 +78,7 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 .c2-icon{width:48px;height:48px;padding:0;flex:none;border-radius:50%}
 .c2-icon svg{width:25px;height:25px}
 .c2-title{flex:1;min-width:0;text-align:center;font:400 clamp(18px,4vh,30px)/1 Lilita,sans-serif;color:#fff4d2;-webkit-text-stroke:.13em #49281f;paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:drop-shadow(0 .07em #5b2817)}
-.c2-title small{color:#ffd443;font-size:.64em;margin-right:.35em}
+.c2-title small{color:#ffd443;font-size:max(12px,.64em);margin-right:.35em}
 .c2-clock{flex:none;min-width:5.9em;height:42px;border-radius:99px;background:#2a1711e8;border:2.5px solid #ffd44388;color:#fff4d2;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 .85em;font-size:.88em;box-shadow:0 4px 10px #0006;font-variant-numeric:tabular-nums}
 .c2-clock.is-low{background:#a62f1bf2;border-color:#ffe37c;animation:c2pulse .55s ease-in-out infinite alternate}
 
@@ -91,8 +91,8 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 .c2-avatar{width:clamp(40px,6.8vh,54px);height:clamp(40px,6.8vh,54px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#f5dfb0 100%);border:2.5px solid #fff4d2;overflow:hidden;flex:none;display:grid;place-items:center;box-shadow:0 3px 8px #0006}
 .c2-avatar img{width:92%;height:92%;object-fit:contain;display:block}
 .c2-cast-copy{min-width:0;line-height:1.15}
-.c2-cast-name{display:block;font:400 .76em/1 Lilita,sans-serif;color:#ffd443;letter-spacing:.02em}
-.c2-cast-line{display:block;font-size:.76em;color:#fff4d2;white-space:normal;overflow-wrap:break-word}
+.c2-cast-name{display:block;font:400 max(12px,.76em)/1 Lilita,sans-serif;color:#ffd443;letter-spacing:.02em}
+.c2-cast-line{display:block;font-size:max(12px,.76em);color:#fff4d2;white-space:normal;overflow-wrap:break-word}
 .c2-lale-dock{left:max(12px,env(safe-area-inset-left));top:66px}
 .c2-zelois{left:max(12px,env(safe-area-inset-left));bottom:16px}
 .c2-cepi{right:max(12px,env(safe-area-inset-right));bottom:64px}
@@ -117,8 +117,8 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 .c2-lois{position:absolute;z-index:8;background:transparent;border:0;box-shadow:none!important;padding:0;cursor:pointer;min-width:72px;min-height:72px;transform-origin:50% 100%}
 .c2-lois:active{transform:none}
 .c2-lois img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 8px 12px rgba(0,0,0,.65))}
-.c2-lois .c2-tag{position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#ff6a3d,#c93118);color:#fff4d2;border:2.5px solid #fff4d2;border-radius:99px;padding:.18em .65em;font:400 .8em/1 Lilita,sans-serif;box-shadow:0 4px 10px #0007;animation:c2pulse .45s ease-in-out infinite alternate}
-.c2-lois-say{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);white-space:nowrap;background:#fff4d2;color:#49281f;border:2.5px solid #49281f;border-radius:14px;padding:.24em .6em;font:900 .74em/1.1 Nuni,sans-serif;box-shadow:0 4px 10px #0006;pointer-events:none}
+.c2-lois .c2-tag{position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#ff6a3d,#c93118);color:#fff4d2;border:2.5px solid #fff4d2;border-radius:99px;padding:.18em .65em;font:400 max(12px,.8em)/1 Lilita,sans-serif;box-shadow:0 4px 10px #0007;animation:c2pulse .45s ease-in-out infinite alternate}
+.c2-lois-say{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);white-space:nowrap;background:#fff4d2;color:#49281f;border:2.5px solid #49281f;border-radius:14px;padding:.24em .6em;font:900 max(12px,.74em)/1.1 Nuni,sans-serif;box-shadow:0 4px 10px #0006;pointer-events:none}
 
 /* Popups flotantes y banners */
 .c2-pops{position:absolute;inset:0;z-index:9;pointer-events:none}
@@ -129,7 +129,7 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 .c2-banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:400 clamp(30px,8.5vh,66px)/1 Lilita,sans-serif;color:#ffd443;-webkit-text-stroke:.12em #49281f;paint-order:stroke fill;white-space:nowrap;animation:c2banner 1.25s cubic-bezier(.2,1.2,.35,1) forwards;filter:drop-shadow(0 .08em #5b2817) drop-shadow(0 12px 24px #0008)}
 
 /* Indicador de tabla servida a la izquierda */
-.c2-board-badge{position:absolute;z-index:5;background:#26140ee0;border:2px solid #ffd44388;color:#ffd443;border-radius:99px;padding:.2em .7em;font:400 .76em/1 Lilita,sans-serif;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 4px 10px #0006;white-space:nowrap}
+.c2-board-badge{position:absolute;z-index:5;background:#26140ee0;border:2px solid #ffd44388;color:#ffd443;border-radius:99px;padding:.2em .7em;font:400 max(12px,.76em)/1 Lilita,sans-serif;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 4px 10px #0006;white-space:nowrap}
 
 /* Overlays de intro y cierre */
 .c2-overlay{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(12,28,22,.74);backdrop-filter:blur(3px);padding:64px 14px 64px}
@@ -140,14 +140,14 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 .c2-card p{margin:.24em 0;font-size:.9em}
 .c2-card ol{margin:.28em 0;padding-left:1.25em;font-size:.88em}
 .c2-card li{margin:.16em 0}
-.c2-kicker{font:400 .78em Lilita,sans-serif;color:#2f6f58;letter-spacing:.04em}
-.c2-badge{display:inline-block;background:#2f6f58;color:#fff4d2;border-radius:99px;padding:.18em .7em;font-size:.78em;margin-top:.25em}
+.c2-kicker{font:400 max(12px,.78em) Lilita,sans-serif;color:#2f6f58;letter-spacing:.04em}
+.c2-badge{display:inline-block;background:#2f6f58;color:#fff4d2;border-radius:99px;padding:.18em .7em;font-size:max(12px,.78em);margin-top:.25em}
 .c2-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:.65em}
 .c2-actions .c2-btn{min-height:50px;font-size:1.05em}
 .c2-stars{font:400 clamp(30px,7vh,54px)/1 Lilita,sans-serif;color:#d9c59a;letter-spacing:.06em}
 .c2-stars span{display:inline-block}
 .c2-stars .on{color:#ffd443;-webkit-text-stroke:.06em #49281f;animation:c2star .48s cubic-bezier(.34,1.56,.64,1) backwards}
-.c2-chip{display:inline-block;background:#49281f;color:#fff4d2;border-radius:99px;padding:.16em .65em;margin:.22em .25em 0 0;font-size:.78em}
+.c2-chip{display:inline-block;background:#49281f;color:#fff4d2;border-radius:99px;padding:.16em .65em;margin:.22em .25em 0 0;font-size:max(12px,.78em)}
 .c2-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 @keyframes c2pop{0%{opacity:0;transform:translate(-50%,-25%) scale(.45)}18%{opacity:1;transform:translate(-50%,-68%) scale(1.14)}34%{transform:translate(-50%,-82%) scale(1)}100%{opacity:0;transform:translate(-50%,-185%) scale(.96)}}
@@ -159,17 +159,18 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 
 @media (max-height:460px){
   .c2-hud{gap:7px;padding-top:max(6px,env(safe-area-inset-top))}
-  .c2-clock{height:38px;font-size:.82em}
+  .c2-clock{height:38px;font-size:max(12px,.82em)}
   .c2-lale-dock{top:56px}
   .c2-cast-card{padding:3px 9px 3px 3px;gap:6px;max-width:min(220px,31vw)}
   .c2-cast-card.is-right{padding:3px 3px 3px 9px}
   .c2-avatar{width:34px;height:34px}
-  .c2-cast-name,.c2-cast-line{font-size:11px}
-  .c2-meter-label{font-size:11.5px;padding:.16em .7em;margin-bottom:4px}
+  .c2-cast-name,.c2-cast-line{font-size:12px}
+  .c2-meter-label{font-size:12px;padding:.16em .7em;margin-bottom:4px}
   .c2-meter{height:16px}
   .c2-fan{min-height:46px;padding:4px 12px 4px 6px}
   .c2-fan img{width:32px;height:32px}
   .c2-overlay{padding:52px 12px 58px}
+  .c2-cast-card.is-quiet{transform:none}
 }
 .c2--rm .c2-pop,.c2--rm .c2-banner{animation-name:c2fade}
 .c2--rm .c2-card,.c2--rm .c2-stars .on,.c2--rm .c2-clock.is-low,.c2--rm .c2-lois .c2-tag{animation:none}
@@ -800,9 +801,10 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       el('p', '', { text: 'Lale prende la parrilla del quincho. ¡Ayudalo a sacar los 4 cortes a punto sobre la tabla!' }),
     )
     const list = el('ol')
+    const touch = Boolean(win.matchMedia?.('(pointer: coarse)').matches)
     list.append(
-      el('li', '', { text: 'Abanicá las brasas con ritmo (o Espacio) para dejar la aguja en la zona verde.' }),
-      el('li', '', { text: 'Tocá cada corte (o teclas 1–4) cuando brille en dorado para darlo vuelta y llevarlo a la tabla.' }),
+      el('li', '', { text: `Abanicá las brasas con ritmo${touch ? '' : ' (o Espacio)'} para dejar la aguja en la zona verde.` }),
+      el('li', '', { text: `Tocá cada corte${touch ? '' : ' (o teclas 1–4)'} cuando brille en dorado para darlo vuelta y llevarlo a la tabla.` }),
       el('li', '', { text: 'Si Lois asoma el hocico, ¡tocalo antes de que se robe un corte!' }),
     )
     body.append(list)

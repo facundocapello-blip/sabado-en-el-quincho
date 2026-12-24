@@ -102,7 +102,7 @@ const CSS = `
 .c6-icon{width:48px;height:48px;padding:0;flex:none;border-radius:50%}
 .c6-icon svg{width:25px;height:25px}
 .c6-title{flex:1;min-width:0;text-align:center;font:400 clamp(18px,4vh,30px)/1.15 Lilita,sans-serif;color:#fff4d2;-webkit-text-stroke:.13em #49281f;paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:drop-shadow(0 .07em #0005)}
-.c6-title small{color:#ffd443;font-size:.64em;margin-right:.35em}
+.c6-title small{color:#ffd443;font-size:max(12px,.64em);margin-right:.35em}
 .c6-clock{flex:none;min-width:4.6em;height:42px;border-radius:99px;background:#2a1711e8;border:2.5px solid #ffd44388;color:#fff4d2;display:inline-flex;align-items:center;justify-content:center;padding:0 .85em;font-size:.88em;box-shadow:0 4px 10px #0006;font-variant-numeric:tabular-nums}
 .c6-clock.is-low{background:#a62f1bf2;border-color:#ffe37c;animation:c6pulse .55s ease-in-out infinite alternate}
 
@@ -115,8 +115,8 @@ const CSS = `
 .c6-avatar{width:clamp(40px,6.8vh,54px);height:clamp(40px,6.8vh,54px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#f5dfb0 100%);border:2.5px solid #fff4d2;overflow:hidden;flex:none;display:grid;place-items:center;box-shadow:0 3px 8px #0006}
 .c6-avatar img{width:92%;height:92%;object-fit:contain;display:block}
 .c6-cast-copy{min-width:0;line-height:1.15}
-.c6-cast-name{display:block;font:400 .76em/1 Lilita,sans-serif;color:#ffd443;letter-spacing:.02em}
-.c6-cast-line{display:block;font-size:.76em;overflow-wrap:break-word}
+.c6-cast-name{display:block;font:400 max(12px,.76em)/1 Lilita,sans-serif;color:#ffd443;letter-spacing:.02em}
+.c6-cast-line{display:block;font-size:max(12px,.76em);overflow-wrap:break-word}
 .c6-cepi,.c6-lale{left:max(12px,env(safe-area-inset-left))}
 .c6-facu,.c6-zelois{right:max(12px,env(safe-area-inset-right))}
 .c6-cast-card{top:72px}
@@ -130,7 +130,7 @@ const CSS = `
 .c6-meter-bar{height:16px;border-radius:99px;border:3px solid #3f2017;background:#5b3a22;box-shadow:0 3px 8px #0007,inset 0 2px 3px #0006;overflow:hidden}
 .c6-meter-fill{height:100%;width:0;border-radius:99px;background:linear-gradient(180deg,#bff1ff,#5fc4e8);transition:width .1s linear}
 .c6-meter.is-ready .c6-meter-fill{background:linear-gradient(180deg,#ffe98a,#ffc933)}
-.c6-pill{position:absolute;z-index:5;transform:translate(-50%,-50%);background:#26140ee8;border:2px solid #ffd44388;color:#ffd443;border-radius:99px;padding:.26em .8em;font:400 .84em/1.1 Lilita,sans-serif;pointer-events:none;box-shadow:0 4px 10px #0006;white-space:nowrap}
+.c6-pill{position:absolute;z-index:5;transform:translate(-50%,-50%);background:#26140ee8;border:2px solid #ffd44388;color:#ffd443;border-radius:99px;padding:.26em .8em;font:400 max(12px,.84em)/1.1 Lilita,sans-serif;pointer-events:none;box-shadow:0 4px 10px #0006;white-space:nowrap}
 .c6-rack{position:static;transform:none;display:inline-flex;align-items:center;height:42px;flex:none;color:#fff4d2;background:var(--forest,#153d34);border-color:#ffdf7f;pointer-events:none}
 .c6-rinse-tag{background:linear-gradient(180deg,#ffe46b,#ffc933);border-color:#49281f;color:#49281f;font-size:1.05em;animation:c6tag .5s ease-in-out infinite alternate}
 
@@ -154,13 +154,13 @@ const CSS = `
 .c6-card p{margin:.24em 0;font-size:.9em}
 .c6-card ol{margin:.28em 0;padding-left:1.25em;font-size:.88em}
 .c6-card li{margin:.16em 0}
-.c6-kicker{font:400 .78em Lilita,sans-serif;color:#2f6f58;letter-spacing:.04em}
+.c6-kicker{font:400 max(12px,.78em) Lilita,sans-serif;color:#2f6f58;letter-spacing:.04em}
 .c6-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:.65em}
 .c6-actions .c6-btn{min-height:50px;font-size:1.05em}
 .c6-stars{font:400 clamp(30px,7vh,54px)/1 Lilita,sans-serif;color:#d9c59a;letter-spacing:.06em}
 .c6-stars span{display:inline-block}
 .c6-stars .on{color:#ffd443;-webkit-text-stroke:.06em #49281f;animation:c6star .48s cubic-bezier(.34,1.56,.64,1) backwards}
-.c6-chip{display:inline-block;background:#49281f;color:#fff4d2;border-radius:99px;padding:.16em .65em;margin:.22em .25em 0 0;font-size:.78em}
+.c6-chip{display:inline-block;background:#49281f;color:#fff4d2;border-radius:99px;padding:.16em .65em;margin:.22em .25em 0 0;font-size:max(12px,.78em)}
 .c6-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 @keyframes c6pop{
@@ -176,12 +176,12 @@ const CSS = `
 
 @media (max-height:460px){
   .c6-hud{gap:7px;padding-top:max(6px,env(safe-area-inset-top))}
-  .c6-clock{height:38px;font-size:.82em}
+  .c6-clock{height:38px;font-size:max(12px,.82em)}
   .c6-cast-card{top:63px}
   .c6-cast-card{padding:2px 9px 2px 2px;gap:6px;max-width:min(236px,29vw)}
   .c6-cast-card.is-right{padding:2px 2px 2px 9px}
   .c6-avatar{width:34px;height:34px}
-  .c6-cast-name,.c6-cast-line{font-size:11px}
+  .c6-cast-name,.c6-cast-line{font-size:12px}
   .c6-meter{gap:2px}
   .c6-meter-label{font-size:13px}
   .c6-meter-bar{height:12px;border-width:2px}
@@ -810,7 +810,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       stars,
       el('p', '', { text: note }),
       chips,
-      actionRow(seguir, button('again', 'Otra tanda', false, startPlay)),
+      actionRow(seguir, button('again', 'Otra vuelta', false, startPlay)),
     ])
     seguir.focus({ preventScroll: true })
   }

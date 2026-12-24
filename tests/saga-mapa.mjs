@@ -5,7 +5,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createSession, CHAPTERS } from '../dist/saga/contrato.mjs'
-import { MAP_PINS, buildMapViewModel, pickSpotlightQuote, probeAvailableModules } from '../dist/saga/mapa.mjs'
+import { MAP_PINS, bootSaga, buildMapViewModel, pickSpotlightQuote, probeAvailableModules } from '../dist/saga/mapa.mjs'
 import { FONDOS, getBackdrop } from '../dist/saga/fondos.mjs'
 import { computeCap5Result } from '../dist/juego.mjs'
 
@@ -201,5 +201,77 @@ test('mapa: señalética de ancho 29% sobre el camino, sin choques ni invasión 
         assert.ok(apart >= .29 * board || Math.abs(y - other.y) / 100 * height >= 2 * halfHeight)
       }
     })
+  }
+})
+
+// DOM mínimo para arrancar el mapa en Node: guarda el HTML y entrega un nodo por selector.
+function fakeElement() {
+  const found = new Map()
+  let html = ''
+  return {
+    hidden: false,
+    get innerHTML() { return html },
+    set innerHTML(value) { html = value; found.clear() },
+    append() {}, remove() {}, setAttribute() {}, addEventListener() {}, focus() {},
+    replaceChildren() { html = ''; found.clear() },
+    contains: () => false,
+    querySelector(selector) {
+      if (!found.has(selector)) found.set(selector, fakeElement())
+      return found.get(selector)
+    },
+    querySelectorAll: () => [],
+  }
+}
+
+test('E7: en Campaña la postal avisa cuántos capítulos faltan y no se abre; en modo libre, sí', async () => {
+  const original = { window: globalThis.window, document: globalThis.document }
+  const created = []
+  let opened = 0
+  globalThis.window = { addEventListener() {} }
+  globalThis.document = {
+    createElement() { const node = fakeElement(); created.push(node); return node },
+    addEventListener() {},
+    getElementById: () => null,
+  }
+  try {
+    const app = await bootSaga({
+      root: fakeElement(),
+      importer: async (path) => {
+        if (path.endsWith('postal.mjs')) return { mountPostal: () => { opened++; return { destroy() {} } } }
+        throw new Error('sin capítulos en esta prueba')
+      },
+    })
+    const layer = (name) => created.find((node) => node.className === name)
+    const map = layer('saga-map'), stage = layer('saga-stage'), dialog = layer('saga-dialog')
+    const click = (node, selector) => node.querySelector(selector).onclick()
+    const finish = (id) => app.session.recordFinish(id, { stars: 1, medal: 'Prueba' })
+
+    click(map, '#map-postal')
+    assert.equal(opened, 1, 'el modo libre abre la postal como siempre')
+    app.exitActiveStage()
+
+    click(map, '#map-mode')
+    click(map, '#map-postal')
+    assert.equal(opened, 1, 'en Campaña sin capítulos no se abre')
+    assert.equal(stage.hidden, true)
+    assert.equal(dialog.hidden, false)
+    assert.match(dialog.innerHTML, /Te faltan 6 capítulos/)
+    click(dialog, '#gate-close')
+    assert.equal(dialog.hidden, true)
+
+    for (const id of ['cap1', 'cap2', 'cap3', 'cap4', 'cap5']) finish(id)
+    click(map, '#map-postal')
+    assert.match(dialog.innerHTML, /Te falta 1 capítulo /)
+    assert.equal(opened, 1)
+
+    finish('cap6')
+    click(map, '#map-postal')
+    assert.equal(opened, 2, 'con los seis completos se abre')
+    app.destroy()
+  } finally {
+    for (const [key, value] of Object.entries(original)) {
+      if (value === undefined) delete globalThis[key]
+      else globalThis[key] = value
+    }
   }
 })

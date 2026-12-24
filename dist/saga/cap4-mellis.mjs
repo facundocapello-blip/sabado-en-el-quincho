@@ -98,13 +98,13 @@ const CSS = `
 .c4-icon{width:48px;height:48px;padding:0;flex:none;border-radius:50%}
 .c4-icon svg{width:25px;height:25px}
 .c4-title{flex:1;min-width:0;text-align:center;font:400 clamp(18px,4vh,30px)/1.15 Lilita,sans-serif;color:#fff4d2;-webkit-text-stroke:.13em #49281f;paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:drop-shadow(0 .07em #5b2817)}
-.c4-title small{color:#ffd443;font-size:.64em;margin-right:.35em}
+.c4-title small{color:#ffd443;font-size:max(12px,.64em);margin-right:.35em}
 .c4-clock{flex:none;min-width:4.4em;height:42px;border-radius:99px;background:#2a1711e8;border:2.5px solid #ffd44388;display:inline-flex;align-items:center;justify-content:center;padding:0 .85em;font-size:.95em;box-shadow:0 4px 10px #0006;font-variant-numeric:tabular-nums}
 .c4-clock.is-low{background:#a62f1bf2;border-color:#ffe37c;animation:c4pulse .55s ease-in-out infinite alternate}
 
 /* Contadores arriba-izquierda */
 .c4-tally{position:absolute;z-index:6;left:max(12px,env(safe-area-inset-left));top:68px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
-.c4-count{background:#2a1711e0;border:2px solid #ffd44388;border-radius:99px;padding:.24em .75em;font:400 .8em/1.1 Lilita,sans-serif;box-shadow:0 4px 10px #0005;white-space:nowrap}
+.c4-count{background:#2a1711e0;border:2px solid #ffd44388;border-radius:99px;padding:.24em .75em;font:400 max(12px,.8em)/1.1 Lilita,sans-serif;box-shadow:0 4px 10px #0005;white-space:nowrap}
 .c4-count b{color:#ffd443;font-weight:400;margin-left:.3em}
 
 /* Tarjetas-reacción del elenco */
@@ -117,8 +117,8 @@ const CSS = `
 .c4-kichi .c4-avatar img{width:100%;height:100%;object-fit:cover;object-position:50% 15%;transform:scale(1.12);transform-origin:50% 22%}
 .c4-kichi.is-mood-pop .c4-avatar{animation:c4moodpop .34s cubic-bezier(.22,1.4,.36,1)}
 .c4-cast-copy{min-width:0;line-height:1.15}
-.c4-cast-name{display:block;font:400 .78em/1 Lilita,sans-serif;color:#ffd443;letter-spacing:.02em}
-.c4-cast-line{display:block;font-size:.76em;white-space:normal;overflow-wrap:break-word}
+.c4-cast-name{display:block;font:400 max(12px,.78em)/1 Lilita,sans-serif;color:#ffd443;letter-spacing:.02em}
+.c4-cast-line{display:block;font-size:max(12px,.76em);white-space:normal;overflow-wrap:break-word}
 .c4-mery{left:max(12px,env(safe-area-inset-left));bottom:16px;max-width:min(242px,22.5vw);transform-origin:0 100%}
 .c4-kichi{right:max(12px,env(safe-area-inset-right));top:68px;width:min(312px,33vw);border-radius:24px;transform-origin:100% 0;padding:6px 12px 6px 6px;will-change:transform}
 .c4-kichi .c4-cast-copy{flex:1}
@@ -127,7 +127,7 @@ const CSS = `
 .c4-kichi[data-zone=cabron]{border-color:#ff724c}
 .c4-kichi[data-zone=cabron] .c4-avatar{border-color:#ff4b2b;background:radial-gradient(circle at 35% 30%,#ffd2b8,#ff7a52);box-shadow:0 0 0 4px #ff4b2b66,0 0 18px #ff4b2baa}
 .c4-mood-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:1px 0 3px}
-.c4-mood-state{font:400 .78em/1 Lilita,sans-serif;color:#9af07a}
+.c4-mood-state{font:400 max(12px,.78em)/1 Lilita,sans-serif;color:#9af07a}
 .c4-kichi[data-zone=fruncido] .c4-mood-state{color:#ffc84a}
 .c4-kichi[data-zone=cabron] .c4-mood-state{color:#ff9a7c}
 .c4-mood{position:relative;height:12px;border-radius:99px;border:2px solid #fff4d2;background:linear-gradient(90deg,#4cc15e 0 35%,#f5b32b 35% 70%,#e5432a 70%);margin-bottom:4px}
@@ -139,7 +139,7 @@ const CSS = `
 .c4-girl-rig{position:absolute;inset:0;transform-origin:50% 94%;will-change:transform}
 .c4-girl-rig img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:50% 100%;display:block;opacity:0;filter:drop-shadow(0 9px 11px rgba(32,14,6,.36));transition:opacity .045s linear}
 .c4-girl-rig img.on{opacity:1}
-.c4-chair-ficha{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;border-radius:28%;background:linear-gradient(180deg,#fff9e4,#fff4d2 55%,#f1d9a0);border:5px solid #49281f;box-shadow:inset 0 0 0 4px #ffd443,0 7px 0 #8d482a,0 14px 18px #2a120866;color:#49281f;font:400 clamp(11px,2.2vh,16px)/1 Lilita,sans-serif}
+.c4-chair-ficha{position:absolute;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;border-radius:28%;background:linear-gradient(180deg,#fff9e4,#fff4d2 55%,#f1d9a0);border:5px solid #49281f;box-shadow:inset 0 0 0 4px #ffd443,0 7px 0 #8d482a,0 14px 18px #2a120866;color:#49281f;font:400 clamp(12px,2.2vh,16px)/1 Lilita,sans-serif}
 .c4-chair-ficha b{font:400 4.2em/.95 Lilita,sans-serif;color:#c9496d}
 .c4-seat--valen .c4-chair-ficha b{color:#8a5bb0}
 
@@ -153,7 +153,7 @@ const CSS = `
 .c4-prop img{width:100%;height:100%;object-fit:contain;display:block;filter:drop-shadow(0 5px 5px #2a120866)}
 .c4-ficha{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 36% 28%,#fffdf2,#fff4d2 60%,#f0d596);border:4px solid #49281f;box-shadow:inset 0 0 0 3px #ffd443,0 5px 0 #8d482a,0 9px 14px #0006;color:#49281f;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
 .c4-ficha b{font-weight:400;font-size:clamp(22px,5vh,38px);line-height:1.05}
-.c4-ficha span{font:400 clamp(10px,1.75vh,13px)/1 Lilita,sans-serif}
+.c4-ficha span{font:400 clamp(12px,1.75vh,13px)/1 Lilita,sans-serif}
 
 /* Zonas táctiles (sin la sombra terracota global de los botones) */
 .c4-hit{position:absolute;background:transparent;border:0;box-shadow:none!important;padding:0;cursor:pointer;border-radius:24px;color:inherit;transition:none}
@@ -170,7 +170,7 @@ const CSS = `
 .c4-need .c4-ficha{border:0;background:none;box-shadow:none}
 .c4-toy{position:absolute;z-index:5;pointer-events:none}
 .c4-share{position:absolute;z-index:9;flex-direction:column;gap:.12em;padding:.24em .48em .62em;border-radius:20px;font-size:clamp(14px,2.7vh,21px);line-height:1.04;text-align:center;box-shadow:none!important;border:4px solid #49281f;transition:none}
-.c4-share .c4-key{font-size:.52em}
+.c4-share .c4-key{font-size:max(12px,.52em)}
 .c4-share-ring{position:absolute;left:10px;right:10px;bottom:6px;height:6px;border-radius:99px;background:#49281f33;overflow:hidden}
 .c4-share-ring i{display:block;height:100%;background:#c93118;border-radius:99px}
 
@@ -179,7 +179,7 @@ const CSS = `
 .c4-luisa-face{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff9f2,#ffd9e3);border:3.5px solid #fff4d2;box-shadow:0 0 0 3.5px #49281f,0 10px 18px #0007;overflow:hidden;display:block}
 .c4-luisa-face img{width:100%;height:100%;object-fit:contain;display:block}
 .c4-tag{position:absolute;left:50%;bottom:-12px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#ff6a3d,#c93118);color:#fff4d2;border:2.5px solid #fff4d2;border-radius:99px;padding:.2em .62em;font:400 clamp(12px,2.2vh,17px)/1 Lilita,sans-serif;box-shadow:0 4px 10px #0007;display:inline-flex;align-items:center;gap:.32em}
-.c4-luisa-say{position:absolute;z-index:8;background:#fff8e2;color:#49281f;border:2.5px solid #49281f;border-radius:14px;padding:.28em .56em;font:900 clamp(10.5px,1.85vh,14px)/1.16 Nuni,sans-serif;box-shadow:0 5px 12px #0006;pointer-events:none;text-align:left;overflow-wrap:break-word;transition:opacity .16s ease}
+.c4-luisa-say{position:absolute;z-index:8;background:#fff8e2;color:#49281f;border:2.5px solid #49281f;border-radius:14px;padding:.28em .56em;font:900 clamp(12px,1.85vh,14px)/1.16 Nuni,sans-serif;box-shadow:0 5px 12px #0006;pointer-events:none;text-align:left;overflow-wrap:break-word;transition:opacity .16s ease}
 .c4-luisa-say::after{content:'';position:absolute;left:22px;bottom:-8px;width:11px;height:11px;background:#fff8e2;border-right:2.5px solid #49281f;border-bottom:2.5px solid #49281f;transform:rotate(45deg);z-index:-1}
 
 /* Popups y banners */
@@ -202,14 +202,14 @@ const CSS = `
 .c4-card p{margin:.24em 0;font-size:.9em}
 .c4-card ul{margin:.28em 0;padding-left:1.15em;font-size:.86em}
 .c4-card li{margin:.18em 0}
-.c4-kicker{font:400 .78em Lilita,sans-serif;color:#2f6f58;letter-spacing:.04em}
-.c4-badge{display:inline-block;background:#2f6f58;color:#fff4d2;border-radius:99px;padding:.18em .7em;font-size:.78em;margin-top:.25em}
+.c4-kicker{font:400 max(12px,.78em) Lilita,sans-serif;color:#2f6f58;letter-spacing:.04em}
+.c4-badge{display:inline-block;background:#2f6f58;color:#fff4d2;border-radius:99px;padding:.18em .7em;font-size:max(12px,.78em);margin-top:.25em}
 .c4-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:.65em}
 .c4-actions .c4-btn{min-height:50px;font-size:1.05em}
 .c4-stars{font:400 clamp(30px,7vh,54px)/1 Lilita,sans-serif;color:#d9c59a;letter-spacing:.06em}
 .c4-stars span{display:inline-block}
 .c4-stars .on{color:#ffd443;-webkit-text-stroke:.06em #49281f;animation:c4star .48s cubic-bezier(.34,1.56,.64,1) backwards}
-.c4-chip{display:inline-block;background:#49281f;color:#fff4d2;border-radius:99px;padding:.16em .65em;margin:.22em .25em 0 0;font-size:.78em}
+.c4-chip{display:inline-block;background:#49281f;color:#fff4d2;border-radius:99px;padding:.16em .65em;margin:.22em .25em 0 0;font-size:max(12px,.78em)}
 .c4-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
 @keyframes c4pop{0%{opacity:0;transform:translate(-50%,-25%) scale(.45)}18%{opacity:1;transform:translate(-50%,-68%) scale(1.14)}34%{transform:translate(-50%,-82%) scale(1)}100%{opacity:0;transform:translate(-50%,-185%) scale(.96)}}
@@ -225,12 +225,12 @@ const CSS = `
   .c4-hud{gap:7px;padding-top:max(6px,env(safe-area-inset-top))}
   .c4-clock{height:38px;font-size:.86em}
   .c4-tally{top:60px;gap:4px}
-  .c4-count{font-size:11.5px}
+  .c4-count{font-size:12px}
   .c4-cast-card{padding:3px 9px 3px 3px;gap:6px}
   .c4-mery{bottom:10px;max-width:min(205px,24vw)}
   .c4-kichi{top:58px;width:min(232px,30vw);padding:4px 10px 4px 4px;border-radius:20px}
   .c4-avatar{width:36px;height:36px}
-  .c4-cast-name,.c4-cast-line,.c4-mood-state{font-size:11px}
+  .c4-cast-name,.c4-cast-line,.c4-mood-state{font-size:12px}
   .c4-mood{height:9px;margin-bottom:3px}
   .c4-ficha{border-width:3px;box-shadow:inset 0 0 0 2px #ffd443,0 3px 0 #8d482a,0 6px 10px #0006}
   .c4-chair-ficha{border-width:3.5px;box-shadow:inset 0 0 0 3px #ffd443,0 4px 0 #8d482a,0 8px 12px #2a120866}
@@ -238,12 +238,13 @@ const CSS = `
   .c4-share{border-width:3px;border-radius:16px;font-size:clamp(12.5px,3.2vh,16px);padding:.2em .42em .62em}
   .c4-share-ring{bottom:5px;height:5px}
   .c4-share .c4-key{display:none}
-  .c4-luisa-say{padding:.22em .46em;font-size:10.5px;border-width:2px;border-radius:11px}
+  .c4-luisa-say{padding:.22em .46em;font-size:12px;border-width:2px;border-radius:11px}
   .c4-overlay{padding:54px 12px 58px}
   .c4-card{width:min(600px,calc(100% - 100px));padding:10px 18px}
   .c4-card p,.c4-card ul{font-size:12.5px}
   .c4-actions{margin-top:.4em}
   .c4-actions .c4-btn{min-height:46px}
+  .c4-cast-card.is-quiet{transform:translate3d(var(--jx,0px),0,0)}
 }
 .c4--rm .c4-pop,.c4--rm .c4-banner{animation-name:c4fade}
 .c4--rm .c4-card,.c4--rm .c4-stars .on,.c4--rm .c4-clock.is-low,.c4--rm .c4-kichi.is-mood-pop .c4-avatar{animation:none}
