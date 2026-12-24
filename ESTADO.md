@@ -8,6 +8,7 @@
 - Commit base de la saga integrada: `8e5d44a`. Rollback: etiqueta `estable-20261224c` (`551f8de`, saga con E1, E2 y E3, sin el asador), `estable-20261224b` (`61f76d9`, saga con E1 y E2, sin E3), `estable-20261224` (`d143999`, saga con E1 y sin E2), `estable-20261223b` (`9861fe9`, saga antes de E1), `estable-20261223` (`d915128`) y `main` / `entrega-1` (`cd93606`).
 - Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
 - **Auditoría de plataforma (24/12): recomendación, seguir en la web y no pasar a Godot.** Informe en `docs/auditoria-2026-12-24/INFORME.md`. Tres mejoras probadas juntas en la rama local `prueba/mejoras-20261224` (`b1377bb`, sin subir ni publicar): asador en su parrilla (cap. 2), unión de `feel/juice-aaa` y `cap5/rig-piloto`, y que apretar todo no gane (cap. 4). Facundo eligió empezar por el asador.
+- **Reparto de tareas (24/12): `docs/TAREAS.md`.** Qué está hecho, qué le toca a Facundo, qué le toca a Claude y qué está frenado por una decisión.
 - En curso: nada. La saga al día está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/asador-cap2`, igual a `saga/w1-mapa-y-cap5` en `8e5d44a`). Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron tres commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
 
 ### Inventario para retomar (24/12)
