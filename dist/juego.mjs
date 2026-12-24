@@ -72,7 +72,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   </div>
   <div id="marker"><svg viewBox="0 0 36 29"><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#5c321f" stroke-linejoin="round" stroke-width="6"/><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#fff4bd" stroke-linejoin="round" stroke-width="2.5"/></svg></div>
   <div id="antojo" role="img" hidden>
-    <svg class="pelota" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16.5" fill="#e0402c"/><path d="M5.6 28C13 25 25 17 30.6 7.2L34.8 12.6C29 23 19 31 10.2 33.4Z" fill="#fff4d2"/><path d="M8 11.5c4-1 9-4 11.5-7.5" fill="none" stroke="#fff4d2" stroke-width="3"/><circle cx="20" cy="20" r="16.5" fill="none" stroke="#3a2118" stroke-width="3"/></svg>
+    <svg class="pelota" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16.5" fill="#e0402c"/><path d="M4 16c5 6.4 27 6.4 32 0M6.8 28.5c5 5.4 21.4 5.4 26.4 0" fill="none" stroke="#fff4d2" stroke-width="4.6"/><ellipse cx="20" cy="9" rx="7.4" ry="4.2" fill="#f5b638"/><circle cx="20" cy="20" r="16.5" fill="none" stroke="#3a2118" stroke-width="3"/></svg>
     <svg class="carne" viewBox="0 0 40 40"><g fill="#fff" stroke="#3a2118" stroke-width="2.6"><circle cx="6.4" cy="28.6" r="4"/><circle cx="11.4" cy="33.6" r="4"/><circle cx="28.6" cy="6.4" r="4"/><circle cx="33.6" cy="11.4" r="4"/></g><path d="M9.5 30.5 30.5 9.5" stroke="#fff" stroke-width="5.5"/><ellipse cx="20" cy="20" rx="13.5" ry="10.5" transform="rotate(-45 20 20)" fill="#a3522a" stroke="#3a2118" stroke-width="3"/><path d="M12.8 20.5c.4-3.6 3-6.5 6.7-7.7" fill="none" stroke="#e9a06f" stroke-width="3" stroke-linecap="round"/></svg>
   </div>
   <div id="pad" aria-label="Palanca de movimiento"><div id="knob"></div></div>
