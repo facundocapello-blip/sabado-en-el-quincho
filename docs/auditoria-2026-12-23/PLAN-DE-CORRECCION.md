@@ -88,7 +88,7 @@ Que lo que ya existe funcione y no pierda el progreso.
 
 ### E3 · Salida al perder el capítulo 5
 
-> **Hecha el 24/12/2026, sin publicar** (`0daf284`). Evidencia y vuelta atrás en `ESTADO.md`.
+> **Hecha y publicada el 24/12/2026** (`0daf284`). Evidencia y vuelta atrás en `ESTADO.md`.
 
 - **Problema:** La tarjeta de derrota solo ofrece «Revancha».
 - **Evidencia:** Captura; Escape no la cierra.
