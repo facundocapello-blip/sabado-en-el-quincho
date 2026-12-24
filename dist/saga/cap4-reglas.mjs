@@ -10,6 +10,7 @@
  *  - vaso   → tambalea, vuela en arco y hay que atajarlo antes del piso
  *  - pelea  → «¡Hay que compartir!» y beso mirando al techo
  *  - carne  → Luisa acerca el tenedor; si llega, Kichi se pone cabrón
+ *  - tocar cuando nadie pide nada: una vez se perdona; al insistir se tientan de risa
  */
 import { computeStars } from './contrato.mjs'
 
@@ -29,6 +30,9 @@ export const RULES = Object.freeze({
   atajado: 0.55,
   beso: 1.6,
   lloriqueo: 0.9,
+  // Tocar de más: dos toques dentro de `insistir` segundos las tientan `risa` segundos
+  insistir: 2.5,
+  risa: 1.2,
 })
 
 export const CALMA = Object.freeze({
@@ -51,6 +55,7 @@ export const HUMOR = Object.freeze({
   pelea: 14,
   vaso: 10,
   hambre: 8,
+  tentadas: 9,
   frenar: -7,
   beso: -12,
 })
@@ -176,7 +181,9 @@ export function createMellis({ mesaLista = false, seed = 2026 } = {}) {
     zone: 'calmo',
     combo: 0,
     bestCombo: 0,
-    grades: { hambre: [], vaso: [], pelea: [], carne: [] },
+    grades: { hambre: [], vaso: [], pelea: [], carne: [], tentadas: [] },
+    risa: 0,
+    deMasAt: -Infinity,
     besos: 0,
     queue: [],
     events: [],
@@ -278,6 +285,7 @@ function runQueue(s) {
         blocked.add(id)
       })
       Object.assign(s.pelea, { active: true, age: 0, dur: RULES.peleaWindow * k })
+      s.risa = 0
       emit(s, { type: 'pelea-in' })
       continue
     }
@@ -331,6 +339,7 @@ export function step(s, dt) {
   if (s.phase === 'fin') return s
   const d = clamp(Number(dt) || 0, 0, 0.1)
   s.t += d
+  s.risa = Math.max(0, s.risa - d)
 
   for (const id of TWINS) stepTwin(s, s.twins[id], d)
 
@@ -369,11 +378,24 @@ export function step(s, dt) {
 }
 
 // ---------- Acciones ----------
+/** Nadie pidió nada: el primer toque se perdona; insistir las tienta y cuenta como un pedido perdido. */
+function deMas(s, id) {
+  const insiste = s.t - s.deMasAt <= RULES.insistir
+  s.combo = 0
+  s.deMasAt = s.t
+  if (!insiste) return emit(s, { type: 'de-mas', twin: id })
+  s.risa = RULES.risa
+  s.deMasAt += RULES.risa
+  score(s, 'tentadas', 'perdido')
+  addHumor(s, HUMOR.tentadas)
+  return emit(s, { type: 'tentadas', twin: id })
+}
+
 /** Toque sobre una melli (o su vaso en el aire): resuelve lo que necesite. */
 export function tapTwin(s, id) {
   if (s.phase === 'fin') return null
   const tw = s.twins[id]
-  if (!tw) return null
+  if (!tw || s.risa > 0) return null
   if (tw.state === 'hambre') {
     const grade = urgency(s, id) <= 0.5 ? 'perfecto' : 'bien'
     addCalma(tw, grade === 'perfecto' ? 20 : 14)
@@ -393,12 +415,7 @@ export function tapTwin(s, id) {
     if (grade === 'perfecto') say(s, 'mery', LINES.meryAtajada)
     return ev
   }
-  if (tw.state === 'quieta') {
-    // Tocar por tocar corta la racha: no sirve aporrear los botones
-    s.combo = 0
-    return emit(s, { type: 'de-mas', twin: id })
-  }
-  return null
+  return tw.state === 'quieta' ? deMas(s, id) : null
 }
 
 /** «¡Hay que compartir!»: las dos miran al techo y tiran un beso. */
@@ -482,6 +499,7 @@ export function computeResult(s) {
       cucharadas: saved(s.grades.hambre),
       cucharadasTotal: s.grades.hambre.length,
       peleas: s.grades.pelea.length,
+      tentadas: s.grades.tentadas.length,
     },
   }
 }
