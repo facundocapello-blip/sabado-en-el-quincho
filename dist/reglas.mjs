@@ -20,11 +20,23 @@ export function blocked(x,z,r=.39){
   return Math.abs(x)>8.6-r||Math.abs(z)>4.92-r||furniture.some(([cx,cz,w,d])=>
     Math.max(0,Math.abs(cx-x)-w)**2 + Math.max(0,Math.abs(cz-z)-d)**2 < r*r)
 }
-export function fresh(round=0){
-  const onWest=Boolean(round%2)
-  return {phase:'walk',round,p:{...start,yaw:0,walk:0,speed:0,vx:0,vz:0,dashBoost:0},reason:'',route:'',
+// Cada ronda Lois espera de un lado y quiere una cosa: si es la pelota, la patada
+// se la lleva al otro lado; si es la carne, ni la mira. De cada cinco rondas, dos
+// cuida el paso corto pensando en la carne y en las otras hay una de cada una.
+// La semilla elige por dónde se empieza y el orden; nunca salen dos iguales seguidas.
+const CUIDA=['este','carne'],OTRAS=[['este','pelota'],['oeste','pelota'],['oeste','carne']]
+export function disposicion(round,seed){
+  const lugar=(round+seed)%5,orden=Math.floor(seed/5)%6
+  const [lado,antojo]=lugar===0||lugar===2?CUIDA
+    :OTRAS[(orden+Math.max(0,lugar-2)*(orden<3?1:2))%3]
+  return {lado,antojo}
+}
+// La semilla 13 arranca con las dos rondas de siempre: Lois al este y después al oeste, con ganas de jugar.
+export function fresh(round=0,seed=13){
+  const {lado,antojo}=disposicion(round,seed),onWest=lado==='oeste'
+  return {phase:'walk',round,seed,antojo,p:{...start,yaw:0,walk:0,speed:0,vx:0,vz:0,dashBoost:0},reason:'',route:'',
     dog:{...onWest?west:east,yaw:onWest?1.45:0,walk:0,speed:0},onWest,following:false,dogStalk:0,
-    ball:{...ball,y:.29},kickTime:-1,kichiTriggered:false,kichiPhase:'sit',cheer:0,kichi:{...seat,raise:0},
+    ball:{...ball,y:.29},kickTime:-1,ballWest:false,kichiTriggered:false,kichiPhase:'sit',cheer:0,kichi:{...seat,raise:0},
     elapsed:0,time:0,winTime:0,loseTime:0,
     esquives:0,esquive:'',roceLois:Infinity,roceKichi:Infinity}
 }
@@ -37,11 +49,14 @@ export function intent(s){
 }
 export function act(s){
   const action=intent(s)
-  if(action==='again') Object.assign(s,fresh(s.round+Number(s.phase==='won')))
+  if(action==='again') Object.assign(s,fresh(s.round+Number(s.phase==='won'),s.seed))
   if(action==='pick'){s.phase='carry';s.p.yaw=0}
   if(action==='kick'){
-    if(s.following)zafar(s,'lois')
-    s.kickTime=0;s.p.yaw=Math.atan2(ball.x-s.p.x,ball.z-s.p.z);s.onWest=!s.onWest;s.following=false;s.dogStalk=0
+    s.kickTime=0;s.p.yaw=Math.atan2(ball.x-s.p.x,ball.z-s.p.z);s.ballWest=!s.onWest
+    if(s.antojo==='pelota'){
+      if(s.following)zafar(s,'lois')
+      s.onWest=s.ballWest;s.following=false;s.dogStalk=0
+    }
   }
   if(action==='serve'){s.phase='won'; s.p.yaw=Math.PI;s.winTime=s.time;s.p.speed=0}
   return action
@@ -88,11 +103,12 @@ function updateLois(s,dt){
   const d=s.dog,p=s.p,b=s.ball
   if(s.kickTime>=0){
     s.kickTime+=dt
-    const f=clamp((s.kickTime-KICK_HIT)/(BALL_FLIGHT-KICK_HIT)),end=s.onWest?west:east
+    const f=clamp((s.kickTime-KICK_HIT)/(BALL_FLIGHT-KICK_HIT)),end=s.ballWest?west:east
     b.x=ball.x+(end.x-ball.x)*f;b.z=ball.z+(end.z-ball.z)*f
     b.y=.29+Math.abs(Math.sin(f*Math.PI*3))*(1-f)*.87
   }
-  if(s.kickTime<0||s.kickTime>BALL_FLIGHT){
+  // Mientras corre tras la pelota no mira a nadie; si quería la carne, no se distrae.
+  if(s.antojo==='carne'||s.kickTime<0||s.kickTime>BALL_FLIGHT){
     const enter=s.onWest?p.z< -1.35&&p.x<1.25:p.z>-.78&&p.x>3.65
     const exit=s.onWest?p.z>-.1||p.x>3.3:p.z< -1.65||p.x<1.95
     if(exit){s.following=false;s.dogStalk=0}

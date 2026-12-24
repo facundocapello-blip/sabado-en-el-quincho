@@ -56,9 +56,26 @@ export function createActionBuffer(state) {
   }
 }
 
+// Segundos para 3 y para 2 estrellas: por la tele hay más camino y un festejo que esperar.
+const TIEMPOS = { atajo: [18, 30], tele: [26, 38] }
+
+// Los avisos cuentan qué pasó con Lois; el camino lo elige quien juega.
+export function avisoCap5(accion, state) {
+  if (accion === 'pick') return '¿Qué está mirando Lois?'
+  return state.antojo === 'pelota' ? '¡Lois salió tras la pelota!' : 'Ni la miró: Lois quiere la carne'
+}
+export function pistaCap5(state) {
+  if (state.reason === 'kichi') return 'Si se inclina en el sillón, viene el gol. Dejalo saltar y después pasá.'
+  if (state.antojo === 'carne') return 'Lois quería la carne y la pelota no la distrae. Pasá lejos de ella.'
+  return state.kickTime < 0
+    ? 'Lois quería jugar. Si pateás la pelota, corre para el otro lado.'
+    : 'Lois corrió tras la pelota y quedó en tu camino. Fijate dónde está antes de patear.'
+}
+
 export function computeCap5Result(state, completedRoutes) {
   const bothDone = completedRoutes.has('atajo') && completedRoutes.has('tele')
-  const score = bothDone ? 100 : state.elapsed <= 18 ? 90 : state.elapsed <= 30 ? 70 : 45
+  const [rapido, bien] = TIEMPOS[state.route] || TIEMPOS.atajo
+  const score = bothDone ? 100 : state.elapsed <= rapido ? 90 : state.elapsed <= bien ? 70 : 45
   const stars = computeStars(score)
   const medal = bothDone
     ? 'Maestro de las dos rutas'
@@ -98,6 +115,10 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     <button id="pause" aria-label="Pausa" title="Pausa (Esc)"><svg viewBox="0 0 24 24"><path d="M8 6v12M16 6v12" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg></button>
   </div>
   <div id="marker"><svg viewBox="0 0 36 29"><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#5c321f" stroke-linejoin="round" stroke-width="6"/><path d="M5 5h26L18 22Z" fill="#ffdd51" stroke="#fff4bd" stroke-linejoin="round" stroke-width="2.5"/></svg></div>
+  <div id="antojo" role="img" hidden>
+    <svg class="pelota" viewBox="0 0 40 40"><circle cx="20" cy="20" r="16.5" fill="#e0402c"/><path d="M5.6 28C13 25 25 17 30.6 7.2L34.8 12.6C29 23 19 31 10.2 33.4Z" fill="#fff4d2"/><path d="M8 11.5c4-1 9-4 11.5-7.5" fill="none" stroke="#fff4d2" stroke-width="3"/><circle cx="20" cy="20" r="16.5" fill="none" stroke="#3a2118" stroke-width="3"/></svg>
+    <svg class="carne" viewBox="0 0 40 40"><g fill="#fff" stroke="#3a2118" stroke-width="2.6"><circle cx="6.4" cy="28.6" r="4"/><circle cx="11.4" cy="33.6" r="4"/><circle cx="28.6" cy="6.4" r="4"/><circle cx="33.6" cy="11.4" r="4"/></g><path d="M9.5 30.5 30.5 9.5" stroke="#fff" stroke-width="5.5"/><ellipse cx="20" cy="20" rx="13.5" ry="10.5" transform="rotate(-45 20 20)" fill="#a3522a" stroke="#3a2118" stroke-width="3"/><path d="M12.8 20.5c.4-3.6 3-6.5 6.7-7.7" fill="none" stroke="#e9a06f" stroke-width="3" stroke-linecap="round"/></svg>
+  </div>
   <div id="pad" aria-label="Palanca de movimiento"><div id="knob"></div></div>
   <div id="keys"><kbd>W</kbd><div><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></div><span>o flechas</span></div>
   <button id="action" aria-label="Acción"><kbd>E</kbd><span id="verb">Acción</span></button>
@@ -140,7 +161,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   taskAvatar.src = cast.portrait('facu')
   if (!onExit) backBtn.hidden = true
 
-  const state = fresh()
+  const state = fresh(0, Math.floor(Math.random() * 2 ** 32))
   const actionBuffer = createActionBuffer(state)
   const keys = new Set()
   const stickInput = { x: 0, y: 0 }
@@ -230,10 +251,10 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   function feedback(any) {
     if (any === 'pick') {
       audio.pick()
-      notify(state.onWest ? 'Lois está en la tele. ¡Atajo libre!' : 'Pateá para despejar el atajo')
+      notify(avisoCap5(any, state))
     }
     if (any === 'kick') {
-      notify(state.onWest ? '¡Atajo libre!' : '¡Pasá por la tele!')
+      notify(avisoCap5(any, state))
     }
     if (any === 'serve') {
       serveSoundPlayed = false
@@ -385,22 +406,22 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
             : '¡Llegaste por la tele y ya completaste los dos caminos del quincho!'
           : route === 'atajo'
             ? '¡Atajo listo! ¿Te animás a pasar por la tele en la revancha?'
-            : '¡Llegaste por la tele! ¿Probás el atajo en la revancha?'
+            : '¡Llegaste por la tele! Te falta el atajo, cuando Lois lo deje.'
         const [title, desc, label, artSrc, artAlt, quote] =
           mode === 'pause'
-            ? ['Pausa', 'Llevá la tabla a la mesa. Si pateás la pelota, Lois cambia de lado.', 'Seguir', cast.portrait('facu'), 'Facu', '']
+            ? ['Pausa', 'Llevá la tabla a la mesa. El globito muestra qué quiere Lois: con la pelota se distrae, con la carne no.', 'Seguir', cast.portrait('facu'), 'Facu', '']
             : mode === 'won'
               ? ['¡A comer!', winDesc, 'Revancha', cast.pose('facu', 'celebrate'), 'Facu festejando', 'Ze Lois: «¿Comiste, Luisa? ¿Comiste, Luisa?»']
               : reason === 'lois'
                 ? [
                     '¡Lois te alcanzó!',
-                    state.round % 2 ? 'Dejá la pelota quieta y tomá el atajo.' : 'Pateá la pelota junto a la parrilla o pasá por la tele.',
+                    pistaCap5(state),
                     'Revancha',
                     cast.pose('lois', 'celebrate'),
                     'Lois',
                     '',
                   ]
-                : ['¡Gol de Kichi!', 'Se levantó de golpe. Pasá por detrás o dejalo festejar.', 'Revancha', cast.pose('kichi', 'celebrate'), 'Kichi', '']
+                : ['¡Gol de Kichi!', pistaCap5(state), 'Revancha', cast.pose('kichi', 'celebrate'), 'Kichi', '']
 
         modalArt.src = artSrc
         modalArt.alt = artAlt
@@ -448,6 +469,18 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     marker.style.left = mx + 'px'
     marker.style.top = my + 'px'
     marker.style.rotate = off ? Math.atan2(pos.y - my, pos.x - mx) - Math.PI / 2 + 'rad' : ''
+    // El globito de Lois: qué quiere, mientras todavía sirve saberlo.
+    const antojo = q('#antojo')
+    antojo.hidden = state.following || (state.antojo === 'pelota' && state.kickTime >= 0)
+    if (!antojo.hidden) {
+      const lois = scene.project(state.dog.x, 1.3, state.dog.z)
+      antojo.style.left = lois.x + 'px'
+      antojo.style.top = lois.y + 'px'
+      if (antojo.dataset.quiere !== state.antojo) {
+        antojo.dataset.quiere = state.antojo
+        antojo.setAttribute('aria-label', 'Lois quiere la ' + state.antojo)
+      }
+    }
     const kichiWarn = state.kichiPhase === 'goal' || state.kichiPhase === 'return'
     const loisWarn = state.dogStalk > 0 || state.following
     const good = !kichiWarn && !loisWarn && state.time < goodUntil

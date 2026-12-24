@@ -324,7 +324,7 @@ export async function stage(canvas,update){
   // ---------- Estado visual (nunca altera las reglas) ----------
   const S=()=>({x:0,v:0})
   const vis={lean:S(),roll:S(),sq:S(),trayP:S(),trayR:S(),dogSq:S(),dogRoll:S(),dogPitch:S(),dogHead:S(),fanSq:S(),fanLean:S()}
-  let prevTime=0,prev={},prevYaw=0,prevDogYaw=0,prevSpeed=0,prevStep=0
+  let prevTime=0,prev={},prevYaw=0,prevDogYaw=0,mirada=0,prevSpeed=0,prevStep=0
   let pickT=9,dogAlert=9,fanAlert=9,kicked=false,landed=false,dropped=false,fest=0,flash=0
   const from={x:0,y:1,z:0,yaw:0},drop={x:0,z:0},boardPos=new pc.Vec3()
   const shake=n=>camara.shake(n)
@@ -332,7 +332,7 @@ export async function stage(canvas,update){
     for(const k in vis)vis[k].x=vis[k].v=0
     for(const p of pool)p.life=0
     fest=flash=0;pickT=dogAlert=fanAlert=9;kicked=s.kickTime>=KICK_HIT;landed=dropped=false
-    prevYaw=s.p.yaw;prevDogYaw=s.dog.yaw;prevSpeed=prevStep=0
+    prevYaw=s.p.yaw;prevDogYaw=mirada=s.dog.yaw;prevSpeed=prevStep=0
     prev={phase:s.phase,kichi:s.kichiTriggered,following:s.following,stalk:(s.dogStalk||0)>0,esquives:s.esquives}
     if(rig)rig.reset()
     if(rigLois)rigLois.reset()
@@ -467,25 +467,32 @@ export async function stage(canvas,update){
 
     // ----- Lois: mira, acecha, sale disparada -----
     const gap=Math.hypot(p.x-d.x,p.z-d.z),dash=clamp((d.speed-1.2)/1.2)
-    const stalk=Math.max(s.dogStalk||0,carrying&&!s.following&&d.speed<.2&&gap<4.6?1:0)
+    // Quieta, el cuerpo cuenta qué quiere: juega frente a la pelota o se agazapa siguiendo la tabla.
+    const quieta=(carrying||phase==='walk')&&!s.following&&d.speed<.2
+    const juega=quieta&&s.antojo==='pelota'&&s.kickTime<0?1:0
+    const stalk=Math.max(s.dogStalk||0,quieta&&!juega&&(carrying&&gap<4.6||s.antojo==='carne')?1:0)
     if(live){
       const turn=wrap(d.yaw-prevDogYaw)/dt;prevDogYaw=d.yaw
       spring(vis.dogRoll,clamp(-turn*1.8,-14,14),150,16,dt)
       spring(vis.dogPitch,stalk*9+dash*4,120,15,dt)
       spring(vis.dogSq,0,300,15,dt)
-      const aim=d.speed<1&&(carrying||gap<3.4)?clamp(wrap(Math.atan2(p.x-d.x,p.z-d.z)-d.yaw)*DEG,-72,72):0
+      const foco=juega?b:p,rumbo=quieta?Math.atan2(foco.x-d.x,foco.z-d.z):d.yaw
+      mirada+=wrap(rumbo-mirada)*Math.min(1,dt*(quieta?4:18))
+      const aim=d.speed<1?clamp(wrap(Math.atan2(foco.x-d.x,foco.z-d.z)-mirada)*DEG,-72,72):0
       spring(vis.dogHead,aim,90,15,dt)
     }
     let dogX=d.x,dogZ=d.z
     if(rigLois){
-      rigLois.update({phase,speed:d.speed,yawDeg:d.yaw*DEG,stalk,following:s.following,dogX:d.x,dogZ:d.z,lt,wt,reason:s.reason,dropX:drop.x,dropZ:drop.z,rollDeg:vis.dogRoll.x*M,reduced:reduced.matches})
+      rigLois.update({phase,speed:d.speed,yawDeg:mirada*DEG,stalk,juega,following:s.following,dogX:d.x,dogZ:d.z,lt,wt,reason:s.reason,dropX:drop.x,dropZ:drop.z,rollDeg:vis.dogRoll.x*M,reduced:reduced.matches})
       const dp=rigLois.entity.getPosition();dogX=dp.x;dogZ=dp.z
     }else{
       const gait=d.walk*(dash>.4?6.2:9),amp=Math.min(1,d.speed)
       const trot=21*Math.sin(gait)*amp
       let hop=Math.abs(Math.sin(gait))*.03*amp+dash*.07*Math.max(0,Math.sin(gait))
-      let dogPitch=vis.dogPitch.x+dash*8*Math.cos(gait),wag=t*(s.following||stalk?19:8),dogHeadX=-7+4*Math.sin(t*4)-stalk*9
-      let dogYaw=d.yaw*DEG,dogHeadY=vis.dogHead.x
+      let dogPitch=vis.dogPitch.x+dash*8*Math.cos(gait),wag=t*(s.following||juega?19:stalk?3:8),dogHeadX=-7+4*Math.sin(t*4)-stalk*9
+      let dogYaw=mirada*DEG,dogHeadY=vis.dogHead.x
+      // Invita a jugar: rebota sobre las patas de adelante.
+      if(juega){const u=Math.abs(Math.sin(t*5.2));hop=u*.12;dogPitch=12-16*u}
       if(phase==='won'&&wt>.44){hop=Math.abs(Math.sin((wt-.44)*9))*.2;dogPitch=-10*Math.cos((wt-.44)*9);wag=t*24;dogHeadX=-18}
       if(phase==='lost'&&s.reason==='lois'){
         // Salta a la tabla y se queda comiendo.

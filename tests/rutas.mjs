@@ -1,7 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import * as R from '../dist/reglas.mjs'
 import {fresh, step, act, intent, blocked, spots, KICK_HIT, SPEEDS} from '../dist/reglas.mjs'
 import {tenir} from '../dist/cpu.mjs'
+import * as J from '../dist/juego.mjs'
 
 function move(s,x,z,limit=2000){
   while(limit-->0 && ['walk','carry'].includes(s.phase)){
@@ -137,4 +139,88 @@ test('paleta de la saga: Lois canela con pecho blanco, Kichi de pelo oscuro',()=
   assert.ok(lum(tenir('kichi','Head',.5,.52,.6))<.1)
   assert.equal(tenir('kichi','Head',.96,.46,.19),null)
   assert.equal(tenir('jugador','Head',.5,.52,.6),null)
+})
+
+// ----- Leer a Lois: dónde está y qué mira -----
+const RUTAS={atajo:[[5.2,-2],[5.15,0],[4.9,2.2],[-2,2.2]],tele:[[3.5,-2.6],[-3.15,-2.6],'gol',[-5.2,-2.6],[-5.2,2.2],[-2,2.2]]}
+const TARJETAS=[['este','pelota'],['oeste','pelota'],['este','carne'],['oeste','carne']]
+const semilla=(lado,antojo)=>{for(let i=1;i<500;i++){const d=R.disposicion(0,i);if(d.lado===lado&&d.antojo===antojo)return i}}
+// Juega la ronda con un plan fijo. Por la tele espera a que Kichi termine de festejar.
+function jugar(seed,ronda,{patea,ruta}){
+  const s=fresh(ronda,seed)
+  move(s,6.1,2.7);move(s,6.1,-2.45);act(s)
+  if(patea){move(s,4.65,-2.45);assert.equal(intent(s),'kick');act(s)}
+  for(const p of RUTAS[ruta]){
+    if(p==='gol')for(let i=0;i<200;i++)step(s,0,0,1/60)
+    else move(s,...p)
+  }
+  if(intent(s)==='serve')act(s)
+  return s
+}
+const gana=(...a)=>jugar(...a).phase==='won'
+const PLANES=[{patea:false,ruta:'atajo'},{patea:true,ruta:'atajo'},{patea:false,ruta:'tele'},{patea:true,ruta:'tele'}]
+
+test('dónde está Lois y qué quiere deciden qué plan gana',()=>{
+  const tabla=TARJETAS.map(([lado,antojo])=>[lado,antojo,...PLANES.map(plan=>gana(semilla(lado,antojo),0,plan))])
+  assert.deepEqual(tabla,[
+    //                 atajo  patea+atajo  tele  patea+tele
+    ['este','pelota', false, true,        true,  false],
+    ['oeste','pelota',true,  false,       false, true],
+    ['este','carne',  false, false,       true,  true],
+    ['oeste','carne', true,  true,        false, false],
+  ])
+})
+test('si Lois quiere la carne, patear no la mueve ni la frena',()=>{
+  const s=fresh(0,semilla('este','carne'));move(s,6.1,2.7);move(s,6.1,-2.45);act(s)
+  move(s,5.1,-.7)
+  for(let i=0;i<60&&!s.following;i++)step(s,0,0,1/60)
+  assert.equal(s.following,true)
+  move(s,5.1,-1.1);assert.equal(intent(s),'kick');act(s)
+  assert.deepEqual([s.onWest,s.following,s.esquives],[false,true,0])
+})
+test('la ronda sale de la semilla: varía, no se repite seguida y perder no la cambia',()=>{
+  const vistas=new Set()
+  for(let seed=1;seed<=60;seed++)for(let r=0;r<6;r++){
+    const d=R.disposicion(r,seed),clave=d.lado+d.antojo
+    assert.deepEqual(d,R.disposicion(r,seed))
+    if(!r)vistas.add(clave)
+    else{const antes=R.disposicion(r-1,seed);assert.notEqual(clave,antes.lado+antes.antojo)}
+  }
+  assert.equal(vistas.size,4)
+  const seed=semilla('este','carne'),s=jugar(seed,0,PLANES[0])
+  assert.equal(s.phase,'lost');act(s)
+  assert.deepEqual([s.phase,s.round,s.antojo,s.onWest],['walk',0,'carne',false])
+  const g=jugar(seed,0,PLANES[2]);act(g)
+  assert.deepEqual([g.round,g.seed],[1,seed])
+  assert.notDeepEqual([g.antojo,g.onWest],['carne',false])
+})
+test('en 20 semillas ganan las dos rutas y ningún plan fijo pasa del 65 %',()=>{
+  const n=PLANES.map(()=>0);let total=0
+  for(let seed=1;seed<=20;seed++)for(let r=0;r<5;r++){total++;PLANES.forEach((plan,i)=>{n[i]+=gana(seed,r,plan)})}
+  const pct=n.map(x=>Math.round(100*x/total))
+  assert.ok(pct.every(x=>x>=30&&x<=65),'victorias por plan fijo: '+pct.join(', '))
+})
+test('jugador medio en 20 semillas: ninguna ruta se lleva más del 65 % de lo ganado',()=>{
+  // Se equivoca de lado 8 de cada 100 veces y confunde lo que Lois quiere 25 de cada 100.
+  // Cada lectura pesa según su probabilidad: el resultado es exacto, sin sorteo.
+  const ganadas={atajo:0,tele:0};let total=0
+  for(let seed=1;seed<=20;seed++)for(let r=0;r<5;r++){
+    const d=R.disposicion(r,seed);total++
+    for(const [malLado,p] of [[false,.92],[true,.08]])for(const [malAntojo,q] of [[false,.75],[true,.25]]){
+      const oeste=(d.lado==='oeste')!==malLado,pelota=(d.antojo==='pelota')!==malAntojo
+      const s=jugar(seed,r,{patea:!oeste&&pelota,ruta:oeste||pelota?'atajo':'tele'})
+      if(s.phase==='won')ganadas[s.route]+=p*q
+    }
+  }
+  const gana=(ganadas.atajo+ganadas.tele)/total,atajo=ganadas.atajo/(ganadas.atajo+ganadas.tele)
+  assert.ok(gana>=.65&&gana<=.95,'gana '+gana.toFixed(2))
+  assert.ok(atajo>=.35&&atajo<=.65,'por el atajo '+atajo.toFixed(2))
+})
+test('ningún aviso ni pista nombra la ruta',()=>{
+  for(const [lado,antojo] of TARJETAS){
+    const s=fresh(0,semilla(lado,antojo)),textos=[J.avisoCap5('pick',s),J.avisoCap5('kick',s)]
+    for(const reason of ['lois','kichi'])for(const kickTime of [-1,3])textos.push(J.pistaCap5({...s,reason,kickTime}))
+    for(const x of textos){assert.ok(x);assert.doesNotMatch(x,/atajo|tele\b/i)}
+    assert.doesNotMatch(J.avisoCap5('pick',s),/pate/i)
+  }
 })

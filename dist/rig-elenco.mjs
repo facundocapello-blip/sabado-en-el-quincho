@@ -137,6 +137,7 @@ export function setupRigLois(pc, root, containerResource) {
     speed = 0,
     yawDeg = 0,
     stalk = 0,
+    juega = 0,
     following = false,
     dogX = 0,
     dogZ = 0,
@@ -173,6 +174,8 @@ export function setupRigLois(pc, root, containerResource) {
       nextState = 'trotar'
     } else if (stalk > 0.05) {
       nextState = 'acechar'
+    } else if (juega) {
+      nextState = 'festejo' // salta frente a la pelota: quiere jugar
     }
 
     transitionTo(nextState)
