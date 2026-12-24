@@ -28,8 +28,9 @@ const {abrir}=require('./partida.cjs')
   await page.waitForSelector('[data-chapter="cap1"]')
   await page.waitForTimeout(500)
   assert.deepEqual(pedidos,[],'no descarga música antes del primer gesto')
-  await page.mouse.click(3,3)
-  await espera(48);console.log('mapa: suena su tema')
+  await page.click('.portada button')
+  await espera(48);console.log('portada: con «Jugar» arranca el tema del mapa')
+  await page.waitForFunction(()=>!document.querySelector('.portada'))
   const DUR={cap1:46.08,cap2:48,cap3:50.09,cap4:42.67,cap5:52.36,cap6:45.18,cap7:55.38}
   for(const [id,dur] of Object.entries(DUR)){
     if(!await page.locator(`[data-chapter="${id}"]`).count())continue
