@@ -23,7 +23,7 @@ También se hizo la auditoría completa y la prueba de Godot. Conclusión: segui
 
 | Código | Qué es | Qué falta |
 |---|---|---|
-| D1 | Apretar todo ya no gana el capítulo 4: pasa de 3★ a 1★ | Prepararlo en las cuatro copias y resolver el dibujo de las mellis tentadas |
+| D1 | Apretar todo ya no gana el capítulo 4: pasa de 3★ a 1★ | El OK de Facundo. Está listo en las cuatro copias y no necesita dibujos nuevos |
 | E8 | Sumar los efectos de golpe y el capítulo 5 con personajes articulados | Para cerrarlo, elegir las cinemáticas |
 
 ## Le toca a Facundo
@@ -43,7 +43,7 @@ Cada publicación necesita además su OK.
 
 ### Puede empezar ya, en este orden
 
-1. **D1** · Capítulo 4: que apretar todo no gane.
+1. **D1** · Capítulo 4: que apretar todo no gane. Listo, espera el OK para publicar.
 2. **D2** · Capítulo 5: que el cartel no diga qué camino tomar.
 3. **E4** · La misma pausa en los capítulos 1, 2, 3, 4 y 6.
 4. **E6** · Sacar el tirón al empezar los capítulos.
@@ -71,7 +71,7 @@ Revisión del 24 de diciembre sobre la saga publicada.
 |---|---|---|---|
 | Capítulo 5, al perder | «Dejá la pelota quieta y tomá el atajo.» | Da la solución | «Lois te vio venir. Mirá para dónde corre antes de salir.» (va con D2) |
 | Capítulo 5, jugando | «Lois está en la tele. ¡Atajo libre!» | Elige por vos | «Lois fue a la tele.» (va con D2) |
-| Capítulo 4, con 2★ | «Un poco más rápido y salen las 3 estrellas.» | Invita a apretar sin mirar | «Mirá quién pide primero y salen las 3 estrellas.» (va con D1) |
+| Capítulo 4, con 2★ | «Un poco más rápido y salen las 3 estrellas.» | Invita a apretar sin mirar | «Mirá quién pide primero y salen las 3 estrellas.» (hecho en D1, sin publicar) |
 | Volver a jugar | «Otra vuelta» en los capítulos 1, 2 y 4, «Revancha» en el 5 y «Otra tanda» en el 6 | Tres nombres para lo mismo | «Otra vuelta» en todos |
 | Postal | «Descarga iniciada · PNG de 1280 × 720» | Dato técnico | «Postal guardada en tus descargas» |
 

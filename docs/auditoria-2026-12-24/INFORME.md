@@ -47,6 +47,8 @@ Hay dos trabajos terminados fuera de la saga: los efectos de golpe, temblor y vi
 ![Capítulo 5: publicado y piloto](capturas/cap5-hoy-piloto.webp)
 
 ### 3. Que apretar todo no gane (capítulo 4)
+> **Corrección del 24/12, más tarde:** la tabla de abajo contaba un toque que la pantalla no permite. Con los toques reales, esta versión de la regla todavía dejaba sacar 2★ apretando todo. Se cambió por otra; los números válidos están en `ESTADO.md`, en D1.
+
 Hoy, apretar todos los botones sin mirar da 3★ siempre. Con la regla nueva, un toque de más se perdona; si insistís, las mellis se tientan, no te hacen caso y Kichi se enoja.
 
 | 400 partidas simuladas de cada tipo | Hoy | Con la regla |

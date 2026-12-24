@@ -9,7 +9,7 @@
 - Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
 - **Auditoría de plataforma (24/12): recomendación, seguir en la web y no pasar a Godot.** Informe en `docs/auditoria-2026-12-24/INFORME.md`. Tres mejoras probadas juntas en la rama local `prueba/mejoras-20261224` (`b1377bb`, sin subir ni publicar): asador en su parrilla (cap. 2), unión de `feel/juice-aaa` y `cap5/rig-piloto`, y que apretar todo no gane (cap. 4). Facundo eligió empezar por el asador.
 - **Reparto de tareas (24/12): `docs/TAREAS.md`.** Qué está hecho, qué le toca a Facundo, qué le toca a Claude y qué está frenado por una decisión.
-- En curso: nada. La saga al día está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/asador-cap2`, igual a `saga/w1-mapa-y-cap5` en `8e5d44a`). Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron tres commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
+- **En curso: D1, que apretar todo no gane el cap. 4, listo y SIN publicar.** Espera el OK de Facundo. Está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/cap4-no-aporrear`, nacida de `saga/w1-mapa-y-cap5` en `8e5d44a`). Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron tres commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
 
 ### Inventario para retomar (24/12)
 
@@ -23,6 +23,28 @@
 | Asado 0.1.1 | saga/asado | 2f9776d | https://facundocapello-blip.github.io/sabado-en-el-quincho/asado/ |
 | Game feel AAA (no integrado) | feel/juice-aaa | 896a430 | Sin URL propia confirmada |
 | Modo minuto (no integrado) | saga/minuto | 64c551c | Sin URL propia confirmada |
+
+### D1 · Apretar todo no gana el capítulo 4 (24/12): listo, sin publicar
+- Regla: el primer toque de más se perdona. Otro dentro de 2,5 s tienta a las mellis 1,2 s: no hacen caso, Kichi se enoja y cuenta como un pedido perdido. A Luisa se la puede frenar igual y una pelea corta la risa. Se avisa en la presentación, con un cartel y en la tarjeta final. Usa los dibujos que ya había.
+- **Corrige la prueba anterior:** la regla de `prueba/mejoras-20261224` castigaba un toque que la pantalla no permite («compartir» sin pelea). Con los toques reales dejaba llegar a 2★ en hasta 99 % de las partidas, según el ritmo. Esta es otra regla, medida con lo que se puede tocar.
+
+| 200 partidas simuladas de cada tipo | Hoy | Con la regla |
+|---|---|---|
+| Apretar todo, cada 0,1 a 1,2 s | 3★ en 100 % | 1★ en 100 % |
+| Un dedo, de a un botón, cada 0,15 a 0,5 s | 3★ en 100 % | 1★ en 100 % |
+| Un dedo, de a un botón, cada 0,8 s | 3★ en 100 % | 2★ en 99 % |
+| Jugador medio | 3★ en 75 a 82 % | 3★ en 75 % |
+| Jugador medio que toca de más cada 3 s | 3★ en 84 % | 3★ en 67 % |
+
+| Rama local (sin subir) | Commit | Se publicaría en | Pruebas |
+|---|---|---|---|
+| mejora/cap4-no-aporrear | 9499997 y cc63db2 (copia en `cinematicas/`) | saga/w1-mapa-y-cap5 | 163/163 |
+| mejora/cap4-w7 | bef75aa | saga/w7-cinematicas | 170/170 |
+| mejora/cap4-astra | 322ec56 | saga/cine-astra | 171/171 |
+| mejora/cap4-rig | 2530252 | cap5/rig-piloto | 173/173 |
+
+- Cuatro pruebas nuevas fallaban antes y pasan ahora; otras dos cuidan lo que no tiene que cambiar. `estrellas.cjs` en Chrome móvil emulado: 18/18 en la saga y el cap. 4 en las otras tres copias; en WebKit de escritorio, el cap. 4 de la saga. Aporrear con los botones reales dio 1★ en Chrome y en WebKit. **Falta iPhone y Android físicos.**
+- Al publicar: etiquetar antes `8e5d44a` como vuelta atrás, subir las cuatro ramas sin forzar y verificar por HTTPS.
 
 ### Asador en su parrilla publicado (24/12)
 - Qué cambia: en el cap. 2 el asador está atrás de la mesada. Mira, da vuelta la carne, prueba, festeja lo que sale a punto, se asusta cuando Lois roba o algo humea, y llama a la mesa si ganó. Solo lee los eventos: no cambia reglas, puntajes ni toques. Módulo nuevo `dist/saga/cap2-asador.mjs`; 15 dibujos (267 KB) achicados de `asado/arte/personajes/ale` (`saga/asado`).
