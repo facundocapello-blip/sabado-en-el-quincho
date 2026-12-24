@@ -28,6 +28,7 @@ import {
 } from './cap6-reglas.mjs'
 import { prefersReducedMotion } from './contrato.mjs'
 import { getBackdrop } from './fondos.mjs'
+import { createPausa } from './pausa.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
 const FONT_NUNI = new URL('../vendor/nunito-latin-900-normal.woff2', import.meta.url).href
@@ -316,7 +317,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   const backBtn = el('button', 'c6-btn c6-icon', { type: 'button', 'data-act': 'back', 'aria-label': 'Volver al mapa del sábado', html: ICON_BACK })
   const clock = el('div', 'c6-clock', { 'aria-hidden': 'true' })
   const muteBtn = el('button', 'c6-btn c6-icon', { type: 'button', 'data-act': 'mute' })
-  hud.append(backBtn, el('div', 'c6-title', { html: '<small>15:30</small>¿Quién lava los platos?' }), rackTag, clock, muteBtn)
+  const title = el('div', 'c6-title', { html: '<small>15:30</small>¿Quién lava los platos?' })
 
   const overlay = el('div', 'c6-overlay')
   const live = el('div', 'c6-sr', { 'aria-live': 'polite' })
@@ -324,6 +325,19 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   board.append(makeImg(BACKDROP_URL, '', 'c6-bg'), el('div', 'c6-vignette'), canvas, scrubZone, rinseZone, meter, pileTag, rinseTag, pops)
   stage.append(board, ...Object.values(cards).map((c) => c.card))
   root.append(el('style', '', { text: CSS }), el('div', 'c6-ambient', { 'aria-hidden': 'true' }), stage, hud, overlay, live)
+  const pausa = createPausa({
+    root, audio, signal, claseBoton: 'c6-btn c6-icon', retrato: cast.portrait('cepi'),
+    ayuda: 'Frotá toda la pieza hasta que haga espuma y enjuagala en la otra bacha.',
+    enPartida: () => mode === 'play',
+    enTarjeta: () => mode === 'intro' || mode === 'done',
+    alCambiar() {
+      lastTs = null
+      resetPointer()
+    },
+    reiniciar: startPlay,
+    salir: exit,
+  })
+  hud.append(backBtn, title, rackTag, clock, pausa.boton, muteBtn)
   container.append(root)
 
   // ---------- Estado de la vista ----------
@@ -826,7 +840,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   }
 
   // ---------- Acciones del jugador ----------
-  const playing = () => mode === 'play' && !paused
+  const playing = () => mode === 'play' && !paused && !pausa.activa
   function doBurst() {
     if (!playing()) return
     burstScrub(game)
@@ -917,9 +931,8 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   win.addEventListener('keydown', (e) => {
     if (e.metaKey || e.altKey || e.ctrlKey) return
     if (e.code === 'KeyM' && !e.repeat) return toggleMute()
-    if (e.code === 'Escape' && !e.repeat) return exit()
     const onButton = e.target?.closest?.('button')
-    if (mode !== 'play' || (onButton && onButton !== scrubZone && onButton !== rinseZone)) return
+    if (!playing() || (onButton && onButton !== scrubZone && onButton !== rinseZone)) return
     if (e.code === 'Space') {
       e.preventDefault()
       doBurst()
@@ -941,6 +954,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   function syncDom() {
     const piece = mode === 'play' ? currentPiece(game) : null
     const ready = piece?.state === 'espumado'
+    pausa.boton.hidden = mode !== 'play'
     scrubZone.hidden = rinseZone.hidden = !piece
     meter.hidden = !piece || piece.state === 'enjuague'
     rinseTag.hidden = !ready
@@ -1229,7 +1243,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     raf = win.requestAnimationFrame(tick)
     const dt = lastTs === null ? 0.016 : clamp((ts - lastTs) / 1000, 0, 0.05)
     lastTs = ts
-    if (paused || mode === 'intro' || mode === 'done') return
+    if (paused || pausa.activa || mode === 'intro' || mode === 'done') return
     now += dt
     trauma = Math.max(0, trauma - dt * 2.4)
     for (let i = popList.length - 1; i >= 0; i--) {
