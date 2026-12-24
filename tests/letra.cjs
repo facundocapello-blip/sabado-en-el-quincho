@@ -83,6 +83,8 @@ async function abrir(browser,{ancho,alto,tactil=true,ausentes=[]}){
 
 const foto=async(page,nombre)=>{if(CAPTURAS){fs.mkdirSync(CAPTURAS,{recursive:true});await page.screenshot({path:path.join(CAPTURAS,nombre+'.png')})}}
 const pausa=(page,ms)=>page.waitForTimeout(ms)
+// en las copias con cinemáticas hay viñetas antes de la presentación
+const saltarCine=async page=>{await pausa(page,500);for(let i=0;i<8&&await page.$('.cine-cuadro');i++){await page.keyboard.press('Enter');await pausa(page,350)}}
 
 // letra chica juntada desde la última revisión
 async function letra(page,donde){
@@ -137,6 +139,7 @@ async function capitulo(page,cap,tamano,tactil){
   const donde=fase=>`${tamano} ${cap} ${fase}`
   await letra(page,`${tamano} mapa`)
   await page.locator(`[data-chapter=${cap}]`).tap()
+  await saltarCine(page)
   await page.waitForSelector('[data-act=start]')
   await tarjeta(page,donde('presentación'),tactil)
   await foto(page,`${tamano}-${cap}-1-presentacion`)
@@ -159,6 +162,7 @@ async function capitulo(page,cap,tamano,tactil){
   for(const {nombre,hasta,gana=false} of MOMENTOS[cap]||[]){
     await page.locator('[data-act=back]').tap();await page.waitForSelector('#map-play-rec')
     await page.locator(`[data-chapter=${cap}]`).tap()
+    await saltarCine(page)
     await page.locator('[data-act=start]').dispatchEvent('click') // tap() a veces corre la pantalla para «hacerlo visible» y sale torcida la captura
     if(!await page.evaluate(terminar,[cap,gana,hasta]))fallas.add(`${donde(nombre)}: no se llegó al momento`)
     await pausa(page,450)
@@ -210,6 +214,7 @@ async function principal(){
     const {context,page}=await abrir(browser,{ancho:1280,alto:720,tactil:false})
     for(const cap of ['cap1','cap2','cap3','cap4']){
       await page.locator(`[data-chapter=${cap}]`).click()
+      await saltarCine(page)
       await page.waitForSelector('[data-act=start]')
       const texto=await page.evaluate(s=>[...document.querySelectorAll(s)].find(n=>n.checkVisibility()).innerText,TARJETAS)
       if(!TECLADO.test(texto))fallas.add(`escritorio ${cap}: se perdió la ayuda de teclado`)
