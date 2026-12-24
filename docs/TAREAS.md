@@ -29,6 +29,7 @@ También se hizo la auditoría completa y la prueba de Godot. Conclusión: segui
 | Código | Qué es | Qué falta |
 |---|---|---|
 | E8 | Sumar los efectos de golpe y el capítulo 5 con personajes articulados | Para cerrarlo, elegir las cinemáticas |
+| Personajes | Los 11 rehechos y animados en los seis capítulos, el mapa y las cinemáticas. En la copia de prueba, con las cinemáticas Opus | El OK de Facundo para publicar, y probarla en un celular real |
 
 ## Le toca a Facundo
 
