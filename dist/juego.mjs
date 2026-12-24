@@ -220,6 +220,11 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   }
   function finishAndReturn() {
     if (destroyed) return
+    if (state.phase === 'lost') {
+      audio.ui(false)
+      onExit?.()
+      return
+    }
     const res = computeCap5Result(state, completedRoutes)
     audio.fanfare?.(res.stars)
     if (onFinish) onFinish(res)
@@ -383,7 +388,11 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
         set(acceptBtn, label)
         modalQuote.hidden = !quote
         set(modalQuote, quote)
-        finishBtn.hidden = !(mode === 'won' && onFinish)
+        // Al ganar, el segundo botón sigue el sábado; al perder, vuelve al mapa.
+        const lost = mode === 'lost'
+        set(finishBtn, lost ? 'Volver al mapa' : 'Seguir el Sábado')
+        finishBtn.classList.toggle('btn-secondary', lost)
+        finishBtn.hidden = !(lost ? onExit : mode === 'won' && onFinish)
         acceptBtn.classList.toggle('btn-secondary', mode === 'won' && Boolean(onFinish))
         if (mode === 'won') renderStats()
         else stats.hidden = true
