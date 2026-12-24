@@ -33,8 +33,10 @@
 
 ## 3. Interfaz obligatoria de capítulos (`dist/saga/contrato.mjs`)
 ```js
-export function mountChapter({ container, audio, cast, context, onFinish, onExit }) {
-  // onFinish({ stars: 1 | 2 | 3, medal: string, elapsed: number, flags: object })
+export function mountChapter({ container, audio, cast, context, onResult, onFinish, onExit }) {
+  // onResult(resultado): una vez por ronda, apenas termina; guarda las estrellas
+  // onFinish(resultado): al tocar «¡Seguir!»; solo vuelve al mapa
+  // resultado: ({ stars: 1 | 2 | 3, medal: string, elapsed: number, flags: object })
   return { destroy() {} }
 }
 ```

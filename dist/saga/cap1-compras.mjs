@@ -71,7 +71,7 @@ const icon = name => `<svg aria-hidden="true" viewBox="0 0 24 24" stroke="curren
 // La única superficie común a W4: controles del mapa, reloj, carga de arte,
 // feedback y cierre. Ningún efecto decide la colisión ni el resultado.
 export function mountStage(params, meta, css, setup) {
-  const { container, audio, cast = createCastHelper(), onFinish, onExit } = params
+  const { container, audio, cast = createCastHelper(), onResult, onFinish, onExit } = params
   if (!container) throw new TypeError(`${meta.id}: falta container`)
   const doc = container.ownerDocument
   const win = doc.defaultView
@@ -382,6 +382,7 @@ export function mountStage(params, meta, css, setup) {
     if (game.result) {
       scene.resetInput?.()
       mode = 'ending'
+      onResult?.(game.result)
       ending = reduce ? .45 : .85
     }
   }
