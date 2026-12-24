@@ -2,6 +2,41 @@
 
 ## Continuidad
 
+- Fecha: 2026-12-23
+- Herramienta: ChatGPT (cierre y relevo a Opus).
+- Rama de trabajo de referencia: `saga/w1-mapa-y-cap5`; esta rama documental `docs/continuidad-2026-12-23` no publica ni modifica el juego.
+- Commit base de la saga integrada: `9861fe9`. Rollback: `main` / `entrega-1` (`cd93606`).
+- Sin commitear: sin cambios de código en los worktrees consultados. En curso: nada.
+
+### Inventario para retomar (23/12)
+
+| Versión | Rama | Commit local y referencia remota local | URL registrada |
+|---|---|---|---|
+| Saga integrada, mapa 6/6 | saga/w1-mapa-y-cap5 | 9861fe9 | https://facundocapello-blip.github.io/sabado-en-el-quincho/ |
+| Cinemáticas Opus | saga/w7-cinematicas | a5fe195 | https://facundocapello-blip.github.io/sabado-en-el-quincho/cinematicas/ |
+| Cinemáticas Astra y workflow de publicación | saga/cine-astra | e2891fd | https://facundocapello-blip.github.io/sabado-en-el-quincho/cine-astra/ |
+| Cap. 5 piloto rig | cap5/rig-piloto | 16c86fc | https://facundocapello-blip.github.io/sabado-en-el-quincho/rig-piloto/ |
+| Las mellis y Lois 1.1.0 (B por defecto) | saga/mellis-lois | 87241bf | https://facundocapello-blip.github.io/sabado-en-el-quincho/mellis-lois/ |
+| Asado 0.1.1 | saga/asado | 2f9776d | https://facundocapello-blip.github.io/sabado-en-el-quincho/asado/ |
+| Game feel AAA (no integrado) | feel/juice-aaa | 896a430 | Sin URL propia confirmada |
+| Modo minuto (no integrado) | saga/minuto | 64c551c | Sin URL propia confirmada |
+
+### Evidencia y novedades
+- En esta conversación se recuperaron los enlaces y se abrió el mapa de Astra en navegador el 20/12: visibles seis capítulos, modo libre, 18 estrellas y postal. No se ejecutó una partida completa ni se confirmó el SHA de ese despliegue.
+- El 23/12, las ramas de las mellis y el asado ya contenían avances de Opus según sus estados (no se atribuyen a esta sesión). La B es la variante elegida de las mellis; el asado se publicó como juego separado. Consultar los ESTADO.md de cada rama para sus pruebas históricas.
+- GitHub confirmó que saga/w1-mapa-y-cap5 coincide con el SHA completo 9861fe9d23d8817a73cac736bf9ec5f02615ce69. Las demás filas reflejan referencias locales; verificar remoto fresco antes de trabajar.
+- El workflow de Pages vive en saga/cine-astra. Un push a una rama de minijuego no garantiza publicación: tras cambios aprobados, ejecutar `gh workflow run pages.yml --ref saga/cine-astra` y comprobar el despliegue.
+- No se modificó código, assets, tags ni las ramas de publicación. No se repitieron tests; las pruebas históricas no equivalen a QA del despliegue actual.
+
+### Próximos pasos (orden)
+1. Ejecutar ia-estado, revisar AGENTS.md y ESTADO.md de la rama elegida; comprobar remotos y despliegue. No fusionar nada todavía.
+2. Prueba familiar del 24/12, primero la saga con mapa y los minijuegos independientes. En Safari de iPhone físico horizontal: navegación, encuadre, controles, sonido, rendimiento y revancha espontánea sin sugerirla. Registrar versión/URL, resultado y defectos.
+3. Con evidencia, elegir cinemáticas Opus/Astra o combinación, decidir si incorporar el rig del Cap. 5 y si conviene integrar game feel o el modo minuto. No confundir ramas ya respaldadas con ramas integradas.
+4. Solo tras decisión explícita: integrar en rama aislada, verificar unidad + E2E escritorio y móvil, comprobar Safari físico, acordar rollback y publicar por el workflow de Pages. Mantener main/entrega-1 intactos.
+5. No eliminar ramas, worktrees ni variantes hasta confirmar que no se necesitan. No incluir fotografías reales ni archivos privados.
+
+## Continuidad anterior (16/12/2026)
+
 - Fecha: 2026-12-16
 - Herramienta: Antigravity (integrando ola paralela W6 con Opus y Astra 6.3 Ultra)
 - Rama de trabajo: `saga/w1-mapa-y-cap5`
