@@ -30,6 +30,7 @@ import {
 } from './cap4-reglas.mjs'
 import { getBackdrop } from './fondos.mjs'
 import { createPausa } from './pausa.mjs'
+import { createFeel } from './feel.mjs'
 import { prefersReducedMotion } from './contrato.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
@@ -545,8 +546,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   let reported = false
   let lastResult = null
   let endAt = 0
-  let hitstop = 0
-  let trauma = 0
+  // Temblor sobre la escena completa, destello sobre el cuadro 16:9.
+  const feel = createFeel({ win, shakeTarget: stage, flashHost: board, reduce })
   let dispHumor = 0
   let fiesta = 0 // brillo extra de la guirnalda después de un beso
   let L = null
@@ -637,11 +638,13 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   }
 
   // ---------- Game feel ----------
+  // Capa común (saga/feel.mjs): respeta los ajustes de temblor, destellos y vibración.
   function addTrauma(amount) {
-    if (!reduce) trauma = clamp(trauma + amount, 0, 1)
+    feel.addTrauma(amount)
+    feel.haptic(amount >= 0.4 ? 'medium' : 'small')
   }
   function triggerHitStop(sec) {
-    if (!reduce && hitstop <= 0) hitstop = sec
+    feel.hitStop(sec)
   }
   function pop(text, nx, ny, kind = '') {
     const n = el('div', `c4-pop${kind.split(' ').filter(Boolean).map((k) => ` c4-pop--${k}`).join('')}`, { text })
@@ -759,8 +762,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           const p = visualVasoPos(e.twin, e.p)
           v.from = p
           const top = e.grade === 'perfecto'
-          triggerHitStop(0.04)
-          addTrauma(top ? 0.3 : 0.16)
+          // Atajada perfecta: medio con destello; normal: toque chico.
+          feel.feedback(top ? 'medium' : 'small', { stop: top ? 0.06 : 0.035, flash: top ? 0.12 : false })
           spawn('star', p.nx, p.ny, top ? 14 : 7)
           spawn('drop', p.nx, p.ny, 5)
           ring(p.nx, p.ny, '255,222,82', 0.11)
@@ -773,8 +776,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           v.spillAt = now
           spawn('drop', p.nx, p.ny, 24)
           ring(p.nx, p.ny + 0.02, '190,232,255', 0.12)
-          addTrauma(0.42)
-          triggerHitStop(0.04)
+          feel.feedback('medium', { trauma: 0.48, stop: 0.06, flash: 0.12, color: '#bfe8ff' })
           pop('¡Splash!', p.nx, p.ny - 0.1, 'bad big')
           sfx('splash', false)
           sfx('kick')
@@ -798,7 +800,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         case 'pelea-miss':
           for (const id of TWINS) spawn('tear', SEAT[id], HEAD_NY, 12)
           pop('¡Se armó!', 0.5, 0.25, 'bad big')
-          addTrauma(0.4)
+          feel.feedback('medium', { trauma: 0.45, stop: 0.05 })
           sfx('lose')
           break
         case 'carne-in':
@@ -810,8 +812,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           const p = carnePath(e.twin, e.p)
           Object.assign(luisa, { exitAt: now, kind: 'ok', twin: e.twin, p: e.p })
           countCarne.textContent = String(++carneFrenada)
-          triggerHitStop(0.04)
-          addTrauma(0.26)
+          feel.feedback('medium', { trauma: e.grade === 'perfecto' ? 0.4 : 0.3, stop: 0.06, flash: e.grade === 'perfecto' ? 0.12 : false })
           spawn('star', p.nx, p.ny, 12)
           ring(p.nx, p.ny, '255,222,82', 0.12)
           pop(e.grade === 'perfecto' ? '¡Epa, Luisa!' : '¡Por un pelito!', clamp(p.nx, 0.22, 0.72), Math.min(0.78, p.ny + 0.1), 'good big')
@@ -820,8 +821,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         }
         case 'carne-miss':
           Object.assign(luisa, { exitAt: now, kind: 'miss', twin: e.twin, p: 1 })
-          triggerHitStop(0.045)
-          addTrauma(0.6)
+          // El peor error del capítulo: golpe grande con tinte rojizo.
+          feel.feedback('large', { trauma: 0.65, stop: 0.09, flash: 0.14, color: '#ffb199' })
           pop('¡Le dio carne!', twinPopX(e.twin), twinPopY(), 'bad big')
           sfx('lose')
           break
@@ -847,6 +848,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           endAt = now
           const good = e.result.stars >= 2
           banner(good ? '¡Beso al techo!' : '¡Qué quilombo!')
+          feel.feedback(good ? 'large' : 'medium', { stop: 0, flash: good ? 0.2 : false })
           if (good) {
             fiesta = 1
             for (const id of TWINS) {
@@ -988,8 +990,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     dispHumor = game.humor
     mode = 'play'
     lastResult = null
-    hitstop = 0
-    trauma = 0
+    feel.reset()
     fiesta = 0
     carneFrenada = 0
     countBesos.textContent = '0'
@@ -1426,13 +1427,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       }
     }
 
-    // Micro-shake por trauma² sobre el escenario (las zonas táctiles viajan con él)
-    if (trauma > 0 && !reduce) {
-      const mag = trauma * trauma * 12
-      stage.style.transform = `translate3d(${(Math.sin(now * 44) * mag).toFixed(1)}px,${(Math.cos(now * 57) * mag * 0.75).toFixed(1)}px,0)`
-    } else if (stage.style.transform) {
-      stage.style.transform = ''
-    }
   }
 
   // ---------- Canvas: solo luz, estelas y partículas ----------
@@ -1663,7 +1657,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
     now += rawDt
     // Trauma y brillo decaen en tiempo real, también durante el hit-stop
-    trauma = Math.max(0, trauma - rawDt * 2.2)
     fiesta = Math.max(0, fiesta - rawDt * 0.8)
 
     for (let i = popList.length - 1; i >= 0; i--) {
@@ -1673,11 +1666,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       }
     }
 
-    let dt = rawDt
-    if (hitstop > 0) {
-      hitstop = Math.max(0, hitstop - rawDt)
-      dt = rawDt * 0.08
-    }
+    // Pausa de impacto que devuelve el tiempo (saga/feel.mjs)
+    const dt = feel.advance(rawDt)
 
     if (mode === 'play' && game) {
       step(game, dt)
@@ -1726,6 +1716,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     destroy() {
       if (destroyed) return
       destroyed = true
+      feel.destroy()
       ac.abort()
       ro?.disconnect?.()
       if (raf) win.cancelAnimationFrame?.(raf)

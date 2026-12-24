@@ -77,7 +77,7 @@ export function mountChapter(params = {}) {
 }
 
 function setupTable({ win, surface, hud, cast, el, image, button, on, prop, position,
-  playing, reduce, sound, say, animate, pop, impact, spark }) {
+  playing, reduce, sound, say, animate, pop, impact, spark, feel }) {
   const tray = el('div', 'tray')
   tray.setAttribute('role', 'group')
   tray.setAttribute('aria-label', 'Bandeja')
@@ -267,7 +267,8 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     a.onfinish = () => {
       piece.style.zIndex = ''
       if (piece.isConnected && !piece.hidden) {
-        impact(nx, ny)
+        // Pieza suelta: toque chico. Lugar completo: acierto medio con squash de la pieza.
+        impact(nx, ny, false, completedPlace ? 'medium' : 'small')
         addRipple(nx, ny, completedPlace ? '#8ff2a2' : '#ffe580')
         if (completedPlace) spark(nx, ny, '#8ff2a2')
       }
@@ -284,6 +285,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     if (!key) {
       pop('¡Elegí plato o vaso!', TARGETS[i].nx, TARGETS[i].ny, true)
       sound('ui', false)
+      feel.feedback('small')
       return
     }
     const completedPlace = game.complete > prevComplete || i >= 6
@@ -315,6 +317,8 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     sync()
     if (game.pieces === 14) {
       sound('serveImpact')
+      feel.feedback('large', { flash: .22 })
+      spark(.5, .5, '#8ff2a2', 28)
       emitHearts(.875, .44, 6)
     }
     update(0)
@@ -334,7 +338,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     countdown.hidden = true
     sound('kiss')
     say(reply)
-    impact(.86, .42)
+    impact(.86, .42, false, 'medium', zePoseBox)
     emitHearts(.875, .42, 6)
     animate(zePoseBox, [
       { transform: 'scaleX(-1) translateY(0) scale(1.1,.9)' },
@@ -359,6 +363,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
         line.textContent = question
         say(`Ze Lois: ${question}`)
         sound('ui', false)
+        feel.haptic('small')
         animate(ze, [{ transform: 'translateX(5px) rotate(2deg)' },
           { transform: 'translateX(-3px) rotate(-1deg)' }, { transform: 'none' }], 320)
         animate(zePoseBox, [
@@ -370,8 +375,11 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
       countdown.style.transform = `scaleX(${Math.min(1, (game.askUntil - game.t) / ANSWER_WINDOW)})`
     } else {
       if (wasAsking) {
+        // Ze se quedó sin respuesta: aviso chico, que se note sin castigar.
         wasAsking = false
         zeActor.classList.remove('asking')
+        sound('ui', false)
+        feel.feedback('small')
         sync()
       }
       ze.hidden = game.t >= replyUntil

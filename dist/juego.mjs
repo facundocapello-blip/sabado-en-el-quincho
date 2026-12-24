@@ -3,6 +3,7 @@ import { createAudio } from './audio.mjs'
 import { createCastHelper } from './saga/elenco.mjs'
 import { computeStars } from './saga/contrato.mjs'
 import { createPausa } from './saga/pausa.mjs'
+import { haptic } from './saga/feel.mjs'
 
 function formatSeconds(sec) {
   return sec.toFixed(1).replace('.', ',') + ' s'
@@ -524,6 +525,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     if (buffered) feedback(buffered)
     if (prevKick < KICK_HIT && state.kickTime >= KICK_HIT) {
       audio.kick()
+      haptic('medium')
       if (!reduced.matches) hitStop = 0.05
     }
     if (state.esquives !== esquivesSeen) {
@@ -532,6 +534,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
         notify(state.esquives > 1 ? '¡Racha de ' + state.esquives + ' esquives!' : dodge, 1.5)
         goodUntil = until
         audio.ui(true)
+        haptic('medium')
         if (!reduced.matches) hitStop = 0.06
       }
       esquivesSeen = state.esquives
@@ -540,11 +543,13 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     if (!prevAlert && state.dogStalk > 0) audio.loisBark()
     if (prevPhase === 'carry' && state.phase === 'lost') {
       audio.lose(state.reason)
+      haptic('large')
       if (!reduced.matches) hitStop = 0.09
     }
     if (state.phase === 'won' && !serveSoundPlayed && state.time - state.winTime >= 0.44) {
       serveSoundPlayed = true
       audio.serveImpact()
+      haptic('large')
     }
     if ((state.phase === 'walk' || state.phase === 'carry') && state.p.speed > SPEEDS[state.phase] * 0.1) {
       const stride = Math.floor(state.p.walk * 2.2)

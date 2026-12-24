@@ -11,6 +11,7 @@
 import { CHAPTERS, prefersReducedMotion } from './contrato.mjs'
 import { ELENCO } from './elenco.mjs'
 import { getBackdrop } from './fondos.mjs'
+import { haptic } from './feel.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
 const FONT_NUNI = new URL('../vendor/nunito-latin-900-normal.woff2', import.meta.url).href
@@ -545,6 +546,7 @@ export function mountPostal({ container, audio, cast, summary, onReplay, onBack 
     drawPostcard(pen, model, art)
     card.classList.add('is-developed')
     sfx('camera')
+    haptic('medium')
     if (!reduce && model.totalStars > 0) burst()
   })
 

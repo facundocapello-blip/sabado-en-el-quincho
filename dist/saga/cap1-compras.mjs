@@ -6,6 +6,7 @@ import { getChapterMeta, prefersReducedMotion, SAFE_HUD_MARGINS } from './contra
 import { getBackdrop } from './fondos.mjs'
 import { createCastHelper } from './elenco.mjs'
 import { createPausa } from './pausa.mjs'
+import { createFeel } from './feel.mjs'
 import { createCompras, LIST, STALLS, SIDEWALK, aim, targetDrop, flight, step } from './cap1-reglas.mjs'
 
 const font = name => new URL(`../vendor/${name}.woff2`, import.meta.url).href
@@ -199,8 +200,11 @@ export function mountStage(params, meta, css, setup) {
   container.append(root)
 
   let mode = 'intro', frameId = 0, round = 0, last = 0, game
-  let width = 1, height = 1, pauseVisual = 0, ending = 0
+  let width = 1, height = 1, ending = 0
   const particles = []
+  // Temblor y pausa de impacto sobre el cuadro 16:9; nunca sobre la lógica.
+  const feel = createFeel({ win, shakeTarget: board, flashHost: board, reduce })
+  const starTimers = new Set()
   const playing = () => mode === 'play' && !doc.hidden && !pausa.activa
   const animate = (n, frames, ms) => !reduce && n.animate?.(frames, { duration: ms, easing: 'ease-out' })
   const say = text => { live.textContent = text }
@@ -241,21 +245,27 @@ export function mountStage(params, meta, css, setup) {
     else done()
     return n
   }
-  function spark(x, y, color = '#ffdb62') {
+  function spark(x, y, color = '#ffdb62', count = 10) {
     if (reduce) return
-    for (let i = 0; i < 10; i++) {
-      const angle = i * Math.PI / 5
-      particles.push({ x, y, vx: Math.cos(angle) * .083, vy: Math.sin(angle) * .13 - .10, color, age: 0 })
+    const n = Math.max(3, Math.min(32, count | 0))
+    const big = n > 14
+    for (let i = 0; i < n; i++) {
+      // Reparto áureo con velocidad variable: ráfaga orgánica, no un anillo perfecto.
+      const angle = i * 2.39996 + Math.random() * .4
+      const speed = (big ? 1.35 : 1) * (.7 + Math.random() * .6)
+      particles.push({ x, y, vx: Math.cos(angle) * .083 * speed, vy: Math.sin(angle) * .13 * speed - .10, color, age: 0,
+        life: .38 + Math.random() * (big ? .34 : .16), size: 1.8 + Math.random() * (big ? 2.6 : 1.6) })
     }
   }
-  function impact(x, y, bad = false) {
-    if (reduce) return
-    pauseVisual = .041
-    spark(x, y, bad ? '#ff9268' : '#ffdb62')
-    animate(board, [
-      { transform: 'translate(0,0)' }, { transform: `translate(${bad ? -3 : -1}px,2px)` },
-      { transform: 'translate(2px,-1px)' }, { transform: 'translate(0,0)' },
-    ], 135)
+  // Un solo disparo proporcional por evento: chico (toques), medio (aciertos, errores), grande (remates).
+  function impact(x, y, bad = false, tier = bad ? 'medium' : 'small', node = null) {
+    const spec = feel.feedback(tier, {
+      node,
+      flash: tier === 'large' ? true : bad ? .14 : false,
+      color: bad ? '#ffb199' : '#fff3cf',
+    })
+    spark(x, y, bad ? '#ff9268' : '#ffdb62', Math.max(8, spec.particles))
+    return spec
   }
   function drawFx(dt) {
     if (!ctx || reduce) return
@@ -299,14 +309,13 @@ export function mountStage(params, meta, css, setup) {
   observer?.observe(container)
   on(win, 'resize', layout)
   const scene = setup({ win, root, board, surface, fx, hud, cast, el, image, button, on, prop,
-    position, playing, reduce, sound, say, animate, pop, impact, spark })
+    position, playing, reduce, sound, say, animate, pop, impact, spark, feel })
   const pausa = createPausa({
     root, audio, signal: ac.signal, claseBoton: 'nav', retrato: scene.portrait, ayuda: scene.ayuda,
     enPartida: () => mode === 'play',
     enTarjeta: () => mode === 'intro' || mode === 'done',
     alCambiar() {
       last = null
-      pauseVisual = 0
       scene.resetInput?.()
     },
     reiniciar() {
@@ -353,7 +362,7 @@ export function mountStage(params, meta, css, setup) {
     hero.src = end ? scene.endPortrait(game) : scene.portrait
     stars.hidden = !end
     if (end) {
-      stars.textContent = '★'.repeat(result.stars) + '☆'.repeat(3 - result.stars)
+      revealStars(result.stars)
       stars.setAttribute('aria-label', `${result.stars} de 3 estrellas`)
       sound('fanfare', result.stars)
       timer.textContent = '¡Listo!'
@@ -369,6 +378,31 @@ export function mountStage(params, meta, css, setup) {
     animate(card, [{ transform: 'translateY(7px)', opacity: .8 }, { transform: 'none', opacity: 1 }], 180)
     ;(end ? next : startButton).focus()
   }
+  // Las estrellas entran de a una, con rebote y un tic que sube de tono.
+  function revealStars(count) {
+    for (const id of starTimers) win.clearTimeout(id)
+    starTimers.clear()
+    stars.replaceChildren(...[0, 1, 2].map(i => el('span', i < count ? 'on' : 'off', i < count ? '★' : '☆')))
+    if (reduce) return
+    ;[...stars.children].forEach((star, i) => {
+      star.style.display = 'inline-block'
+      const lit = i < count
+      star.animate?.([
+        { opacity: 0, transform: 'scale(.2) rotate(-35deg)' },
+        { opacity: 1, transform: `scale(${lit ? 1.45 : 1.05}) rotate(8deg)`, offset: .55 },
+        { opacity: 1, transform: 'scale(.92) rotate(-3deg)', offset: .8 },
+        { opacity: 1, transform: 'none' },
+      ], { duration: lit ? 420 : 300, delay: 260 + i * 210, easing: 'cubic-bezier(.2,.8,.3,1)', fill: 'backwards' })
+      if (!lit) return
+      const id = win.setTimeout(() => {
+        starTimers.delete(id)
+        if (mode !== 'done') return
+        sound('ui', true)
+        feel.haptic(i === count - 1 && count === 3 ? 'medium' : 'small')
+      }, 260 + i * 210 + 180)
+      starTimers.add(id)
+    })
+  }
   function start() {
     if (mode !== 'intro' && mode !== 'done') return
     sound('unlock')
@@ -376,7 +410,8 @@ export function mountStage(params, meta, css, setup) {
     root.getAnimations?.({ subtree: true }).forEach(a => a.cancel())
     fx.replaceChildren()
     particles.length = 0
-    pauseVisual = ending = 0
+    ending = 0
+    feel.reset()
     live.textContent = ''
     overlay.hidden = true
     hud.hidden = score.hidden = surface.hidden = pausa.boton.hidden = false
@@ -410,15 +445,13 @@ export function mountStage(params, meta, css, setup) {
       const dt = last === null ? 0 : Math.max(0, (ts - last) / 1000)
       if (mode === 'ending') {
         ending -= dt
+        feel.update(dt)
         drawFx(dt)
-        if (ending <= 0) { showCard(game.result); return }
-      } else if (pauseVisual > 0 && dt < pauseVisual) {
-        // Breve fotograma de impacto, sin regalar tiempo de juego.
-        frameId = win.requestAnimationFrame(tick)
-        return
+        if (ending <= 0) { feel.reset(); showCard(game.result); return }
       } else {
-        pauseVisual = 0
-        update(dt)
+        // La pausa de impacto frena el juego y después devuelve ese tiempo:
+        // el reloj de la partida queda exacto y no hay salto de un cuadro.
+        update(feel.advance(dt))
       }
       last = ts
     }
@@ -443,6 +476,9 @@ export function mountStage(params, meta, css, setup) {
       ac.abort()
       observer?.disconnect()
       win.cancelAnimationFrame(frameId)
+      for (const id of starTimers) win.clearTimeout(id)
+      starTimers.clear()
+      feel.destroy()
       root.getAnimations?.({ subtree: true }).forEach(a => a.cancel())
       resources.clear()
       root.remove()
@@ -521,7 +557,7 @@ export function mountChapter(params = {}) {
 }
 
 function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, prop,
-  position, playing, reduce, sound, say, animate, pop, impact, spark }) {
+  position, playing, reduce, sound, say, animate, pop, impact, spark, feel }) {
   const list = el('ul', 'list')
   list.setAttribute('aria-label', 'Lista de compras del sábado')
   const checks = new Map()
@@ -1013,17 +1049,22 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
       ] : null
       startAction(nextAct, nextAct === 'cheer' ? .42 : .38, hopFrames, 310)
       sound('pick')
+      // Producto nuevo de la lista pesa más que un extra; completar la lista es el remate.
+      let tier = type === 'new' ? 'medium' : 'small'
       if (type === 'new' && event.item === 'carbon') callout('¡Carbón seco para Lale!')
       else if (game.found.size === 5 && !listDoneCelebrated) {
         listDoneCelebrated = true
+        tier = 'large'
         callout('¡Lista completa, che!')
-        spark(game.x - .05, .52, '#8ff279')
-        spark(game.x + .05, .52, '#ffd443')
+        spark(game.x - .05, .52, '#8ff279', 18)
+        spark(game.x + .05, .52, '#ffd443', 18)
+        sound('fanfare', 2)
       } else if (game.combo === 3 || game.combo === 6) {
+        tier = 'medium'
         callout(`¡Racha ×${game.combo}!`)
       }
       smartPop(`${PRODUCTS[event.item][2]} +${points}`, x)
-      impact(x, SIDEWALK.basket)
+      impact(x, SIDEWALK.basket, false, tier, basket)
       emitDust(game.x, direction, 4, '#ffe599')
       if (!animReady) animate(basket, [{ transform: 'scale(1.18,.80)' }, { transform: 'scale(.93,1.08)' }, { transform: 'none' }], 290)
     } else if (type === 'trap') {
@@ -1042,10 +1083,12 @@ function setupShop({ win, board, surface, fx, hud, cast, el, image, button, on, 
     } else if (type === 'dodge') {
       startAction('dodge', .28)
       sound('ui', true)
+      feel.feedback('small', { haptic: false })
       emitDust(x, 0, 5, '#5b4b43')
       smartPop('¡Esquivada! +25', x)
     } else {
       smartPop('¡Se escapó!', x, true)
+      feel.feedback('small')
     }
     updateList(type === 'new' ? event.item : null)
   }

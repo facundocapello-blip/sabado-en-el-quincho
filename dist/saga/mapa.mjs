@@ -4,7 +4,9 @@ import {
   createSession,
   loadChapterModule,
   runChapterMount,
+  prefersReducedMotion,
 } from './contrato.mjs'
+import { createFeel, getFeelSettings, setFeelSettings, installPressFeel } from './feel.mjs'
 import { ELENCO, createCastHelper } from './elenco.mjs'
 import { getBackdrop } from './fondos.mjs'
 import { mountCine } from './cine.mjs'
@@ -222,6 +224,9 @@ export async function bootSaga({ root = document.getElementById('app'), importer
   const { availability, cache } = await probeAvailableModules(importer)
   const listeners = new AbortController()
   const { signal } = listeners
+  // Todos los botones de la saga (mapa y capítulos) se hunden y rebotan al tocarlos.
+  const reduceMotion = prefersReducedMotion()
+  const uninstallPress = installPressFeel(shell, { win: window, reduce: reduceMotion })
   // Safari sólo concede audio interactivo dentro de un gesto. Reintentar también
   // tras una llamada o al recuperar la pestaña; nunca crear audio en el arranque.
   for (const event of ['pointerdown', 'touchend', 'keydown']) {
@@ -238,6 +243,63 @@ export async function bootSaga({ root = document.getElementById('app'), importer
   function closeDialog() {
     dialogLayer.hidden = true
     dialogLayer.replaceChildren()
+  }
+
+  // Ajustes de efectos (en memoria de sesión): temblor, destellos y vibración.
+  // Cada opción se muestra en vivo sobre la tarjeta al elegirla.
+  function showFeelSettings() {
+    audio.unlock()
+    audio.mapClick()
+    const canVibrate = typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+    const current = getFeelSettings()
+    const value = (group) => String(current[group])
+    const opt = (group, val, label) =>
+      `<button type="button" class="feel-opt" data-group="${group}" data-value="${val}" aria-pressed="${String(value(group) === val)}"${group === 'shake' && reduceMotion ? ' disabled' : ''}>${label}</button>`
+    dialogLayer.innerHTML = `
+      <div class="saga-card-modal feel-modal" role="dialog" aria-modal="true" aria-labelledby="feel-title">
+        <h2 id="feel-title">Efectos</h2>
+        <p class="saga-note">${reduceMotion ? 'Tu equipo pide menos movimiento: el temblor queda apagado.' : 'Valen para todo el sábado. Probá cada uno al tocarlo.'}</p>
+        <div class="feel-row" role="group" aria-labelledby="feel-shake"><span id="feel-shake">Temblor</span><div>${opt('shake', '1', 'Fuerte')}${opt('shake', '0.5', 'Suave')}${opt('shake', '0', 'Nada')}</div></div>
+        <div class="feel-row" role="group" aria-labelledby="feel-flash"><span id="feel-flash">Destellos</span><div>${opt('flash', 'full', 'Normales')}${opt('flash', 'soft', 'Suaves')}</div></div>
+        ${canVibrate ? `<div class="feel-row" role="group" aria-labelledby="feel-buzz"><span id="feel-buzz">Vibración</span><div>${opt('haptics', 'true', 'Sí')}${opt('haptics', 'false', 'No')}</div></div>` : ''}
+        <div class="saga-modal-actions"><button class="saga-btn-primary" id="feel-close">¡Listo!</button></div>
+      </div>`
+    dialogLayer.hidden = false
+    const card = dialogLayer.querySelector('.feel-modal')
+    const demo = createFeel({ win: window, shakeTarget: card, flashHost: card, reduce: reduceMotion })
+    let demoFrame = 0
+    let demoLast = 0
+    const demoTick = (ts) => {
+      demo.update(demoLast ? (ts - demoLast) / 1000 : 0.016)
+      demoLast = ts
+      demoFrame = demo.trauma > 0 && !dialogLayer.hidden ? requestAnimationFrame(demoTick) : 0
+      if (!demoFrame) demo.reset()
+    }
+    for (const b of dialogLayer.querySelectorAll('.feel-opt')) {
+      b.onclick = () => {
+        const { group } = b.dataset
+        const raw = b.dataset.value
+        const next = setFeelSettings({ [group]: group === 'shake' ? Number(raw) : group === 'haptics' ? raw === 'true' : raw })
+        current[group] = next[group]
+        for (const other of dialogLayer.querySelectorAll(`.feel-opt[data-group="${group}"]`)) {
+          other.setAttribute('aria-pressed', String(other === b))
+        }
+        audio.ui(true)
+        if (group === 'shake') demo.addTrauma(0.75)
+        else if (group === 'flash') demo.flash(0.3)
+        else if (next.haptics) demo.haptic('medium')
+        if (!demoFrame) { demoLast = 0; demoFrame = requestAnimationFrame(demoTick) }
+      }
+    }
+    const close = () => {
+      cancelAnimationFrame(demoFrame)
+      demo.destroy()
+      audio.ui(false)
+      closeDialog()
+      mapLayer.querySelector('#map-feel')?.focus({ preventScroll: true })
+    }
+    dialogLayer.querySelector('#feel-close').onclick = close
+    dialogLayer.querySelector('.feel-opt[aria-pressed="true"]:not(:disabled)')?.focus({ preventScroll: true })
   }
 
   function showVignette(ch) {
@@ -509,6 +571,9 @@ export async function bootSaga({ root = document.getElementById('app'), importer
           <button id="map-mode" class="map-toggle" type="button" aria-pressed="${String(freeMode)}" title="Cambiar entre campaña y modo libre">
             ${freeMode ? 'Modo libre' : 'Campaña'}
           </button>
+          <button id="map-feel" class="map-icon-btn" type="button" aria-label="Efectos: temblor, destellos y vibración" title="Efectos">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.3"/><circle cx="9" cy="17" r="2.3"/></svg>
+          </button>
           <button id="map-mute" class="map-icon-btn" type="button" aria-label="${muted ? 'Activar sonido' : 'Silenciar sonido'}" aria-pressed="${String(muted)}" title="Sonido (M)">
             <svg viewBox="0 0 24 24"><path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4Z" fill="currentColor"/><path class="on" d="M16.6 8.4a5.3 5.3 0 0 1 0 7.2M19.1 5.9a8.8 8.8 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="off" d="M16.5 9.2 21.5 14.8M21.5 9.2 16.5 14.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
           </button>
@@ -537,6 +602,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
       freeMode = !freeMode
       renderMap()
     }
+    mapLayer.querySelector('#map-feel').onclick = showFeelSettings
     mapLayer.querySelector('#map-mute').onclick = () => {
       audio.toggleMute()
       syncMute()
@@ -584,6 +650,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     session, launchChapter, exitActiveStage, renderMap,
     destroy() {
       listeners.abort()
+      uninstallPress()
       activeHandle?.destroy()
       audio.destroy()
       shell.remove()

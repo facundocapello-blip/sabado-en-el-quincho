@@ -5,6 +5,7 @@
 //   paint():  camara.update(s,dt,rdt,{drop})   dt = tiempo de juego, rdt = tiempo real (hit-stop)
 //   restart(): camara.reset()
 // Levantar, patear y servir ya traen su micro-golpe; pulse() es para lo demás (por ejemplo, perder).
+import {shakeScale} from './saga/feel.mjs'
 import {KICK_HIT} from './reglas.mjs'
 
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
@@ -39,7 +40,7 @@ export function createQuinchoCamera(pc,camera,arm,camRight,camUp){
     return lerp(c.wide,c.play,still?0:smooth(c.zoom))*(1-.24*smooth(c.push)-c.punch)
   }
   function place(){
-    const o=ortho(),mag=still?0:c.trauma*c.trauma*.048*o
+    const o=ortho(),mag=still?0:c.trauma*c.trauma*.048*o*shakeScale()
     const sx=Math.sin(c.shakeT*1.7)*mag,sy=Math.sin(c.shakeT*2.3)*mag
     lens.orthoHeight=o
     camera.setLocalPosition(c.x+arm.x+camRight.x*sx+camUp.x*sy,
