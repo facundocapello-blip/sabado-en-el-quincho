@@ -51,6 +51,8 @@ const CSS = `
 .w4 .slot.done:after{display:none}
 .w4 .source{position:absolute;left:var(--edge);top:calc(var(--top) + clamp(51px,8vh,60px));color:var(--cream);font-size:clamp(12px,2.15vh,17px);background:var(--deep);border:2px solid #ffe0a955;padding:.4em .72em;border-radius:14px;max-width:45vw;box-shadow:0 4px 12px #140b0655}
 .w4 .source b{color:#ffdd79}
+.w4 .martu{position:absolute;left:clamp(4px,.8vw,12px);bottom:100%;height:clamp(84px,25vh,176px);aspect-ratio:.6;pointer-events:none;transform-origin:50% 100%}
+.w4 .martu img{display:block;width:100%;height:100%;object-fit:cover;filter:drop-shadow(0 4px 5px #24100766)}
 .w4 .ze-actor{position:absolute;left:87.5%;top:73.5%;height:36%;aspect-ratio:.6;transform:translate(-50%,-100%);z-index:3;background:none;border-radius:0;min-width:44px;min-height:44px;cursor:default;pointer-events:none}
 .w4 .ze-actor.asking{pointer-events:auto;cursor:pointer}
 .w4 .ze-actor:before{content:"";position:absolute;bottom:-2%;left:14%;width:72%;height:9%;border-radius:50%;background:radial-gradient(ellipse,#1f0d07cc 0 28%,#1f0d0766 58%,transparent 78%);transition:transform .16s,opacity .16s}
@@ -95,6 +97,12 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
   ze.append(face, copy, countdown)
   ze.hidden = true
   hud.append(source, tray, ze)
+
+  // Martu ayuda asomada atrás de la bandeja y festeja cada lugar listo
+  const martu = el('span', 'martu')
+  martu.append(image(cast.portrait('martu')))
+  martu.setAttribute('aria-hidden', 'true')
+  tray.append(martu)
 
   // Ze Lois vivo en escena junto a la cabecera derecha de la mesa (usa cast.pose, no /props/)
   const zeActor = button('ze-actor', 'ze-actor', 'Ze Lois junto a la mesa', respond)
@@ -284,6 +292,13 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     fly(i, key, completedPlace)
     sound(key === 'vaso' ? 'splash' : 'pick')
     if (completedPlace) {
+      animate(martu, [
+        { transform: 'none' },
+        { transform: 'scale(1.06,.9)', offset: .15 },
+        { transform: 'translateY(-14px) scale(.96,1.06) rotate(-4deg)', offset: .45 },
+        { transform: 'scale(1.05,.94)', offset: .8 },
+        { transform: 'none' },
+      ], 460)
       pop(i >= 6 ? `¡${ITEMS[key][2]}! +${gained}` : `¡Lugar listo! +${gained}`, TARGETS[i].nx, Math.max(.22, TARGETS[i].ny - .07))
       if (!game.asking) {
         zeActionPose = game.pieces === 14 ? 'celebrate' : 'action'
@@ -314,6 +329,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     zeActionPose = 'celebrate'
     zeActionUntil = game.t + 1.55
     line.textContent = reply
+    face.src = cast.portrait('mami')
     who.textContent = `Calma +25 · Combo ×${game.combo}`
     countdown.hidden = true
     sound('kiss')
@@ -339,6 +355,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
         zeActor.classList.add('asking')
         zeActor.classList.remove('happy')
         who.textContent = 'Ze Lois · Respondé'
+        face.src = cast.portrait('zelois')
         line.textContent = question
         say(`Ze Lois: ${question}`)
         sound('ui', false)
