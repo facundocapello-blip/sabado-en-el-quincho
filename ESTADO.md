@@ -3,10 +3,11 @@
 ## Continuidad
 
 - Fecha: 2026-12-23
-- Herramienta: ChatGPT (cierre y relevo a Opus).
-- Rama de trabajo de referencia: `saga/w1-mapa-y-cap5`; esta rama documental `docs/continuidad-2026-12-23` no publica ni modifica el juego.
-- Commit base de la saga integrada: `9861fe9`. Rollback: `main` / `entrega-1` (`cd93606`).
-- Sin commitear: sin cambios de código en los worktrees consultados. En curso: nada.
+- Herramienta: Claude Code (Opus 5.6) · auditoría integral, solo diagnóstico.
+- Rama de trabajo: `docs/auditoria-integral-2026-12-23` (worktree `proyectos/Sabado-auditoria`), nacida de `docs/continuidad-2026-12-23` (`55bef07`). Solo documentación: no publica ni modifica el juego.
+- Commit base de la saga integrada: `9861fe9`. Rollback: `main` / `entrega-1` (`cd93606`) y etiqueta `estable-20261223` (`d915128`).
+- Sin commitear: nada en esta rama. En la carpeta principal siguen sin rastrear `Capellos Game/` y `HANDOFF.md`: no tocarlos.
+- En curso: nada. La implementación espera la aprobación de Facundo.
 
 ### Inventario para retomar (23/12)
 
@@ -21,19 +22,22 @@
 | Game feel AAA (no integrado) | feel/juice-aaa | 896a430 | Sin URL propia confirmada |
 | Modo minuto (no integrado) | saga/minuto | 64c551c | Sin URL propia confirmada |
 
-### Evidencia y novedades
-- En esta conversación se recuperaron los enlaces y se abrió el mapa de Astra en navegador el 20/12: visibles seis capítulos, modo libre, 18 estrellas y postal. No se ejecutó una partida completa ni se confirmó el SHA de ese despliegue.
-- El 23/12, las ramas de las mellis y el asado ya contenían avances de Opus según sus estados (no se atribuyen a esta sesión). La B es la variante elegida de las mellis; el asado se publicó como juego separado. Consultar los ESTADO.md de cada rama para sus pruebas históricas.
-- GitHub confirmó que saga/w1-mapa-y-cap5 coincide con el SHA completo 9861fe9d23d8817a73cac736bf9ec5f02615ce69. Las demás filas reflejan referencias locales; verificar remoto fresco antes de trabajar.
-- El workflow de Pages vive en saga/cine-astra. Un push a una rama de minijuego no garantiza publicación: tras cambios aprobados, ejecutar `gh workflow run pages.yml --ref saga/cine-astra` y comprobar el despliegue.
-- No se modificó código, assets, tags ni las ramas de publicación. No se repitieron tests; las pruebas históricas no equivalen a QA del despliegue actual.
+### Auditoría integral (23/12)
+- Documentos en `docs/auditoria-2026-12-23/`: `AUDITORIA-INTEGRAL.md`, `AUDITORIA-PERSONAJES-ANIMACIONES.md`, `PLAN-DE-CORRECCION.md` e `INFORME.html` (navegable, un solo archivo).
+- Se comprobó archivo por archivo que las seis direcciones publicadas coinciden con sus ramas.
+- Pruebas corridas: saga 146/146, cine-astra 154/154, rig-piloto 156/156, feel 158/158, minuto 175/175, mellis-lois 21/21.
+- Jugados los seis capítulos en Chrome con toque emulado, 0 errores de consola. WebKit de escritorio carga todo. **Sin probar: iPhone y Android físicos.**
+- Hallazgos críticos: en el cap. 2 la carne desaparece al darla vuelta (`cap2-reglas.mjs:334`), las estrellas se pierden si no se toca «¡Seguir!», y aporrear gana el cap. 4.
+- `feel/juice-aaa` y `saga/minuto` no están integradas, aunque el `ESTADO.md` de feel diga lo contrario.
+- Prueba de fusión sin tocar ramas: solo chocan `ESTADO.md` y, entre rig-piloto y feel, `dist/escena.mjs`.
+- El workflow de Pages vive en `saga/cine-astra`: `gh workflow run pages.yml --ref saga/cine-astra` y comprobar el despliegue.
 
 ### Próximos pasos (orden)
-1. Ejecutar ia-estado, revisar AGENTS.md y ESTADO.md de la rama elegida; comprobar remotos y despliegue. No fusionar nada todavía.
-2. Prueba familiar del 24/12, primero la saga con mapa y los minijuegos independientes. En Safari de iPhone físico horizontal: navegación, encuadre, controles, sonido, rendimiento y revancha espontánea sin sugerirla. Registrar versión/URL, resultado y defectos.
-3. Con evidencia, elegir cinemáticas Opus/Astra o combinación, decidir si incorporar el rig del Cap. 5 y si conviene integrar game feel o el modo minuto. No confundir ramas ya respaldadas con ramas integradas.
-4. Solo tras decisión explícita: integrar en rama aislada, verificar unidad + E2E escritorio y móvil, comprobar Safari físico, acordar rollback y publicar por el workflow de Pages. Mantener main/entrega-1 intactos.
-5. No eliminar ramas, worktrees ni variantes hasta confirmar que no se necesitan. No incluir fotografías reales ni archivos privados.
+1. Con OK de Facundo: tarea E1 (carne invisible) en rama propia desde `saga/w1-mapa-y-cap5`, con prueba que falle primero, y llevarla a las demás ramas de la saga.
+2. E2 (guardar estrellas al terminar) y E3 (salida al perder el cap. 5).
+3. Prueba familiar del 24/12 y pasada en el iPhone, con el protocolo del informe.
+4. Decisiones de Facundo: cinemáticas Opus o Astra, Lale o Ale, Lois macho o hembra, y las figuras de Luisa, Mery y Martu.
+5. No eliminar ramas, worktrees ni versiones. No incluir fotografías reales ni archivos privados.
 
 ## Continuidad anterior (16/12/2026)
 
