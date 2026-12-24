@@ -51,6 +51,7 @@ const MAP_STYLE = `
 .saga-map .map-sub{border:0;box-shadow:none;background:#173a30ed;font-size:clamp(12px,2vh,16px);padding:.2em .62em}
 .saga-map .map-meta,.saga-map .map-cta-group{flex-wrap:nowrap;flex:none}
 .saga-map .map-stat{font-size:clamp(12px,2vh,16px);padding:.33em .68em;white-space:nowrap}
+.saga-map .map-toggle{font-size:clamp(12px,1.65vh,14.5px)}
 .saga-map .map-toggle[aria-pressed=true]{background:#fff4d2}
 .saga-map .map-toggle[aria-pressed=false]{background:var(--forest);color:var(--paper)}
 .saga-map .map-pin{
@@ -71,7 +72,7 @@ const MAP_STYLE = `
   min-height:calc(var(--seal) * .85);padding:.31em .62em .34em calc(var(--seal) * .37);
   font:400 var(--label)/1.02 Lilita,sans-serif;text-wrap:balance
 }
-.saga-map .stop-name small{font:900 max(10px,.68em)/1 Nuni,sans-serif;color:#784225}
+.saga-map .stop-name small{font:900 max(12px,.68em)/1 Nuni,sans-serif;color:#784225}
 .saga-map .is-recommended .stop-index{background:var(--gold);color:var(--ink)}
 .saga-map .is-recommended .stop-name{background:var(--gold)}
 .saga-map .is-recommended .stop-name small{color:#552f1e}
@@ -82,6 +83,7 @@ const MAP_STYLE = `
 .saga-map .map-pin:not(:disabled):hover .stop-name{background:#ffe483}
 .saga-map .map-pin:active{transform:translate(-50%,-48%) scale(.97)}
 .saga-map button:focus-visible{outline:3px solid white;outline-offset:5px}
+.saga-dialog .saga-pill,.saga-dialog .saga-speaker,.saga-dialog .saga-note,.saga-dialog .saga-cast-strip figcaption{font-size:max(12px,.82em)}
 .saga-map .map-footer{bottom:max(10px,env(safe-area-inset-bottom));right:max(178px,var(--side));gap:14px}
 .saga-map .map-quote{max-width:min(47vw,510px);font-size:clamp(12px,1.95vh,16px);line-height:1.16}
 .saga-map .map-cta-group button{font:400 clamp(16px,2.95vh,24px)/1 Lilita,sans-serif;min-height:clamp(44px,7.8vh,60px);padding:0 1em}
@@ -92,14 +94,16 @@ const MAP_STYLE = `
 @media (max-height:460px){
   .saga-map .map-top{top:5px}
   .saga-map .map-footer{bottom:max(7px,env(safe-area-inset-bottom))}
-  .saga-map .map-quote{font-size:11.5px;gap:6px}
+  .saga-map .map-quote{font-size:12px;gap:6px}
   .saga-map .map-cta-group button{padding:0 .84em}
+  .saga-dialog .saga-cast-strip{margin:.4rem 0;row-gap:4px}
+  .saga-dialog .saga-cast-strip img{width:44px;height:44px}
 }
 @media (max-width:730px),(max-height:350px){
   .saga-map .map-stat:nth-child(2){display:none}
   .saga-map .map-quote{min-width:44px;justify-content:center;padding:2px}
   .saga-map .map-quote div{position:absolute;width:1px;height:1px;overflow:hidden}
-  .saga-map .map-pin{--label:clamp(11px,1.85cqw,13px);--seal:30px}
+  .saga-map .map-pin{--label:clamp(12px,1.85cqw,13px);--seal:30px;max-width:33cqw}
   .saga-map .map-footer{justify-content:flex-start}
   .saga-map .map-cta-group button{font-size:14px}
 }
