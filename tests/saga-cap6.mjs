@@ -812,6 +812,7 @@ test('cap6: al perder la captura, cancelar o sacar el foco no queda frotando ni 
     const zone = g.dom.byAct('scrub')
     g.dom.fire(zone, 'pointerdown', g.at(.3, .7))
     g.dom.fire(how === 'blur' ? g.dom.win : zone, how)
+    if (how === 'blur') g.key('Escape') // perder el foco pausa; Escape sigue
     g.dom.fire(zone, 'pointermove', g.at(.46, .7))
     g.dom.frames(.1)
     assert.equal(g.clean(), 0, how)
