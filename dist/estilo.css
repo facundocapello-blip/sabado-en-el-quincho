@@ -56,6 +56,10 @@ button:focus-visible{outline:4px solid #75ffff;outline-offset:4px}
 #notice{bottom:var(--base);background:#41231dee;color:var(--paper);padding:.55em 1em;box-shadow:none}
 #notice.warn{background:#8c2f1af0;box-shadow:0 .16em #4d170b,0 .35em .8em #2d110955}
 #marker{position:absolute;width:clamp(24px,4.8vh,49px);pointer-events:none;line-height:0;transform:translate(-50%,-100%);filter:drop-shadow(0 3px 3px #45221555)}
+#antojo{position:absolute;width:clamp(46px,9.6vh,72px);aspect-ratio:1;padding:.32em;border-radius:50%;background:#fff4d2;border:.16em solid #954e30;box-shadow:0 .2em .6em #40201566;transform:translate(-50%,-112%);pointer-events:none;line-height:0}
+#antojo::after{content:'';position:absolute;left:50%;bottom:-.3em;width:.62em;height:.62em;background:#fff4d2;border:solid #954e30;border-width:0 .16em .16em 0;transform:translateX(-50%) rotate(45deg)}
+#antojo svg{width:100%;height:100%}
+#antojo[data-quiere=pelota] .carne,#antojo[data-quiere=carne] .pelota{display:none}
 #keys,#pad,#action{position:absolute;bottom:var(--base);color:var(--paper);text-align:center}
 #keys,#pad{left:var(--side)}
 kbd{font:1em Lilita,sans-serif;color:var(--ink);background:var(--paper);border-radius:.34em;display:inline-grid;place-items:center;margin:.1em;box-shadow:0 .12em #9c5734,0 .21em .23em #29150f55;width:1.75em;height:1.65em}

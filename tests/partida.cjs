@@ -18,7 +18,7 @@ async function abrir({ancho=1280,alto=720,tactil=false,cpu=false,reducido=false}
     if(!fs.existsSync(archivo)){errores.push('404 '+ruta);return route.fulfill({status:404,body:''})}
     let body=fs.readFileSync(archivo)
     if(ruta==='/juego.mjs'){
-      body=body.toString().replace('const state = fresh()','const state = window.__s = fresh()')
+      body=body.toString().replace(/const state = fresh\(.*\)/,'const state = window.__s = fresh()') // semilla fija: Lois al este, con ganas de jugar
       if(cpu)body=body.replace("document.createElement('canvas').getContext('webgl2')",'null')
     }
     return route.fulfill({contentType:TIPOS[path.extname(archivo)]||'application/octet-stream',body})

@@ -81,6 +81,13 @@ test('probeAvailableModules detecta módulos listos y tolera ausentes sin lanzar
   assert.equal(cache.has('cap5'), true)
 })
 
+test('cap5: la vuelta por la tele es más larga y también llega a 3 estrellas', () => {
+  const tele = (elapsed) => computeCap5Result({ elapsed, route: 'tele' }, new Set(['tele'])).stars
+  assert.deepEqual([tele(22), tele(26), tele(27), tele(39)], [3, 3, 2, 1])
+  const atajo = (elapsed) => computeCap5Result({ elapsed, route: 'atajo' }, new Set(['atajo'])).stars
+  assert.deepEqual([atajo(18), atajo(22), atajo(31)], [3, 2, 1])
+})
+
 test('computeCap5Result calcula estrellas, medalla y flags de sesión', () => {
   const fastAtajo = computeCap5Result({ elapsed: 15.4, route: 'atajo' }, new Set(['atajo']))
   assert.equal(fastAtajo.stars, 3)
