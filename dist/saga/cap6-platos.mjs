@@ -796,7 +796,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       stars,
       el('p', '', { text: note }),
       chips,
-      actionRow(seguir, button('again', 'Otra tanda', false, startPlay)),
+      actionRow(seguir, button('again', 'Otra vuelta', false, startPlay)),
     ])
     seguir.focus({ preventScroll: true })
   }
