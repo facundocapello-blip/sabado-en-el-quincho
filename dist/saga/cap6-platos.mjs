@@ -1240,7 +1240,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   // ---------- Loop ----------
   function tick(ts) {
     raf = win.requestAnimationFrame(tick)
-    const dt = lastTs === null ? 0.016 : clamp((ts - lastTs) / 1000, 0, 0.05)
+    const dt = lastTs === null ? 0.016 : clamp((ts - lastTs) / 1000, 0, 0.5)
     lastTs = ts
     if (paused || pausa.activa || mode === 'intro' || mode === 'done') return
     now += dt

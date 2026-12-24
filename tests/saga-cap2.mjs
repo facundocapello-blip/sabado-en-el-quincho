@@ -606,6 +606,15 @@ test('el asador festeja lo que sale a punto y llama a la mesa si ganó', () => {
   assert.equal(reaccion({ type: 'say' }), '')
 })
 
+test('vista: con cuadros de 250 ms el reloj corre a la velocidad real', () => {
+  const { dom, handle } = mountFake()
+  dom.fire(dom.byAct('start'), 'click')
+  dom.frames(4, 250)
+  const quedan = Number(dom.find((n) => n._cls?.has('c2-clock')).textContent.match(/\d+/)[0])
+  assert.ok(Math.abs(FIRE.duration - 4 - quedan) <= 1, `pasaron 4 s y quedan ${quedan} de ${FIRE.duration}`)
+  handle.destroy()
+})
+
 test('vista: Lois se asoma, sale corriendo si lo espantan y se escapa con el botín si roba', () => {
   const visto = (dom) => {
     const btn = dom.byAct('lois')

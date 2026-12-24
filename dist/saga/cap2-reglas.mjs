@@ -273,9 +273,23 @@ function finish(s) {
   emit(s, { type: 'finish', result: s.result })
 }
 
+/**
+ * Avanza `dt` segundos. Un cuadro largo (equipo lento) se reparte en pasos de hasta 0,05 s
+ * en lugar de recortarse, así el reloj del juego no se atrasa. Tope de 0,5 s: volver de una
+ * suspensión no se come la partida.
+ */
 export function step(s, dt) {
-  if (s.phase === 'fin') return s
-  const d = clamp(Number(dt) || 0, 0, 0.1)
+  let falta = clamp(Number(dt) || 0, 0, 0.5)
+  do {
+    const d = Math.min(falta, 0.05)
+    paso(s, d)
+    falta -= d
+  } while (falta > 1e-9 && s.phase !== 'fin')
+  return s
+}
+
+function paso(s, d) {
+  if (s.phase === 'fin') return
   s.t += d
   s.phaseT += d
   if (s.phase === 'fuego') stepFire(s, d)
@@ -288,7 +302,6 @@ export function step(s, dt) {
       stepGrill(s, 0)
     }
   } else if (s.phase === 'parrilla') stepGrill(s, d)
-  return s
 }
 
 export function tapFire(s) {

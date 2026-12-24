@@ -1506,7 +1506,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   function tick(ts) {
     if (destroyed) return
     raf = win.requestAnimationFrame(tick)
-    const rawDt = lastTs === null ? 0.016 : clamp((ts - lastTs) / 1000, 0, 0.05)
+    const rawDt = lastTs === null ? 0.016 : clamp((ts - lastTs) / 1000, 0, 0.5)
     lastTs = ts
     if (paused || pausa.activa) return
 
