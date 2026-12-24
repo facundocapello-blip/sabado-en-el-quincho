@@ -579,7 +579,7 @@ async function abrir({ ancho, alto, tactil = false, reducido = false, rig = 'b' 
     if (ruta === '/escena.mjs') body = cablear(body.toString())
     return route.fulfill({ contentType: TIPOS[path.extname(archivo)] || 'application/octet-stream', body })
   })
-  await page.goto('https://quincho.test/?rig=' + rig)
+  await page.goto('https://quincho.test/?mapa&rig=' + rig)
   await page.locator('[data-chapter=cap5]').click()
   await page.waitForSelector('#hud:not([hidden])', { timeout: 30000 })
   await page.evaluate(() => {

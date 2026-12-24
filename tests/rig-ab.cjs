@@ -45,7 +45,7 @@ async function openCap5({ rig = 'b', width = 1280, height = 720, touch = false }
     return route.fulfill({ contentType: TIPOS[path.extname(archivo)] || 'application/octet-stream', body })
   })
 
-  await page.goto(`https://quincho.test/?rig=${rig}`)
+  await page.goto(`https://quincho.test/?mapa&rig=${rig}`)
   await page.locator('[data-chapter=cap5]').click()
   await page.waitForSelector('#hud:not([hidden])', { timeout: 30000 })
   await page.evaluate(() => {
