@@ -82,7 +82,7 @@ export const ESCENAS = Object.freeze({
       { id: 'frio', tipo: 'frio', quieto: true, x: 0.5, y: 0.93, h: 0.17 },
       {
         id: 'lale', quien: 'lale', h: 0.9, y: 1.16, x: 0.27,
-        src: [[0, 'lale/celebrate'], [2.1, 'lale/idle']],
+        src: [[0, 'lale/talk'], [2.1, 'lale/idle']],
         r: [[2.1, 0], [2.4, 4], [6.2, 4], [6.6, 0]],
       },
       {
@@ -122,23 +122,18 @@ export const ESCENAS = Object.freeze({
         x: [[6.1, 0.565], [6.35, 0.585, 'out']], o: [[0, 0], [5.1, 1, 'salto']],
       },
       {
-        id: 'cepi', quien: 'cepi', src: [[0, 'cepi/celebrate'], [5.1, 'cepi/idle']], h: 0.9, y: 1.16,
+        id: 'cepi', quien: 'cepi', src: 'cepi/bolsas', h: 0.9, y: 1.16,
         x: [[0, -0.2], [0.4, 0.17, 'rebote']],
       },
-      { id: 'bolsa', src: 'cap1/bolsa_carbon_seco', quieto: true, sobre: 'cepi', dx: 0.145, dy: -0.25, h: 0.3 },
-      { id: 'pan', src: 'cap1/pan_flauta', quieto: true, sobre: 'cepi', dx: 0.195, dy: -0.25, h: 0.28 },
       {
-        id: 'canasta', src: 'cap1/canasta_cepi', quieto: true, y: 1.01, h: 0.3,
+        id: 'carbon', src: 'cap1/bolsa_carbon_seco', quieto: true, y: 1.01, h: 0.36,
         x: [[0, -0.05], [0.4, 0.33, 'rebote']], r: [[0, -14], [0.45, 7], [0.7, 0]],
       },
       {
         id: 'lale', quien: 'lale', h: 0.9, y: 1.16, x: 0.83,
-        src: [[0, 'lale/idle'], [2, 'lale/action']], flip: [[0, 1], [2, 0, 'salto']],
-      },
-      {
-        id: 'abanico', src: 'cap2/abanico', quieto: true, x: 0.71, y: 0.86, h: 0.38, o: [[0, 0], [2, 1, 'salto'], [5.1, 0, 'salto']],
+        src: [[0, 'lale/idle'], [2, 'lale/action'], [5.1, 'lale/idle']], flip: 1,
         // Anticipa hacia atrás y pega un solo abanicazo.
-        r: [[2, -20], [4, -20], [4.28, 22, 'out'], [4.42, -62, 'in'], [4.8, -20]],
+        r: [[4, 0], [4.28, 5, 'out'], [4.42, -9, 'in'], [4.8, 0]],
       },
       ...HUMO,
     ],
@@ -242,19 +237,13 @@ export const ESCENAS = Object.freeze({
         src: [[0, 'cap4/valen_idle'], [4.3, 'cap4/valen_happy'], [5.6, 'cap4/valen_kiss'], [7, 'cap4/valen_idle']],
       },
       {
-        id: 'facu', quien: 'facu', src: 'facu/celebrate', h: 0.9, x: 0.6,
+        // La lleva tranquilo hasta que ve subir a Lois: ahí la levanta lo más alto que puede.
+        id: 'facu', quien: 'facu', src: [[0, 'facu/action'], [6.5, 'facu/susto']], h: 0.9, x: 0.6,
         y: [[6.5, 1.2], [6.7, 1.12, 'rebote'], [7.4, 1.12], [7.6, 1.1, 'rebote']],
       },
       {
-        id: 'tabla', src: 'cap6/tabla_limpia', quieto: true, h: 0.28, x: 0.6,
-        y: [[2.5, 0.93], [2.75, 0.88, 'rebote'], [6.5, 0.88], [6.7, 0.8, 'rebote'], [7.4, 0.8], [7.6, 0.37, 'rebote']],
-      },
-      { id: 'vacio', src: 'cap2/vacio_cooked', quieto: true, sobre: 'tabla', dx: -0.035, dy: -0.11, h: 0.12 },
-      { id: 'tira', src: 'cap2/tira_cooked', quieto: true, sobre: 'tabla', dx: 0.03, dy: -0.12, h: 0.12 },
-      { id: 'chorizo', src: 'cap2/chorizo_cooked', quieto: true, sobre: 'tabla', dx: 0.005, dy: -0.05, h: 0.1 },
-      {
         // Sube un escalón por cada vez que Facu levanta la tabla.
-        id: 'lois', quien: 'lois', src: 'cap2/lois_peek', h: 0.66, x: 0.85,
+        id: 'lois', quien: 'lois', src: 'lois/asoma', h: 0.66, x: 0.85,
         y: [[5.5, 1.75], [6.1, 1.42, 'rebote'], [7, 1.42], [7.2, 1.25, 'rebote'], [7.9, 1.25], [8.15, 1.07, 'rebote']],
         r: [[6.1, 0], [7.2, -4], [8.15, -8]],
       },
@@ -275,19 +264,19 @@ export const ESCENAS = Object.freeze({
     titulo: 'Yo cociné', fondo: 'cap6', dur: 8.9, cuadros: [0.3, 2.4, 3.8, 6, 8.3], temblores: [6.15, 6.5, 6.8, 7.1, 7.45],
     actores: [
       { id: 'lale', quien: 'lale', src: 'lale/idle', h: 0.86, y: 1.16, x: [[3.35, 0.13], [3.75, -0.25, 'in']], r: [[3.2, 0], [3.35, 4], [3.7, -12]] },
-      { id: 'facu', quien: 'facu', src: 'facu/action', h: 0.86, y: 1.16, x: [[4.95, 0.36], [5.4, -0.25, 'in']], r: [[4.8, 0], [4.95, 4], [5.3, -12]] },
+      { id: 'facu', quien: 'facu', src: 'facu/talk', h: 0.86, y: 1.16, x: [[4.95, 0.36], [5.4, -0.25, 'in']], r: [[4.8, 0], [4.95, 4], [5.3, -12]] },
       {
         id: 'zelois', quien: 'zelois', h: 0.86, y: 1.16,
         src: [[0, 'zelois/celebrate'], [2.4, 'zelois/idle']], flip: [[0, 0], [5.2, 1, 'salto']],
         x: [[5.35, 0.6], [6, -0.25, 'in']], r: [[5.2, 0], [5.35, 4], [5.8, -12]],
       },
-      { id: 'cepi', quien: 'cepi', src: 'cepi/celebrate', h: 0.86, y: 1.16, x: 0.82 },
+      { id: 'cepi', quien: 'cepi', src: [[0, 'cepi/idle'], [8.25, 'cepi/action']], h: 0.86, y: 1.16, x: 0.82 },
       ...PILA,
       {
         id: 'esponja', src: 'cap6/esponja_espuma', quieto: true, h: 0.14,
         x: [[7.55, 0.5], [8.05, 0.815, 'lin']],
         y: [[7.54, -0.2], [7.55, 0.4, 'salto'], [7.8, 0.12, 'out'], [8.05, 0.4, 'in'], [8.15, 0.38], [8.25, 0.4]],
-        r: [[7.55, -160], [8.05, -6, 'lin']],
+        r: [[7.55, -160], [8.05, -6, 'lin']], o: [[7.5, 1], [8.25, 0, 'salto']],
       },
     ],
     lineas: [

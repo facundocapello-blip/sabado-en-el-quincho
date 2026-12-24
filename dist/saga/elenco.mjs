@@ -2,7 +2,7 @@
  * Catálogo oficial del elenco familiar (11 personajes) de
  * «Sábado en el quincho · Operación Asado».
  *
- * - Los 11 tienen dibujos transparentes (.webp). Mery y Martu, por ahora, solo retrato.
+ * - Los 11 tienen retrato y cuatro poses (.webp) con el mismo estilo; los que se mueven usan anima.mjs.
  * - Un id desconocido recibe un avatar SVG con su inicial.
  * - Cero fotos reales en el repositorio.
  */
@@ -33,21 +33,6 @@ function pixarSprites(id, poseMap = { idle: 'pose1', talk: 'pose2', action: 'pos
       celebrate: `${base}/${poseMap.celebrate}.webp`,
       ...Object.fromEntries(extras.map((name) => [name, `${base}/${name}.webp`])),
     }),
-  })
-}
-
-/** Personajes con menos dibujos: cada gesto dice qué archivo usa; el que falta usa el retrato. */
-function dibujos(id, { talk = 'retrato', action = 'retrato', celebrate = 'retrato' } = {}, extras = []) {
-  const url = (name) => `saga/personajes/${id}/${name}.webp`
-  const poses = Object.freeze({ idle: url('retrato'), talk: url(talk), action: url(action), celebrate: url(celebrate), ...Object.fromEntries(extras.map((name) => [name, url(name)])) })
-  return Object.freeze({
-    ready: true,
-    retrato: poses.idle,
-    pose1: poses.idle,
-    pose2: poses.talk,
-    pose3: poses.action,
-    pose4: poses.celebrate,
-    poses,
   })
 }
 
@@ -95,7 +80,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡Qué lindo verlos a todos juntos en la mesa!',
     }),
-    sprites: dibujos('mami', { action: 'oferta' }, ['oferta', 'mano']),
+    sprites: pixarSprites('mami', { idle: 'pose1', talk: 'pose2', action: 'oferta', celebrate: 'pose4' }, ['oferta', 'mano']),
   }),
 
   facu: Object.freeze({
@@ -113,7 +98,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡A comer! ¡Tabla intacta en la mesa!',
     }),
-    sprites: pixarSprites('facu'),
+    sprites: pixarSprites('facu', undefined, ['susto']),
   }),
 
   lale: Object.freeze({
@@ -153,7 +138,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡Todo comprado y resuelto como siempre!',
     }),
-    sprites: pixarSprites('cepi'),
+    sprites: pixarSprites('cepi', undefined, ['bolsas', 'limpio']),
   }),
 
   kichi: Object.freeze({
@@ -194,7 +179,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡Sobrevivimos al almuerzo con las mellis!',
     }),
-    sprites: dibujos('mery'),
+    sprites: pixarSprites('mery'),
   }),
 
   martu: Object.freeze({
@@ -212,7 +197,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡Ganamos todos juntos!',
     }),
-    sprites: dibujos('martu'),
+    sprites: pixarSprites('martu'),
   }),
 
   ema: Object.freeze({
