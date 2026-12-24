@@ -10,7 +10,9 @@
 - **Auditoría de plataforma (24/12): recomendación, seguir en la web y no pasar a Godot.** Informe en `docs/auditoria-2026-12-24/INFORME.md`. Tres mejoras probadas juntas en la rama local `prueba/mejoras-20261224` (`b1377bb`, sin subir ni publicar): asador en su parrilla (cap. 2), unión de `feel/juice-aaa` y `cap5/rig-piloto`, y que apretar todo no gane (cap. 4). Facundo eligió empezar por el asador.
 - **Reparto de tareas (24/12): `docs/TAREAS.md`.** Qué está hecho, qué le toca a Facundo, qué le toca a Claude y qué está frenado por una decisión.
 - La saga al día está en el worktree `proyectos/Sabado-e2-estrellas` (rama local `mejora/cap5-sin-soplar`, igual a `saga/w1-mapa-y-cap5` en `ae0e561`).
-- **En curso:** otra sesión (Sonnet) trabaja V3, E7 y los textos simples, en la rama local `mejora/textos-letra-postal`, nacida de `cc63db2` (antes de D2). No toca el cap. 5. Las dos cambian `tests/saga-mapa.mjs`: al juntarlas, conservar las pruebas de ambas. Los worktrees `Sabado-w7-cinematicas`, `Sabado-cine-astra` y `Sabado-rig-piloto` quedaron varios commits atrás de GitHub: antes de usarlos, `git merge --ff-only origin/<rama>`.
+- **Listo y SIN publicar: V3, E7 y los textos simples.** Ramas locales sobre lo publicado el 24/12: `mejora/textos-saga` (`3a31ea7`, con `cinematicas/` sincronizada), `mejora/textos-w7` (`c0990fa`), `mejora/textos-astra` (`9a74e90`) y `mejora/textos-rig` (`1a69533`). Pruebas: 177, 184, 185 y 187, todas pasan. Chrome: 18/18 en las cuatro. `tests/letra.cjs`: sin problemas en la saga a 844x390 y 932x430; en `cine-astra` no arranca (sin investigar; puede ser la cinemática previa).
+- Sin cerrar: en WebKit de escritorio la saga llega a 18/18, pero `estrellas.cjs` marcó falla: en los caps. 2 y 4 quedaron guardadas 3 partidas y se esperaban 4. No se sabe si es el juego o el robot en una PC lenta.
+- **Dibujos nuevos sin integrar:** 8 recortes en `proyectos/quincho-arte/recortes` (Lois 1-4, Luisa 1-2, Mery 1, Martu 1). Leer su `ESTADO.md`. Faltan Luisa 3, Mery 2 y Martu 2; Flow frenó el pedido. Los personajes 3D de `personajes-prueba` son para `hilo-y-boton`, no para este juego.
 
 ### Inventario para retomar (24/12)
 
