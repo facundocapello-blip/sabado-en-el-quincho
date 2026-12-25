@@ -3,8 +3,9 @@
  * Mientras se lee la tarjeta se pinta, casi transparente, lo que el nivel tiene escondido:
  * así al tocar «empezar» ya está listo. Solo cambia el estilo; el nivel no se entera.
  */
+// Lo de adentro de la tarjeta no se toca: se verían los botones del final.
 const CSS = `
-.calienta.calienta.calienta [hidden]{display:block!important;opacity:.01!important;pointer-events:none!important}
+.calienta.calienta.calienta [hidden]:not([class*=overlay] *){display:block!important;opacity:.01!important;pointer-events:none!important}
 `
 const ESPERA = 350 // que primero aparezca la tarjeta
 const DURA = 900
