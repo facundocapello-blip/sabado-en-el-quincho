@@ -113,11 +113,12 @@ const COMENTARIOS = Object.freeze([
 let pedidoAnterior = ''
 
 export function mountChapter(params = {}) {
-  return mountStage(params, getChapterMeta('cap3'), CSS, setupTable)
+  const fija = Number.isFinite(params.seed)
+  return mountStage(params, getChapterMeta('cap3'), CSS, stage => setupTable(stage, fija))
 }
 
 function setupTable({ win, surface, hud, cast, el, image, button, on, prop, position,
-  playing, reduce, animas, sound, say, animate, pop, impact, spark, feel }) {
+  playing, reduce, animas, sound, say, animate, pop, impact, spark, feel }, semillaFija) {
   const tray = el('div', 'tray')
   tray.setAttribute('role', 'group')
   tray.setAttribute('aria-label', 'Bandeja')
@@ -268,7 +269,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
 
   function start(seed) {
     game = createMesa({ seed })
-    while (game.orders.join() === pedidoAnterior) game = createMesa({ seed: ++seed })
+    while (!semillaFija && game.orders.join() === pedidoAnterior) game = createMesa({ seed: ++seed })
     pedidoAnterior = game.orders.join()
     visita = kichiAfuera = comentarioHasta = 0
     for (const n of [kichi, kichiSay, mark, zeSay]) n.hidden = true
