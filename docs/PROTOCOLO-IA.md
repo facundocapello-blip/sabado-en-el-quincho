@@ -18,6 +18,7 @@ y para cualquier proyecto de `~/work/proyectos/`. Copia en cada repo: `docs/PROT
   (un archivo no puede contener su propio hash: los commits que solo tocan `ESTADO.md`,
   `AGENTS.md`, `CLAUDE.md` o este protocolo no cuentan).
 - **El chat no es memoria.** Todo lo que la próxima IA necesita está en Git + `ESTADO.md`.
+- **Uso de skills:** usar una skill solo cuando la tarea la necesita claramente; para preguntas o cambios chicos, ninguna.
 
 ## 1. Antes de tocar nada
 1. **En la PC:** correr `ia-estado` en la carpeta del proyecto y mostrarle a Facundo el resultado.
