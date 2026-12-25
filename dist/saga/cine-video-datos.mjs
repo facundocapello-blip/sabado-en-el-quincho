@@ -29,9 +29,9 @@ export const VIDEOS = {
   },
   cap5: {
     fondo: 'cap3', dur: 10.8, lineas: [
-      { quien: 'lale', texto: 'Facu, es toda tuya.', de: 0.2, a: 1.85 },
-      { quien: 'facu', texto: '¡Permiso, que quema!', de: 2.4, a: 4.4 },
-      { quien: 'facu', texto: '¡No, Lois, no!', de: 8.9, a: 10.6 },
+      { quien: 'lale', texto: 'Tomá, loro.', de: 0.15, a: 1.6 },
+      { quien: 'facu', texto: '¡A morfiii!', de: 2.3, a: 3.7 },
+      { quien: 'facu', texto: '¡Dúshbag!', de: 9.0, a: 10.3 },
     ],
   },
   cap6: {
