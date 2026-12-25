@@ -22,9 +22,9 @@ export const VIDEOS = {
     ],
   },
   cap4: {
-    fondo: 'cap4', dur: 10, lineas: [
-      { quien: 'kichi', texto: 'Mirá qué tranquilas. Un milagro.', de: 1.75, a: 4.7 },
-      { quien: 'kichi', texto: '¡Mami! ¡Que no pueden!', de: 5.8, a: 8.2 },
+    fondo: 'cap4', dur: 9.7, lineas: [
+      { quien: 'kichi', texto: 'No puede estar todo tan tranquilo...', de: 1.25, a: 4.0 },
+      { quien: 'kichi', texto: '¡No pueden! ¡No pueden! ¡No pueden!', de: 5.05, a: 8.9 },
     ],
   },
   cap5: {
