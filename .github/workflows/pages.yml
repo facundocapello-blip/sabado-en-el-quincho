@@ -51,6 +51,12 @@ jobs:
           ref: saga/asado
           path: asador
 
+      - name: Checkout copia de prueba (personajes nuevos)
+        uses: actions/checkout@v4
+        with:
+          ref: saga/personajes
+          path: prueba
+
       - name: Armar sitio estático con todas las versiones
         run: |
           mkdir -p _site/cine-astra _site/rig-piloto
@@ -63,6 +69,8 @@ jobs:
           cp -r mellis/mellis-lois/publicar/. _site/mellis-lois/
           mkdir -p _site/asado
           cp -r asador/asado/publicar/. _site/asado/
+          mkdir -p _site/prueba
+          cp -r prueba/dist/. _site/prueba/
           touch _site/.nojekyll
 
       - name: Configurar GitHub Pages
