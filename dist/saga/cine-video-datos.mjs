@@ -14,4 +14,25 @@ export const VIDEOS = {
       { quien: 'zelois', texto: '¿Ya está?', de: 8.25, a: 9.8 },
     ],
   },
+  cap3: {
+    fondo: 'cap3', dur: 11, lineas: [
+      { quien: 'lale', texto: '¡Un aplauso para el asador!', de: 1.1, a: 3.1 },
+      { quien: 'zelois', texto: '¿Comiste, Luisa?', de: 5.2, a: 6.9 },
+      { quien: 'mami', texto: '¿Y dónde querés que coma?', de: 7.3, a: 9.2 },
+      { quien: 'mami', texto: '¡No hay platos!', de: 9.3, a: 10.8 },
+    ],
+  },
+  cap4: {
+    fondo: 'cap4', dur: 10, lineas: [
+      { quien: 'kichi', texto: 'Mirá qué tranquilas. Un milagro.', de: 1.75, a: 4.7 },
+      { quien: 'kichi', texto: '¡Mami! ¡Que no pueden!', de: 5.8, a: 8.2 },
+    ],
+  },
+  cap6: {
+    fondo: 'cap6', dur: 12, lineas: [
+      { quien: 'zelois', texto: '¿Y quién lava los platos?', de: 0.25, a: 1.7 },
+      { quien: 'lale', texto: 'Yo cociné.', de: 1.75, a: 3.1 },
+      { quien: 'cepi', texto: 'Bueno... dale.', de: 9.3, a: 11.85 },
+    ],
+  },
 }
