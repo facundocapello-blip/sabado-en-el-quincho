@@ -36,6 +36,11 @@ const {abrir}=require('./partida.cjs')
     if(!await page.locator(`[data-chapter="${id}"]`).count())continue
     await page.click(`[data-chapter="${id}"]`)
     await page.waitForFunction(()=>!document.querySelector('.saga-stage').hidden)
+    if(id!=='cap7'){ // con las voces de la escena no suena ningún tema
+      await page.waitForSelector('.cine-cuadro');await page.waitForTimeout(1500)
+      assert.deepEqual(await vivos(),[],`${id}: la música no tapa las voces`)
+      for(let i=0;i<12&&await page.$('.cine-cuadro');i++){await page.keyboard.press('Enter');await page.waitForTimeout(300)}
+    }
     await espera(dur)
     assert.equal(pedidos.at(-1),id)
     if(id==='cap5'){ // el 3D entra directo a jugar
