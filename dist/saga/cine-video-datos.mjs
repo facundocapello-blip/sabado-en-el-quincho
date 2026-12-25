@@ -35,10 +35,10 @@ export const VIDEOS = {
     ],
   },
   cap6: {
-    fondo: 'cap6', dur: 12, lineas: [
-      { quien: 'zelois', texto: '¿Y quién lava los platos?', de: 0.25, a: 1.7 },
-      { quien: 'lale', texto: 'Yo cociné.', de: 1.75, a: 3.1 },
-      { quien: 'cepi', texto: 'Bueno... dale.', de: 9.3, a: 11.85 },
+    fondo: 'cap6', dur: 11.6, lineas: [
+      { quien: 'zelois', texto: 'Chicos, ¿quién se encarga?', de: 0.15, a: 2.1 },
+      { quien: 'lale', texto: 'Yo cociné.', de: 2.15, a: 3.2 },
+      { quien: 'cepi', texto: 'Kichi, la puta madre.', de: 9.65, a: 11.55 },
     ],
   },
 }
