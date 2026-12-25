@@ -62,8 +62,7 @@ const CSS = `
 .cap7 .botones .listo{background:linear-gradient(#ffe985,#ffc32e)}
 .cap7 .botones button:disabled{filter:drop-shadow(0 4px #8d482a) saturate(.35);opacity:.72}
 .cap7 .card{width:min(760px,100%)}
-.cap7 .hero{width:auto;height:clamp(110px,41vh,290px)}
-.cap7 .hero.galeria{width:clamp(170px,50vh,350px);height:auto;max-height:100%}
+.cap7 .hero.galeria{width:clamp(170px,50vh,350px);height:auto;aspect-ratio:7/5}
 @media(max-width:740px){.cap7 .soga{gap:3px}.cap7 .soga span{width:32px}.cap7 .globo{font-size:14px;border-radius:14px}.cap7 .globo img{display:none}.cap7 .botones{flex-direction:column}.cap7 .crayones{grid-template-columns:repeat(3,44px);gap:3px;padding:4px}.cap7 .der{gap:5px}.cap7 .botones{gap:7px}.cap7 .botones button{min-height:44px;font-size:15px}.cap7 .crayones button{height:46px}}
 @media(max-height:350px){.cap7 .crayones button{height:46px}.cap7 .parecido{display:none}}
 `
@@ -433,7 +432,8 @@ function setupDrawing({ win, root, surface, hud, cast, el, image, button, on, pl
     clearTransient() { hero()?.classList.toggle('galeria', Boolean(game?.result)) },
     destroy() { observer?.disconnect() },
     portrait: cast.pose('martu', 'dibuja'),
-    endPortrait: collage,
+    apertura: ['martu-quieto', cast.pose('martu', 'dibuja')],
+    cierre: (s) => ['', collage(s)],
     instructions: [
       `Seguí la línea punteada con ${tactil ? 'el dedo' : 'el mouse'}, sin salirte. Son cuatro dibujos.`,
       'Podés cambiar de crayón cuando quieras. Si no te gusta, pedí otra hoja.' + (tactil ? '' : ' Teclado: 1–6 cambia el crayón y Enter entrega.'),

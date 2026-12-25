@@ -29,16 +29,16 @@ export const VIDEOS = {
   },
   cap5: {
     fondo: 'cap3', dur: 10.8, lineas: [
-      { quien: 'lale', texto: 'Facu, es toda tuya.', de: 0.2, a: 1.85 },
-      { quien: 'facu', texto: '¡Permiso, que quema!', de: 2.4, a: 4.4 },
-      { quien: 'facu', texto: '¡No, Lois, no!', de: 8.9, a: 10.6 },
+      { quien: 'lale', texto: 'Tomá, loro.', de: 0.15, a: 1.6 },
+      { quien: 'facu', texto: '¡A morfiii!', de: 2.3, a: 3.7 },
+      { quien: 'facu', texto: '¡Dúshbag!', de: 9.0, a: 10.3 },
     ],
   },
   cap6: {
-    fondo: 'cap6', dur: 12, lineas: [
-      { quien: 'zelois', texto: '¿Y quién lava los platos?', de: 0.25, a: 1.7 },
-      { quien: 'lale', texto: 'Yo cociné.', de: 1.75, a: 3.1 },
-      { quien: 'cepi', texto: 'Bueno... dale.', de: 9.3, a: 11.85 },
+    fondo: 'cap6', dur: 11.6, lineas: [
+      { quien: 'zelois', texto: 'Chicos, ¿quién se encarga?', de: 0.15, a: 2.1 },
+      { quien: 'lale', texto: 'Yo cociné.', de: 2.15, a: 3.2 },
+      { quien: 'cepi', texto: 'Kichi, la puta madre.', de: 9.65, a: 11.55 },
     ],
   },
 }

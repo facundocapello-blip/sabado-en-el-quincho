@@ -13,8 +13,6 @@ Facundo reescribió los diálogos de las seis. Son dos tomas por escena, con voz
 5. **Lale:** Tomá, loro. · **Facu:** ¡A morfiii! · **Facu:** ¡Dúshbag!
 6. **Ze Lois:** Chicos, ¿quién se encarga? · **Lale:** Yo cociné. · **Cepi:** Kichi, la puta madre.
 
-Mientras se rehacen los videos del 5 y el 6, en la copia de prueba siguen los anteriores: «Facu, es toda tuya.», «¡Permiso, que quema!» y «¡No, Lois, no!» (5); «¿Y quién lava los platos?», «Yo cociné.» y «Bueno... dale.» (6).
-
 ## 1. ¡Falta todo! · Intro → Cap. 1 · 9 s
 
 - **Fondo:** `cap2-parrilla`, con las brasas tapadas por una sombra: está fría.

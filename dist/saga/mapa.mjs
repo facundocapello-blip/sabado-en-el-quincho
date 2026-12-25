@@ -1,3 +1,4 @@
+import { calentar } from './calentar.mjs'
 import {
   CHAPTERS,
   POSTAL_MODULE_PATH,
@@ -405,6 +406,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
   }
 
   function exitActiveStage() {
+    dejarDeCalentar?.()
     if (activeHandle) {
       activeHandle.destroy()
       activeHandle = null
@@ -445,7 +447,6 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     audio.mapClick()
     closeDialog()
     if (activeHandle) activeHandle.destroy()
-    audio.ambience('game')
     activeChapterId = chapterId
     mapLayer.hidden = true
     stageLayer.hidden = false
@@ -455,6 +456,8 @@ export async function bootSaga({ root = document.getElementById('app'), importer
       openChapter(chapterId, mod)
       return
     }
+    // La escena tiene voces: la música espera a que termine.
+    audio.ambience('cine')
     cinesVistas.add(chapterId)
     activeHandle = mountCine({
       container: stageLayer,
@@ -465,7 +468,9 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     })
   }
 
+  let dejarDeCalentar = null
   function openChapter(chapterId, mod) {
+    audio.ambience(chapterId)
     activeHandle = runChapterMount(mod, {
       chapterId,
       container: stageLayer,
@@ -482,6 +487,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
         exitActiveStage()
       },
     })
+    if (chapterId !== 'cap5') dejarDeCalentar = calentar(stageLayer) // el 3D entra directo a jugar
   }
 
   function launchPostal() {
