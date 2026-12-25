@@ -20,7 +20,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const DIST_DIR = path.resolve(__dirname, '..', 'dist')
 
 test('catálogo de capítulos está completo, ordenado y referenciado en el elenco', () => {
-  assert.equal(CHAPTERS.length, 6)
+  assert.equal(CHAPTERS.length, 7)
   const ids = new Set()
   CHAPTERS.forEach((ch, idx) => {
     assert.equal(ch.number, idx + 1)

@@ -188,7 +188,7 @@ export const ELENCO = Object.freeze({
     role: 'Hija de Kichi (4 años) · Ayudante estrella',
     color: '#f0a830',
     badge: '4 años · Ayudante',
-    traits: Object.freeze(['curiosa', 'ayuda con la mesa', 'cuida a las mellis']),
+    traits: Object.freeze(['curiosa', 'dibuja todo con crayones', 'ayuda con la mesa', 'cuida a las mellis']),
     lines: Object.freeze({
       signature: '¡Yo ayudo a poner la mesa y cuido a las mellis!',
       table: Object.freeze([
@@ -197,7 +197,7 @@ export const ELENCO = Object.freeze({
       ]),
       celebrate: '¡Ganamos todos juntos!',
     }),
-    sprites: pixarSprites('martu'),
+    sprites: pixarSprites('martu', undefined, ['dibuja']),
   }),
 
   ema: Object.freeze({

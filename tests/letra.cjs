@@ -1,5 +1,5 @@
 // V3 en Chrome real: letra de 12 px o más, un solo botón amarillo por tarjeta, sin ayudas de teclado en táctil y tarjetas sin cortes.
-// node tests/letra.cjs [844x390 932x430]   (PLAYWRIGHT=ruta si no está instalado acá; CAPTURAS=carpeta para guardar pantallas)
+// node tests/letra.cjs [844x390 932x430]   (PLAYWRIGHT=ruta si no está instalado acá; CAPTURAS=carpeta para guardar pantallas; CHROME=ruta del navegador; CAPITULOS=cap3,cap7 para algunos)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const DIST=path.join(__dirname,'..','dist')
 const TIPOS={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.glb':'model/gltf-binary','.woff2':'font/woff2'}
@@ -15,6 +15,7 @@ const MOMENTOS={
   cap4:[{nombre:'luisa',hasta:'g.carne.active'},{nombre:'pelea',hasta:'g.pelea.active'}],
   cap6:[{nombre:'espuma',hasta:"R.currentPiece(g)?.state==='espumado'",gana:true}],
 }
+const CAPITULOS=process.env.CAPITULOS?.split(',')||['cap1','cap2','cap3','cap4','cap6','cap7']
 const fallas=new Set(),errores=[]
 
 // Se ejecuta en la página: anota el tamaño de todo texto visible (también ::before y ::after).
@@ -75,7 +76,7 @@ async function abrir(browser,{ancho,alto,tactil=true,ausentes=[]}){
     }
     return route.fulfill({contentType:TIPOS[path.extname(archivo)]||'application/octet-stream',body})
   })
-  await page.goto('https://quincho.test/')
+  await page.goto('https://quincho.test/?mapa')
   await page.waitForSelector('#map-play-rec')
   await page.evaluate(medidor,TECLADO.source)
   return {context,page}
@@ -129,6 +130,7 @@ const ROBOT=()=>{window.__terminar=async(c,gana,hasta)=>{
       if(c==='cap2'){if(g.phase==='fuego'){if(g.t>=nx&&g.heat<68){R.tapFire(g);nx=g.t+.5}}else for(const k of g.cuts)if(k.state==='parrilla'&&k.p>.95)R.tapCut(g,k.id);if(g.lois.active)R.tapLois(g)}
       if(c==='cap3'){if(g.asking)R.answer(g);if(!g.result&&g.t>=nx){nx=g.t+.6;for(let k=0;k<8;k++){const m=R.missing(g,k);if(m.length){R.place(g,k,m[0]);break}}}}
       if(c==='cap4'){for(const t of R.TWINS)if((g.twins[t].state==='hambre'||g.twins[t].state==='vuela')&&g.twins[t].age>.3)R.tapTwin(g,t);if(g.carne.active)R.tapCarne(g);if(g.pelea.active)R.tapShare(g)}
+      if(c==='cap7'&&g.phase==='dibujo'){for(const t of R.DIBUJOS[g.index].trazos){R.beginStroke(g,...t[0],'#e53935');for(const q of t)R.moveStroke(g,...q);R.endStroke(g)}}
       if(c==='cap6'){const p=R.currentPiece(g);if(p?.state==='bacha'){a+=8*dt/.5;const r=.35+.4*Math.abs(Math.sin(a*.13)),x=r*Math.cos(a),y=r*Math.sin(a);R.scrub(g,x0,y0,x,y);x0=x;y0=y}else if(p?.state==='espumado')R.rinse(g)}
     }
     if(!fin())R.step(g,dt)
@@ -182,7 +184,7 @@ async function capitulo(page,cap,tamano,tactil){
 
 async function principal(){
   const {chromium}=require(process.env.PLAYWRIGHT||'playwright')
-  const browser=await chromium.launch({channel:'chrome'})
+  const browser=await chromium.launch(process.env.CHROME?{executablePath:process.env.CHROME}:{channel:'chrome'})
   const tamanos=process.argv.length>2?process.argv.slice(2):['844x390','932x430']
   try{
     for(const tamano of tamanos){
@@ -192,7 +194,7 @@ async function principal(){
       await pausa(page,500)
       await letra(page,`${tamano} mapa`)
       await foto(page,`${tamano}-mapa-1-libre`)
-      for(const cap of ['cap1','cap2','cap3','cap4','cap6'])await capitulo(page,cap,tamano,true)
+      for(const cap of CAPITULOS)await capitulo(page,cap,tamano,true)
       await page.locator('#map-mode').tap()
       await pausa(page,500)
       await letra(page,`${tamano} mapa en campaña`)
@@ -212,7 +214,7 @@ async function principal(){
     }
     // en escritorio la ayuda de teclado se sigue mostrando
     const {context,page}=await abrir(browser,{ancho:1280,alto:720,tactil:false})
-    for(const cap of ['cap1','cap2','cap3','cap4']){
+    for(const cap of ['cap1','cap2','cap3','cap4','cap7'].filter(c=>CAPITULOS.includes(c))){
       await page.locator(`[data-chapter=${cap}]`).click()
       await saltarCine(page)
       await page.waitForSelector('[data-act=start]')

@@ -1,18 +1,12 @@
-// La misma pausa en los seis capítulos, jugada en Chrome real.
+// La misma pausa en los siete capítulos, jugada en Chrome real.
 // node tests/pausa.cjs [escritorio|movil|reducido] [cap1 cap2 …]   (PLAYWRIGHT y CHROME: ver partida.cjs)
 const fs=require('node:fs'),assert=require('node:assert/strict')
 const {abrir}=require('./partida.cjs')
 
-const RELOJ={cap1:'.timer',cap2:'.c2-clock',cap3:'.timer',cap4:'.c4-clock',cap6:'.c6-clock'}
+const RELOJ={cap1:'.timer',cap2:'.c2-clock',cap3:'.timer',cap4:'.c4-clock',cap6:'.c6-clock',cap7:'.timer'}
 const modo=process.argv[2]||'escritorio',movil=modo==='movil'
-const pedidos=process.argv.slice(3),capitulos=pedidos.length?pedidos:['cap1','cap2','cap3','cap4','cap5','cap6']
+const pedidos=process.argv.slice(3),capitulos=pedidos.length?pedidos:['cap1','cap2','cap3','cap4','cap5','cap6','cap7']
 
-// D apretada hasta que el reloj arranca: en un equipo lento, 150 ms pueden caer antes del primer cuadro
-async function arrancar(page){
-  await page.keyboard.down('KeyD')
-  await page.waitForFunction(()=>__s.elapsed>0)
-  await page.keyboard.up('KeyD')
-}
 async function probar(page,cap){
   const dialogo=page.locator('.pausa')
   // Del capítulo 5 se mira el tiempo exacto de la partida, que cuenta para arriba
@@ -20,6 +14,12 @@ async function probar(page,cap){
   const boton=act=>page.locator(`[data-act=${act}]`)
   const segundos=async()=>Number((await reloj()).match(/[\d.]+/)[0])
   const sonido=estado=>page.waitForFunction(e=>window.__audios.length&&window.__audios.every(a=>a.state===e),estado,{timeout:3000})
+  // Se sostiene la D hasta que un cuadro la vea: con un toque corto, una PC ocupada no arranca el reloj
+  const primerPaso=async()=>{
+    await page.keyboard.down('KeyD')
+    await page.waitForFunction(()=>__s.elapsed>0,null,{timeout:10000})
+    await page.keyboard.up('KeyD')
+  }
   const quieto=async motivo=>{
     await dialogo.waitFor({state:'visible',timeout:2000}).catch(()=>assert.fail(motivo+': no apareció la pausa'))
     const antes=await reloj()
@@ -42,7 +42,7 @@ async function probar(page,cap){
   if(cap==='cap5'){
     // Entra directo a jugar; el reloj arranca con el primer paso
     await page.waitForSelector('#hud:not([hidden])',{timeout:30000})
-    await arrancar(page)
+    await primerPaso()
   }else{
     assert.equal(await boton('pausa').isVisible(),false,'en la presentación no hay nada que pausar')
     await boton('start').click()
@@ -99,7 +99,7 @@ async function probar(page,cap){
   await dialogo.waitFor({state:'hidden'})
   if(cap==='cap5'){
     assert.deepEqual(await page.evaluate(()=>[__s.elapsed,__s.phase,__s.p.x]),[0,'walk',-4.85],'Facu vuelve a la salida')
-    await arrancar(page)
+    await primerPaso()
     await page.waitForTimeout(300)
   }else assert.ok(await segundos()>quedaba,'el reloj arranca de nuevo')
   await corre('«Empezar de nuevo»')
@@ -109,7 +109,7 @@ async function probar(page,cap){
   await boton('mapa').click()
   await page.locator(`[data-chapter=${cap}]`).waitFor({state:'visible',timeout:2000})
   await sonido('running')
-  assert.match(await page.locator('.map-meta').innerText(),/★ 0\/18\s+0\/6 listos/)
+  assert.match(await page.locator('.map-meta').innerText(),/★ 0\/21\s+0\/7 listos/)
 }
 
 ;(async()=>{
@@ -123,7 +123,7 @@ async function probar(page,cap){
       window.AudioContext=class extends AudioContext{constructor(...a){super(...a);window.__audios.push(this)}}
     })
     for(const cap of capitulos){
-      await page.goto('https://quincho.test/')
+      await page.goto('https://quincho.test/?mapa')
       await page.locator('[data-chapter=cap1]').waitFor()
       try{await probar(page,cap);console.log('OK',modo,cap)}
       catch(e){fallas++;console.log('FALLA',modo,cap,'·',e.message.split('\n')[0])}
