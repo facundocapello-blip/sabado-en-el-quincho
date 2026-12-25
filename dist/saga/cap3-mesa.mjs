@@ -165,7 +165,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
   surface.append(luActor)
 
   // Kichi viene a llevarse un condimento: se marca el lugar y se lo frena tocándolo
-  animas.precargar(['kichi-quieto', 'kichi-enoja'])
+  animas.precargar(['kichi-quieto', 'kichi-asco'])
   const kichi = button('kichi', 'kichi-actor', 'Frenar a Kichi', frenar)
   const kichiDibujo = animas.actor({ clave: 'kichi-quieto', estatico: cast.pose('kichi') })
   kichi.append(kichiDibujo.node)
@@ -374,7 +374,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
         visita = k.visits
         kichiAfuera = 0
         kichi.hidden = kichiSay.hidden = mark.hidden = false
-        kichiDibujo.poner('kichi-enoja')
+        kichiDibujo.poner('kichi-asco')
         kichiSay.textContent = '¡Qué feos estos condimentos!'
         position(mark, TARGETS[k.place].nx, TARGETS[k.place].ny)
         say(`Kichi: ¡Qué feos estos condimentos! Va al lugar ${k.place + 1}.`)

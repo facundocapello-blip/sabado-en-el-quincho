@@ -451,7 +451,11 @@ test('Mesa: Ze Lois pregunta, aplaude y brinda; Martu entra caminando y salta co
   let frenado = false
   for (let i = 0; i < 400 && !frenado; i++) {
     advance(50)
-    if (!byClass.get('kichi-actor')[0].hidden && !byClass.get('kichi-mark')[0].hidden) { click('kichi'); frenado = true }
+    if (!byClass.get('kichi-actor')[0].hidden && !byClass.get('kichi-mark')[0].hidden) {
+      assert.equal(gesto('kichi-actor'), 'kichi-asco', 'mientras se queja pone cara de asco')
+      click('kichi')
+      frenado = true
+    }
     else if (!byClass.get('ze')[0].hidden && !byClass.get('ze')[0].disabled) click('ze')
   }
   assert.ok(frenado, 'Kichi nunca pasó')
