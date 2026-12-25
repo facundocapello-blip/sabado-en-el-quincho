@@ -11,6 +11,7 @@ import {
   scrub,
   burstScrub,
   rinse,
+  llamar,
   cleanRatio,
   currentPiece,
   timeRemaining,
@@ -44,12 +45,14 @@ function washCurrent(s) {
   for (let i = 0; i < 12 && currentPiece(s)?.state === 'bacha'; i++) zigzag(s)
 }
 
+/** Partida entera de alguien que lava y no deja que Facu se raje. */
 function playAll(s, pause = 2) {
+  const vigilar = (st) => { if (st.facu.estado === 'escapa') llamar(st) }
   while (s.phase !== 'fin') {
     washCurrent(s)
-    advance(s, pause)
+    advance(s, pause, vigilar)
     rinse(s)
-    advance(s, LAVADO.rinseTime + 0.05)
+    advance(s, LAVADO.rinseTime + 0.05, vigilar)
   }
   return s
 }
@@ -544,6 +547,29 @@ test('cap6 vista: el resultado se guarda al terminar cada tanda, aunque se salga
   assertClean(g)
 })
 
+test('cap6 vista: a Facu se lo llama tocándolo o con la F, y el cartel aparece solo si se escapa', async (t) => {
+  for (const como of ['toque', 'tecla']) {
+    const g = await mountCap6(t)
+    g.dom.fire(g.dom.byAct('start'), 'click')
+    g.dom.frames(0.2)
+    const cartel = g.dom.byCls('c6-facu-tag')
+    const gesto = () => g.dom.find((n) => /^facu-/.test(n.attrs['data-anima'] || '')).attrs['data-anima']
+    assert.equal(cartel.hidden, true)
+    assert.equal(gesto(), 'facu-seca')
+    for (let i = 0; i < 300 && cartel.hidden; i++) g.dom.frames(0.1)
+    assert.equal(cartel.hidden, false, 'en algún momento se raja')
+    assert.equal(gesto(), 'facu-escapa')
+    if (como === 'toque') g.dom.fire(g.dom.byAct('facu'), 'pointerdown')
+    else g.key('KeyF')
+    g.dom.frames(0.1)
+    assert.equal(cartel.hidden, true, como)
+    assert.equal(gesto(), 'facu-pillado')
+    g.dom.frames(1.2)
+    assert.equal(gesto(), 'facu-seca')
+    assertClean(g)
+  }
+})
+
 test('cap6 vista: Esc vuelve al mapa y M silencia', async (t) => {
   const g = await mountCap6(t)
   g.key('KeyM')
@@ -561,7 +587,7 @@ for (const [width, height] of [[1280, 720], [844, 390]]) {
     g.dom.fire(g.dom.byAct('start'), 'click')
     g.dom.frames(0.1)
     const board = g.dom.byCls('c6-board').style
-    for (const act of ['scrub', 'rinse', 'meter']) {
+    for (const act of ['scrub', 'rinse', 'meter', 'facu']) {
       const s = g.dom.byAct(act).style
       const right = px(board.left) + px(s.left) + px(s.width)
       const bottom = px(board.top) + px(s.top) + px(s.height)

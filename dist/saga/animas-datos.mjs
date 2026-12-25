@@ -52,5 +52,9 @@ export const ANIMAS = Object.freeze({
  "valen-boca": {"w": 229, "h": 362, "alto": 360, "cx": 0.5251, "n": 1, "hoja": "valen-pide", "orden": [5], "ms": [400], "modo": "ciclo", "foto": 0},
  "valen-mastica": {"w": 221, "h": 367, "alto": 360, "cx": 0.526, "n": 5, "hoja": "valen-come", "orden": [3, 4, 5, 4, 6], "ms": [90, 80, 90, 80, 90], "modo": "una", "foto": 3},
  "cepi-lava": {"w": 170, "h": 366, "n": 8, "alto": 360, "cx": 0.4268, "ms": [95, 95, 95, 95, 95, 95, 95, 95], "modo": "ciclo", "foto": 2},
- "cepi-festeja": {"w": 173, "h": 358, "n": 8, "alto": 360, "cx": 0.4464, "ms": [130, 130, 130, 130, 130, 130, 130, 130], "modo": "ciclo", "foto": 3}
+ "cepi-festeja": {"w": 173, "h": 358, "n": 8, "alto": 360, "cx": 0.4464, "ms": [130, 130, 130, 130, 130, 130, 130, 130], "modo": "ciclo", "foto": 3},
+ "facu-seca": {"w": 134, "h": 353, "n": 8, "alto": 360, "cx": 0.4763, "ms": [170, 170, 170, 170, 170, 170, 170, 170], "modo": "ciclo", "foto": 6},
+ "facu-escapa": {"w": 224, "h": 370, "n": 8, "alto": 360, "cx": 0.5594, "ms": [130, 130, 130, 130, 130, 130, 130, 130], "modo": "ciclo", "foto": 3, "marcha": true},
+ "facu-pillado": {"w": 226, "h": 361, "n": 8, "alto": 360, "cx": 0.4571, "ms": [170, 170, 170, 170, 170, 170, 170, 170], "modo": "ciclo", "foto": 4},
+ "kichi-asco": {"w": 181, "h": 402, "n": 8, "alto": 360, "cx": 0.5104, "ms": [170, 170, 170, 170, 170, 170, 170, 170], "modo": "ciclo", "foto": 4}
 })

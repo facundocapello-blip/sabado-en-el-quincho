@@ -15,11 +15,13 @@
 import {
   LAVADO,
   PIEZAS,
+  FACU,
   createLavado,
   step,
   scrub,
   burstScrub,
   rinse,
+  llamar,
   cleanRatio,
   currentPiece,
   timeRemaining,
@@ -56,12 +58,18 @@ const PILE = Object.freeze([
   Object.freeze({ nx: 0.075, ny: 0.71, rot: 0.08 }),
 ])
 const RACK = Object.freeze([
-  Object.freeze({ nx: 0.783, ny: 0.61, rot: -0.08 }),
-  Object.freeze({ nx: 0.87, ny: 0.595, rot: 0.05 }),
-  Object.freeze({ nx: 0.957, ny: 0.61, rot: 0.1 }),
-  Object.freeze({ nx: 0.835, ny: 0.735, rot: 0.04 }),
-  Object.freeze({ nx: 0.91, ny: 0.735, rot: -0.04 }),
+  Object.freeze({ nx: 0.757, ny: 0.6, rot: -0.08 }),
+  Object.freeze({ nx: 0.818, ny: 0.585, rot: 0.05 }),
+  Object.freeze({ nx: 0.768, ny: 0.7, rot: 0.06 }),
+  Object.freeze({ nx: 0.825, ny: 0.69, rot: -0.05 }),
+  Object.freeze({ nx: 0.785, ny: 0.8, rot: -0.03 }),
 ])
+// Facu, parado del lado de acá de la mesada: lo que mide y dónde seca. Se escapa hacia la derecha.
+const FACU_CAJA = Object.freeze({ nx: 0.91, top: 0.36, alto: 0.72 })
+const FACU_GESTO = Object.freeze({
+  seca: 'facu-seca', excusa: 'facu-seca', escapa: 'facu-escapa', pillado: 'facu-pillado',
+  ofendido: 'facu-pillado', afuera: 'facu-escapa', vuelve: 'facu-escapa',
+})
 
 const PROPS = Object.freeze({
   plato: Object.freeze({ dirty: 'plato_sucio', clean: 'plato_limpio', icon: '🍽️', label: 'Plato' }),
@@ -136,6 +144,11 @@ const CSS = `
 .c6-rack{position:static;transform:none;display:inline-flex;align-items:center;height:42px;flex:none;color:#fff4d2;background:var(--forest,#153d34);border-color:#ffdf7f;pointer-events:none}
 .c6-rinse-tag{background:linear-gradient(180deg,#ffe46b,#ffc933);border-color:#49281f;color:#49281f;font-size:1.05em;animation:c6tag .5s ease-in-out infinite alternate}
 
+.c6-facu-actor{position:absolute;z-index:6;pointer-events:none;will-change:transform;filter:drop-shadow(0 6px 7px #2a100866)}
+.c6-facu-actor.is-back .anima{transform:scaleX(-1)}
+.c6-facu-zone{z-index:8}
+.c6-facu-tag{z-index:9;background:linear-gradient(180deg,#ffe46b,#ffc933);border-color:#49281f;color:#49281f;white-space:nowrap;animation:c6tag .32s ease-in-out infinite alternate}
+
 .c6-pops{position:absolute;inset:0;z-index:9;pointer-events:none}
 .c6-pop,.c6-banner{
   position:absolute;left:50%;top:31%;transform:translate(-50%,-50%);
@@ -188,14 +201,14 @@ const CSS = `
   .c6-meter-label{font-size:13px}
   .c6-meter-bar{height:12px;border-width:2px}
   .c6-pill{font-size:12px}
-  .c6-rinse-tag{font-size:14px}
+  .c6-rinse-tag,.c6-facu-tag{font-size:14px}
   .c6-overlay{padding:52px 12px 58px}
 }
 @media (prefers-reduced-motion:reduce){
   .c6 *{animation:none!important;transition:none!important}
 }
 .c6--rm .c6-pop,.c6--rm .c6-banner{animation-name:c6fade}
-.c6--rm .c6-card,.c6--rm .c6-stars .on,.c6--rm .c6-clock.is-low,.c6--rm .c6-rinse-tag{animation:none}
+.c6--rm .c6-card,.c6--rm .c6-stars .on,.c6--rm .c6-clock.is-low,.c6--rm .c6-rinse-tag,.c6--rm .c6-facu-tag{animation:none}
 .c6--rm .c6-cast-card,.c6--rm .c6-btn,.c6--rm .c6-meter-fill{transition:none}
 `
 
@@ -214,7 +227,7 @@ const FLY_TIME = 0.6
 const SPLASH_EVERY = 0.105
 const SMALL = 0.44 // escala de las piezas apoyadas en la mesada
 
-export function mountChapter({ container, audio, cast, onResult, onFinish, onExit } = {}) {
+export function mountChapter({ container, audio, cast, onResult, onFinish, onExit, seed } = {}) {
   if (!container) throw new TypeError('cap6-platos: falta container')
   const doc = container.ownerDocument
   const win = doc.defaultView
@@ -314,6 +327,9 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   const rackTag = el('div', 'c6-pill c6-rack', { 'aria-hidden': 'true' })
   const rinseTag = el('div', 'c6-pill c6-rinse-tag', { 'aria-hidden': 'true', text: 'Tocá para enjuagar' })
   const pops = el('div', 'c6-pops', { 'aria-hidden': 'true' })
+  const facuZone = el('button', 'c6-zone c6-facu-zone', { type: 'button', 'data-act': 'facu', 'aria-label': 'Llamar a Facu: tocalo, o apretá F' })
+  const facuTag = el('div', 'c6-pill c6-facu-tag', { 'aria-hidden': 'true' })
+  const facuBox = el('div', 'c6-facu-actor', { 'aria-hidden': 'true' })
 
   const hud = el('div', 'c6-hud')
   const backBtn = el('button', 'c6-btn c6-icon', { type: 'button', 'data-act': 'back', 'aria-label': 'Volver al mapa del sábado', html: ICON_BACK })
@@ -324,12 +340,12 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   const overlay = el('div', 'c6-overlay')
   const live = el('div', 'c6-sr', { 'aria-live': 'polite' })
 
-  board.append(makeImg(BACKDROP_URL, '', 'c6-bg'), el('div', 'c6-vignette'), canvas, scrubZone, rinseZone, meter, pileTag, rinseTag, pops)
+  board.append(makeImg(BACKDROP_URL, '', 'c6-bg'), el('div', 'c6-vignette'), canvas, scrubZone, rinseZone, meter, pileTag, rinseTag, facuBox, facuZone, facuTag, pops)
   stage.append(board, ...Object.values(cards).map((c) => c.card))
   root.append(el('style', '', { text: ANIMA_CSS + CSS }), el('div', 'c6-ambient', { 'aria-hidden': 'true' }), stage, hud, overlay, live)
   const pausa = createPausa({
     root, audio, signal, claseBoton: 'c6-btn c6-icon', retrato: cast.portrait('cepi'),
-    ayuda: 'Frotá toda la pieza hasta que haga espuma y enjuagala en la otra bacha.',
+    ayuda: 'Frotá la pieza hasta que haga espuma y enjuagala en la otra bacha. Si Facu se escapa, tocalo.',
     enPartida: () => mode === 'play',
     enTarjeta: () => mode === 'intro' || mode === 'done',
     alCambiar() {
@@ -355,6 +371,8 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   // Temblor sobre la escena completa, destello sobre el cuadro 16:9.
   const feel = createFeel({ win, shakeTarget: stage, flashHost: board, reduce })
   let nextSplash = 0
+  let facuDonde = 0
+  let vioEscapar = false
   let L = null
   let dpr = 1
   const views = new Map() // id → marcas de tiempo de cada pieza
@@ -405,6 +423,10 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     place(meter, bw * 0.26, bh * 0.9, bw * 0.24, bh * 0.085)
     place(pileTag, bw * 0.14, bh * 0.94)
     place(rinseTag, bw * 0.62, bh * 0.935)
+    const alto = bh * FACU_CAJA.alto
+    place(facuBox, bw * FACU_CAJA.nx - alto * 0.19, bh * FACU_CAJA.top, alto * 0.38, alto)
+    place(facuZone, bw * 0.85, bh * 0.34, bw * 0.145, bh * 0.5)
+    place(facuTag, bw * 0.895, bh * 0.335)
     Object.assign(sponge, spongeRest())
   }
   layout()
@@ -730,6 +752,26 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
           pop(e.boss ? '¡Brilla la tabla!' : '¡Impecable!', 'good')
           if (e.boss) sfx('fanfare', 3)
           break
+        case 'facu':
+          if (e.estado === 'excusa' || e.estado === 'escapa') sfx(e.estado === 'escapa' ? 'whistle' : 'ui', false)
+          break
+        case 'pillado':
+          vioEscapar = true
+          pop('¡Te vi, Facu!', 'good')
+          feel.feedback('small', { haptic: true })
+          sfx('pick')
+          break
+        case 'ofendido':
+          pop('¡Si estaba secando!', 'bad')
+          sfx('ui', false)
+          break
+        case 'seco': {
+          const i = game.pieces.findIndex((p) => p.id === e.id)
+          const a = P(RACK[i])
+          spawn('star', a.x, a.y, 8, 26)
+          sfx(typeof audio?.shine === 'function' ? 'shine' : 'pick')
+          break
+        }
         case 'finish':
           onResult?.(toFinishPayload(e.result))
           mode = 'ending'
@@ -749,6 +791,28 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   // ---------- Intro y cierre ----------
   const animas = crearAnimas({ doc, base: new URL('./animas', import.meta.url).href, reducido: reduce })
   let cepi = null
+  const facu = animas.actor({ clave: 'facu-seca', estatico: cast.pose('facu'), alt: '' })
+  animas.precargar(['facu-escapa', 'facu-pillado'])
+  facuBox.append(facu.node)
+  /** Facu en escena: seca, larga la excusa, se va en puntas de pie y vuelve por donde se fue. */
+  function drawFacu() {
+    const enJuego = Boolean(game) && (mode === 'play' || mode === 'ending')
+    const f = game?.facu
+    facuBox.hidden = !enJuego || f.estado === 'afuera'
+    facuZone.hidden = mode !== 'play'
+    const sale = L.bw * 0.21
+    const u = enJuego ? clamp(f.t / (f.estado === 'escapa' ? FACU.escapar : FACU.volver), 0, 1) : 0
+    if (!enJuego) return void (facuTag.hidden = true)
+    facu.poner(FACU_GESTO[f.estado])
+    if (f.estado === 'escapa') facuDonde = sale * u ** 1.8 // arranca despacito: hay tiempo de verlo
+    else if (f.estado === 'vuelve') facuDonde = sale * (1 - easeOut(u))
+    else if (f.estado === 'afuera') facuDonde = sale
+    else facuDonde += (0 - facuDonde) * 0.18
+    facuBox.classList.toggle('is-back', f.estado === 'vuelve')
+    facuBox.style.transform = `translateX(${facuDonde.toFixed(1)}px)`
+    facuTag.hidden = mode !== 'play' || (f.estado !== 'escapa' && f.estado !== 'afuera')
+    if (!facuTag.hidden) setText(facuTag, f.estado === 'afuera' ? '¡Facu, vení!' : vioEscapar ? '¡Se raja!' : '¡Se raja! Tocalo')
+  }
   function showCard([clave, estatico], nodes) {
     cepi?.soltar()
     cepi = animas.actor({ clave, estatico, alt: 'Cepi' })
@@ -778,13 +842,13 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     list.append(
       el('li', '', { text: touch ? 'Frotá la pieza con el dedo.' : 'Frotá con el mouse o apretá Espacio.' }),
       el('li', '', { text: touch ? 'Con espuma, arrastrala a la derecha o tocá la otra bacha.' : 'Cuando haga espuma, enjuagá a la derecha o con Enter.' }),
-      el('li', '', { text: 'Cinco piezas en 40 segundos. ¡Guardá fuerza para la tabla!' }),
+      el('li', '', { text: touch ? 'Facu seca. Si se escapa, ¡tocalo! Si está secando, dejalo.' : 'Facu seca. Si se escapa, tocalo o apretá F. Si está secando, dejalo.' }),
     )
     const start = button('start', '¡A la bacha!', true, startPlay)
     showCard(['cepi-lava', cast.pose('cepi', 'action')], [
       el('div', 'c6-kicker', { text: 'CAPÍTULO 6 · 15:30 · SOBREMESA' }),
       el('h2', '', { text: '¿Quién lava los platos?' }),
-      el('p', '', { text: 'Todos miran para otro lado. Cepi ya agarró la esponja: ¡dale una mano!' }),
+      el('p', '', { text: 'Cepi lava, Facu seca... si no se raja. Cinco piezas en 40 segundos.' }),
       list,
       actionRow(start),
     ])
@@ -800,14 +864,16 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       sp.style.animationDelay = `${(i - 1) * 0.14}s`
       stars.append(sp)
     }
-    const facts = [`${piezasLavadas}/${PIEZAS.length} piezas`, tablaBrillante ? 'Tabla brillante' : 'Tabla en remojo', `${res.elapsed.toFixed(1).replace('.', ',')} s`]
+    const { fugas, secas } = res.stats
+    const facts = [`${piezasLavadas}/${PIEZAS.length} lavadas`, `${secas}/${PIEZAS.length - 1} secas`, tablaBrillante ? 'Tabla brillante' : 'Tabla en remojo', `${res.elapsed.toFixed(1).replace('.', ',')} s`]
+    if (fugas) facts.push(fugas === 1 ? 'Facu se rajó una vez' : `Facu se rajó ${fugas} veces`)
     if (res.stats.apurados) facts.push(`Enjuagues apurados: ${res.stats.apurados}`)
     const chips = el('div')
     chips.append(...facts.map((text) => el('span', 'c6-chip', { text })))
     const note = res.stars === 3
       ? 'La cocina quedó mejor que antes del asado. Ya pueden sacar la postal.'
       : cocinaImpecable
-        ? 'Todo limpio. Si terminás con más tiempo en el reloj, son 3 estrellas.'
+        ? fugas ? 'Todo limpio, pero Facu se te escapó. Miralo cuando pone excusas.' : 'Todo limpio. Un poco más rápido y son 3 estrellas.'
         : 'Lo que falta queda en remojo. Frotá toda la pieza, no solo el medio.'
     const seguir = button('seguir', '¡Seguir!', true, () => {
       if (reported) return
@@ -832,7 +898,9 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     if (reported) return
     sfx('unlock')
     sfx('ui', true)
-    game = createLavado()
+    game = createLavado({ seed: seed ?? 1 + Math.floor(Math.random() * 1e9) })
+    facuDonde = 0
+    facu.poner('facu-seca')
     mode = 'play'
     feel.reset()
     particles.length = 0
@@ -859,6 +927,12 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   function doRinse() {
     if (!playing()) return
     rinse(game)
+    flush()
+  }
+
+  function doFacu() {
+    if (!playing()) return
+    llamar(game)
     flush()
   }
 
@@ -927,6 +1001,13 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   }, { signal })
   rinseZone.addEventListener('click', (e) => { if (!e.detail) doRinse() }, { signal })
 
+  facuZone.addEventListener('pointerdown', (e) => {
+    if (e.button > 0) return
+    e.preventDefault()
+    doFacu()
+  }, { signal })
+  facuZone.addEventListener('click', (e) => { if (!e.detail) doFacu() }, { signal })
+
   function exit() {
     sfx('ui', false)
     onExit?.()
@@ -942,8 +1023,11 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     if (e.metaKey || e.altKey || e.ctrlKey) return
     if (e.code === 'KeyM' && !e.repeat) return toggleMute()
     const onButton = e.target?.closest?.('button')
-    if (!playing() || (onButton && onButton !== scrubZone && onButton !== rinseZone)) return
-    if (e.code === 'Space') {
+    if (!playing() || (onButton && ![scrubZone, rinseZone, facuZone].includes(onButton))) return
+    if (e.code === 'KeyF') {
+      e.preventDefault()
+      if (!e.repeat) doFacu()
+    } else if (e.code === 'Space') {
       e.preventDefault()
       doBurst()
     } else if (e.code === 'Enter' || e.code === 'NumpadEnter') {
@@ -981,7 +1065,9 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       const pending = game.pieces.filter((p) => p.state === 'pila').length
       const done = game.pieces.filter((p) => p.state === 'limpio').length
       setText(pileTag, pending ? `En espera: ${pending}` : '¡La última!')
-      setText(rackTag, `Escurridor ${done}/${PIEZAS.length}`)
+      if (mode === 'play' && !piece) setText(live, 'Todo lavado: falta que Facu termine de secar')
+      const mojadas = game.pieces.filter((p) => p.state === 'limpio' && !p.boss && !p.seca).length
+      setText(rackTag, mode === 'play' && !piece && mojadas ? `Falta secar: ${mojadas}` : `Escurridor ${done}/${PIEZAS.length}`)
       const rem = Math.ceil(timeRemaining(game))
       setText(clock, `${rem} s`)
       clock.classList.toggle('is-low', mode === 'play' && rem <= 8)
@@ -1280,10 +1366,13 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       p.y += p.vy * dt
     }
     syncDom()
+    drawFacu()
+    animas.tick(gameDt)
     draw()
   }
 
   showIntro()
+  drawFacu()
   syncDom()
   draw()
   raf = win.requestAnimationFrame(tick)
