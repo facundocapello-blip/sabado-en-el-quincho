@@ -2,11 +2,17 @@
 import { getChapterMeta } from './contrato.mjs'
 import { ELENCO } from './elenco.mjs'
 import { mountStage } from './cap1-compras.mjs'
-import { TARGETS, ANSWER_WINDOW, createMesa, step, missing, place, answer } from './cap3-reglas.mjs'
+import {
+  TARGETS, SEATS, TOTAL, CONDIMENTS, ANSWER_WINDOW, KICHI_WARN, createMesa, step, missing, place, answer, consult,
+  visible, stopKichi,
+} from './cap3-reglas.mjs'
 
 const ITEMS = {
   plato: ['plato_cubiertos', '◉', 'Plato', 'Plato + cubiertos'],
   vaso: ['vaso_mesa', '♢', 'Vaso', 'Vaso'],
+  chimichurri: ['chimichurri', '❦', 'Chimi', 'Chimichurri'],
+  mostaza: ['mostaza', '▲', 'Mostaza', 'Mostaza'],
+  mayonesa: ['mayonesa', '○', 'Mayo', 'Mayonesa'],
   ensaladera: ['ensaladera', '☘', 'Ensal.', 'Ensaladera'],
   panera: ['panera', '≋', 'Pan', 'Panera'],
 }
@@ -16,7 +22,7 @@ const CSS = `
 @keyframes m3-ze-alert{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
 @keyframes m3-done-pop{0%{transform:scale(.3);opacity:0}55%{transform:scale(1.18);opacity:1}100%{transform:scale(1);opacity:.78}}
 .w4 .tray{display:flex;align-items:stretch;gap:clamp(5px,.7vw,10px);position:absolute;left:var(--edge);bottom:max(8px,env(safe-area-inset-bottom));background:#2d180ff0;border:2px solid #ffe0a955;border-radius:20px;padding:6px;box-shadow:0 6px 18px #14090588;z-index:7}
-.w4 button.dish{min-width:58px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:clamp(78px,11.6vw,124px);height:clamp(64px,15.4vh,96px);padding:5px 4px 4px;border-radius:14px;border:2px solid #6b3c2566;background:#fff4d2;font-size:clamp(12px,1.95vh,14px);line-height:1.05;overflow:visible}
+.w4 button.dish{min-width:58px;min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;width:clamp(72px,9.6vw,112px);height:clamp(64px,15.4vh,96px);padding:5px 4px 4px;border-radius:14px;border:2px solid #6b3c2566;background:#fff4d2;font-size:clamp(12px,1.95vh,14px);line-height:1.05;overflow:visible}
 .w4 .dish .prop{flex:none;width:clamp(34px,7.4vh,56px);height:clamp(32px,7.2vh,52px);display:flex;align-items:center;justify-content:center;overflow:hidden}
 .w4 .dish .prop img{max-width:100%;max-height:100%;width:auto;height:auto;object-fit:contain}
 .w4 .dish > span:not(.prop){flex:none;white-space:nowrap;z-index:1;line-height:1.05}
@@ -33,14 +39,12 @@ const CSS = `
 .w4 button.slot:not(.done):before{content:"";position:absolute;left:50%;top:54%;width:84%;height:56%;border-radius:50%;transform:translate(-50%,-50%);border:2px dashed #fff4d277;background:radial-gradient(ellipse,#fff4d222,transparent 72%);pointer-events:none;transition:opacity .18s,border-color .18s,background .18s}
 .w4 button.slot.eligible:not(.done):before{border:2.5px solid #ffe77dcc;background:radial-gradient(ellipse,#ffe46b44 0 46%,transparent 76%);box-shadow:0 0 12px #ffd44366;animation:m3-ring 1.35s ease-in-out infinite}
 .w4 button.slot.shared.eligible:not(.done):before{border-color:#8effc3dd;background:radial-gradient(ellipse,#4ef29c3a 0 46%,transparent 76%)}
-.w4 button.slot.partial:not(.done):before{opacity:.45;width:54%;height:38%;left:72%;top:22%}
 .w4 .request{position:absolute;z-index:4;display:grid;place-content:center;white-space:nowrap;background:#fff4d2f2;color:#49281f;border:2px solid #49281f;border-radius:14px;padding:.3em .5em;font-size:clamp(12px,2.15vh,16px);box-shadow:0 3px 0 #63301e80,0 6px 12px #33150944;opacity:.76;transform:scale(.92);transition:opacity .16s,transform .16s}
 .w4 .request:before{content:"";position:absolute;width:7px;height:7px;left:calc(50% - 4px);bottom:-6px;background:inherit;border:solid #49281f;border-width:0 2px 2px 0;transform:rotate(45deg)}
 .w4 .eligible .request{background:linear-gradient(#fff3ad,#ffd443);opacity:1;transform:scale(1);animation:m3-float 1.45s ease-in-out infinite;animation-delay:var(--bob,0s)}
 .w4 .slot.shared .request{border-radius:30px;color:#fff;background:#1f5c48;border-color:#fff4d2}
 .w4 .slot.shared.eligible .request{background:linear-gradient(#2fa377,#1b694c)}
 .w4 .slot.shared .request:before{border-color:#fff4d2}
-.w4 .slot.partial .request{bottom:70%;font-size:clamp(12px,1.95vh,15px);padding:.2em .44em}
 .w4 .set-piece{pointer-events:none;position:absolute;width:98%;height:98%;left:1%;top:1%;filter:drop-shadow(0 5px 4px #2a100877) drop-shadow(0 1px 1px #1e0a0455)}
 .w4 .set-piece .medallion{font-size:clamp(12px,1.8vh,14px)}
 .w4 .set-piece.vaso{width:44%;height:62%;top:-14%;left:68%;z-index:3;filter:drop-shadow(0 4px 3px #250f0870)}
@@ -68,6 +72,23 @@ const CSS = `
 .w4 .ze small{font:900 max(12px,.78em)/1.2 Nuni,sans-serif;display:block;color:#ffda74;margin-bottom:2px}
 .w4 .ze .deadline{position:absolute;bottom:0;height:4px;left:0;width:100%;background:linear-gradient(90deg,#ff9a3c,#ffdc65);transform-origin:left}
 .w4 .ze.responded{background:#165139;border-color:#a4f796;animation:none}
+.w4 button.pedido{position:absolute;transform:translate(-50%,-50%);min-width:44px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px 6px;border-radius:22px;border:2.5px solid #49281f;background:#fff4d2;color:#49281f;z-index:5;font:400 clamp(20px,5vh,30px)/1 Lilita,sans-serif;filter:drop-shadow(0 3px 0 #63301e80)}
+.w4 button.pedido.abierto{border-radius:14px;background:linear-gradient(#fff3ad,#ffd443);font-size:clamp(12px,2.2vh,16px);cursor:default}
+.w4 .pedido .que{display:flex;flex-direction:column;align-items:center;gap:1px}
+.w4 .pedido .que .prop{display:block;flex:none;width:clamp(32px,9vh,58px);height:clamp(32px,9vh,58px);overflow:hidden}
+.w4 .pedido .que .prop img{display:block;width:100%;height:100%;object-fit:contain}
+.w4 .pedido .que .medallion span{display:none}
+.w4 .set-piece.condimento{width:46%;height:60%;top:-16%;left:-12%;z-index:3}
+.w4 .slot.front .set-piece.condimento{top:6%;left:-18%}
+.w4 .set-piece.condimento .medallion span{display:none}
+.w4 button.kichi-actor{position:absolute;height:35%;aspect-ratio:.42;transform:translate(-50%,-100%);background:none;border-radius:0;z-index:7;touch-action:none}
+.w4 .kichi-actor:before{content:"";position:absolute;bottom:-2%;left:6%;width:88%;height:9%;border-radius:50%;background:radial-gradient(ellipse,#1f0d07cc 0 28%,#1f0d0766 58%,transparent 78%)}
+.w4 .kichi-actor .anima{filter:drop-shadow(0 4px 4px #24100766)}
+.w4 .kichi-say{position:absolute;transform:translate(-50%,-100%);width:max-content;max-width:min(250px,36%);text-align:center;padding:.34em .7em;border-radius:15px;border:2.5px solid #7c1e10;background:#ffe5dc;color:#8e2212;font:400 clamp(13px,2.5vh,19px)/1.1 Lilita,sans-serif;box-shadow:0 3px #854328,0 6px 12px #1a0b0555;z-index:8;pointer-events:none}
+.w4 button.kichi-mark{position:absolute;transform:translate(-50%,-50%);width:13%;aspect-ratio:1;min-width:64px;min-height:64px;border-radius:50%;border:4px dashed #ff3b17;background:#ff3b1733;z-index:6;touch-action:none;animation:m3-ring .7s ease-in-out infinite}
+.w4 .kichi-mark span{position:absolute;left:50%;top:100%;transform:translate(-50%,-55%);white-space:nowrap;padding:.22em .6em;border-radius:11px;background:#98170b;border:2px solid #fff4d2;color:#fff;font:400 clamp(13px,2.4vh,18px)/1 Lilita,sans-serif}
+.w4 .kichi-mark i{position:absolute;left:12%;width:76%;top:4%;height:6px;border-radius:4px;background:#ffd443;transform-origin:left}
+.w4 .ze-say{position:absolute;right:1.5%;top:28.5%;width:max-content;max-width:min(210px,27%);text-align:center;padding:.34em .65em;border-radius:15px;border:2.5px solid #49281f;background:#fff4d2;color:#49281f;font:400 clamp(13px,2.4vh,18px)/1.1 Lilita,sans-serif;box-shadow:0 3px #854328,0 6px 12px #1a0b0555;z-index:8;pointer-events:none}
 @media(max-height:450px){.w4 .tray{padding:4px;border-radius:16px;bottom:6px}.w4 button.dish{height:58px;padding:4px 4px 3px;font-size:12px;gap:2px}.w4 .dish .prop{width:30px;height:30px}.w4 .ze-actor{height:38%;top:75%}.w4 .request{transform:none}}
 @media(pointer:coarse){.w4 .dish kbd{display:none}}
 @media(max-height:345px){.w4 .tray{bottom:3px}.w4 button.dish{height:54px}.w4 .dish kbd{display:none}.w4 .ze img{width:32px}.w4 button.ze{max-width:170px}.w4 .source{font-size:12px}}
@@ -78,6 +99,18 @@ const CSS = `
 const ZE = Object.freeze({ idle: 'zelois-quieto', talk: 'zelois-habla', celebrate: 'zelois-aplaude', brinda: 'zelois-brinda' })
 const LUISA = Object.freeze({ idle: 'luisa-quieto', come: 'luisa-roba', rie: 'luisa-rie', beso: 'luisa-beso' })
 const LLEGA = 1.3 // segundos que tarda Martu en llegar
+// Dónde queda el «?» de cada lugar, sin tapar a los vecinos
+const PEDIDO = Object.freeze([[.245, .375], [.54, .215], [.545, .69], [.725, .325]])
+// Por dónde entra Kichi (pies) y hasta dónde llega para cada lugar
+const RUTAS = Object.freeze([
+  [[.05, .80], [.165, .68]], [[.82, .48], [.635, .47]], [[.74, .93], [.56, .84]], [[.96, .44], [.80, .54]],
+])
+const COMENTARIOS = Object.freeze([
+  '¡Eso no pidió, che!', '¿{x}? ¡Ni loco!', 'Anotá, nene, anotá…', 'Ni Luisa se confunde tanto.',
+  '¡Pero si te lo dijo recién!',
+])
+// Para que dos partidas seguidas nunca pidan lo mismo, aun entrando de nuevo desde el mapa
+let pedidoAnterior = ''
 
 export function mountChapter(params = {}) {
   return mountStage(params, getChapterMeta('cap3'), CSS, setupTable)
@@ -130,7 +163,21 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
   luActor.append(luisa.node)
   surface.append(luActor)
 
-  const items = Object.keys(ITEMS)
+  // Kichi viene a llevarse un condimento: se marca el lugar y se lo frena tocándolo
+  animas.precargar(['kichi-quieto', 'kichi-enoja'])
+  const kichi = button('kichi', 'kichi-actor', 'Frenar a Kichi', frenar)
+  const kichiDibujo = animas.actor({ clave: 'kichi-quieto', estatico: cast.pose('kichi') })
+  kichi.append(kichiDibujo.node)
+  const kichiSay = el('div', 'kichi-say')
+  const mark = button('kichi-mark', 'kichi-mark', 'Frenar a Kichi', frenar)
+  const markTime = el('i', '')
+  mark.append(markTime, el('span', '', '¡Frenalo!'))
+  const zeSay = el('div', 'ze-say')
+  for (const n of [kichi, kichiSay, mark]) n.hidden = true
+  zeSay.hidden = true
+  for (const n of [kichi, mark]) on(n, 'pointerdown', e => { e.preventDefault(); frenar() })
+
+  const items = ['plato', 'vaso', ...CONDIMENTS]
   const dishes = items.map((key, i) => {
     const data = ITEMS[key]
     const b = button(`tray-${key}`, 'dish', data[3], () => select(key))
@@ -138,25 +185,36 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     tray.append(b)
     return b
   })
-  const slots = TARGETS.map(({ nx, ny, items }, i) => {
-    const name = i < 6 ? `Lugar ${i + 1}` : ITEMS[items[0]][3]
-    const cls = 'slot' + (i >= 6 ? ' shared' : i >= 3 ? ' front' : '')
+  const slots = TARGETS.map((target, i) => {
+    const seat = i < SEATS
+    const name = seat ? `Lugar ${i + 1}` : ITEMS[target.items[0]][3]
+    const cls = 'slot' + (!seat ? ' shared' : i >= 2 ? ' front' : '')
     const b = button(`place-${i}`, cls, name, () => serve(i))
-    position(b, nx, ny)
+    position(b, target.nx, target.ny)
     b.style.setProperty?.('--bob', `${(i * 0.19).toFixed(2)}s`)
     const symbols = {}
-    for (const key of items) {
-      const piece = el('span', `set-piece ${key}`)
+    for (const key of seat ? [...target.items, ...CONDIMENTS] : target.items) {
+      const piece = el('span', `set-piece ${CONDIMENTS.includes(key) ? `condimento ${key}` : key}`)
       piece.append(prop(ITEMS[key]))
       piece.hidden = true
       b.append(piece)
       symbols[key] = piece
     }
-    const request = el('span', 'request')
-    b.append(request)
     surface.append(b)
-    return { b, name, request, symbols }
+    if (!seat) {
+      const request = el('span', 'request', i === SEATS ? 'Ensalada' : 'Pan')
+      b.append(request)
+      return { b, name, request, symbols }
+    }
+    const ask = button(`pedido-${i}`, 'pedido', `${name}: volver a preguntar`, () => preguntar(i))
+    position(ask, ...PEDIDO[i])
+    const mark = el('span', 'duda', '?')
+    const what = el('span', 'que')
+    ask.append(mark, what)
+    surface.append(ask)
+    return { b, name, ask, mark, what, symbols }
   })
+  surface.append(mark, kichi, kichiSay, zeSay)
 
   // Efectos vivos en canvas: guirnaldas cálidas, motas de sol, ondas en el mantel y corazones
   const ripples = []
@@ -174,6 +232,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
   }))
 
   let game, selected, wasAsking, replyUntil, cursor
+  let visita = 0, kichiAfuera = 0, comentarioHasta = 0
   let zePose = 'idle', zeActionPose = null, zeActionUntil = 0
 
   function setZePose(next) {
@@ -207,8 +266,17 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     }
   }
 
-  function start() {
-    game = createMesa()
+  function start(seed) {
+    game = createMesa({ seed })
+    while (game.orders.join() === pedidoAnterior) game = createMesa({ seed: ++seed })
+    pedidoAnterior = game.orders.join()
+    visita = kichiAfuera = comentarioHasta = 0
+    for (const n of [kichi, kichiSay, mark, zeSay]) n.hidden = true
+    slots.forEach(({ what }, i) => {
+      if (!what) return
+      const data = ITEMS[game.orders[i]]
+      what.replaceChildren(prop(data), el('span', '', data[3]))
+    })
     selected = 'plato'
     cursor = 0
     replyUntil = 0
@@ -221,29 +289,49 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     zeActor.classList.remove('asking', 'happy')
     setZePose('idle')
     for (const { symbols } of slots) for (const n of Object.values(symbols)) n.hidden = true
+    say('Mirá qué condimento pide cada lugar y acordate.')
     sync()
     return game
   }
   function sync() {
     const wanted = slots.map((_, i) => missing(game, i))
-    for (const [i, b] of dishes.entries()) b.disabled = !wanted.some(list => list.includes(items[i]))
-    if (dishes[items.indexOf(selected)]?.disabled) selected = items.find((_, i) => !dishes[i].disabled)
+    // Los condimentos quedan todos disponibles hasta el final: apagar uno contaría quién no lo pidió.
+    const faltaCondimento = wanted.some(list => list.some(k => CONDIMENTS.includes(k)))
+    for (const [i, b] of dishes.entries()) {
+      b.disabled = CONDIMENTS.includes(items[i]) ? !faltaCondimento : !wanted.some(list => list.includes(items[i]))
+    }
+    if (selected && dishes[items.indexOf(selected)].disabled) {
+      selected = ['plato', 'vaso'].find(k => !dishes[items.indexOf(k)].disabled) ?? null
+    }
     dishes.forEach((b, i) => b.setAttribute('aria-pressed', String(selected === items[i])))
-    slots.forEach(({ b, name, request }, i) => {
+    slots.forEach(({ b, name, request, symbols }, i) => {
       const list = wanted[i]
+      const eligible = CONDIMENTS.includes(selected) ? list.some(k => CONDIMENTS.includes(k)) :
+        list.includes(selected) || (i >= SEATS && list.length > 0)
       b.disabled = !list.length
       b.classList.toggle('done', b.disabled)
-      b.classList.toggle('eligible', list.includes(selected))
-      b.classList.toggle('partial', list.length === 1 && i < 6)
-      request.hidden = b.disabled
-      const needed = list.includes(selected) ? selected : list[0]
-      const desc = { plato: 'Plato', vaso: 'Vaso', panera: 'Pan', ensaladera: 'Ensalada' }
-      request.textContent = desc[needed] || ''
+      b.classList.toggle('eligible', eligible)
+      for (const [key, piece] of Object.entries(symbols)) piece.hidden = !game.placed[i].includes(key)
+      if (request) request.hidden = b.disabled
       b.setAttribute('aria-label', b.disabled ? `${name} listo` :
-        `${name}: ${list.map(k => ITEMS[k][3]).join(' y ')}`)
+        `${name}: falta ${list.map(k => CONDIMENTS.includes(k) ? 'el condimento' : ITEMS[k][3]).join(', ')}`)
     })
-    progress.textContent = `${game.complete}/6 lugares · ${game.pieces}/14 piezas`
-    detail.textContent = game.answers > 0 ? ` · Calma +${game.calm}` : ''
+    pedidos()
+    progress.textContent = `${game.complete}/${SEATS} lugares · ${game.pieces}/${TOTAL} piezas`
+  }
+  // El «?» de cada lugar: abierto muestra el condimento; cerrado, permite volver a preguntar.
+  function pedidos() {
+    slots.forEach(({ ask, mark, what, name }, i) => {
+      if (!ask) return
+      const abierto = visible(game, i)
+      const puesto = !missing(game, i).includes(game.orders[i])
+      ask.hidden = puesto
+      mark.hidden = abierto
+      what.hidden = !abierto
+      ask.classList.toggle('abierto', abierto)
+      ask.setAttribute('aria-label', abierto ? `${name} pide ${ITEMS[game.orders[i]][3]}` : `${name}: volver a preguntar`)
+    })
+    detail.textContent = slots.some((_, i) => visible(game, i)) && !game.pieces ? ' · ¡Acordate quién pide qué!' : ''
   }
   function select(key) {
     if (!playing() || game.result || dishes[items.indexOf(key)].disabled) return
@@ -254,6 +342,66 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     sync()
     say(`${ITEMS[key][3]}: elegí un lugar`)
   }
+  function preguntar(i) {
+    if (!playing() || !consult(game, i)) return
+    sound('ui')
+    say(`${slots[i].name} pide ${ITEMS[game.orders[i]][3]}`)
+    animate(slots[i].ask, [{ transform: 'translate(-50%,-50%) scale(.7)' }, { transform: 'translate(-50%,-50%) scale(1.12)' }, { transform: 'translate(-50%,-50%)' }], 240)
+    sync()
+  }
+  function frenar() {
+    if (!playing() || !stopKichi(game)) return
+    const [x, y] = RUTAS[game.kichi.place][1]
+    sound('pick')
+    impact(x, y - .2, false, 'medium', kichi)
+    pop('¡Frenado! +75', x, Math.max(.24, y - .4))
+    update(0)
+  }
+  function comentar(item) {
+    zeSay.textContent = COMENTARIOS[(game.errors - 1) % COMENTARIOS.length].replace('{x}', ITEMS[item][3])
+    zeSay.hidden = false
+    comentarioHasta = game.t + 2.2
+    say(`Ze Lois: ${zeSay.textContent}`)
+    animate(zePoseBox, [{ transform: 'rotate(-5deg)' }, { transform: 'rotate(4deg)' }, { transform: 'none' }], 320)
+  }
+  // Kichi se ve venir: camina hasta el lugar marcado mientras se vacía la barrita.
+  function moverKichi() {
+    const k = game.kichi
+    if (k.phase === 'viene') {
+      const [desde, hasta] = RUTAS[k.place]
+      if (visita !== k.visits) {
+        visita = k.visits
+        kichiAfuera = 0
+        kichi.hidden = kichiSay.hidden = mark.hidden = false
+        kichiDibujo.poner('kichi-enoja')
+        kichiSay.textContent = '¡Qué feos estos condimentos!'
+        position(mark, TARGETS[k.place].nx, TARGETS[k.place].ny)
+        say(`Kichi: ¡Qué feos estos condimentos! Va al lugar ${k.place + 1}.`)
+        sound('ui', false)
+        feel.haptic('medium')
+      }
+      const u = Math.min(1, Math.max(0, 1 - (k.until - game.t) / KICHI_WARN))
+      const x = desde[0] + (hasta[0] - desde[0]) * u, y = desde[1] + (hasta[1] - desde[1]) * u
+      position(kichi, reduce ? hasta[0] : x, reduce ? hasta[1] : y)
+      position(kichiSay, Math.max(.17, Math.min(.83, reduce ? hasta[0] : x)), Math.max(.3, (reduce ? hasta[1] : y) - .36))
+      markTime.style.transform = `scaleX(${(1 - u).toFixed(3)})`
+    } else if (visita && !kichiAfuera && !kichi.hidden) {
+      kichiAfuera = game.t + 1.1
+      mark.hidden = true
+      kichiDibujo.poner('kichi-quieto')
+      const sacado = k.last === 'sacado'
+      kichiSay.textContent = sacado ? '¡Este me lo llevo!' : '¡Bueno, bueno…!'
+      if (sacado) {
+        sound('splash', false)
+        impact(TARGETS[k.place].nx, TARGETS[k.place].ny, true)
+        pop('¡Reponelo!', TARGETS[k.place].nx, Math.max(.22, TARGETS[k.place].ny - .07), true)
+      }
+      sync()
+    } else if (kichiAfuera && game.t >= kichiAfuera) {
+      kichi.hidden = kichiSay.hidden = true
+      kichiAfuera = 0
+    }
+  }
 
   // La pieza real anima su propio trayecto. El destino ya está anclado al
   // mantel y sigue ahí si gira la pantalla durante el vuelo.
@@ -262,7 +410,8 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     piece.hidden = false
     const { nx, ny } = TARGETS[index]
     if (reduce) return
-    const origin = dishes[items.indexOf(key)].getBoundingClientRect()
+    // Las fuentes no están en la bandeja: entran desde abajo
+    const origin = (dishes[items.indexOf(key)] ?? tray).getBoundingClientRect()
     const dest = piece.getBoundingClientRect()
     const dx = (origin.left + origin.width / 2) - (dest.left + dest.width / 2)
     const dy = (origin.top + origin.height / 2) - (dest.top + dest.height / 2)
@@ -296,32 +445,42 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     if (!playing() || game.result) return
     const needs = missing(game, i)
     if (!needs.length) return
+    const condimento = needs.some(k => CONDIMENTS.includes(k))
+    const item = needs.includes(selected) || (condimento && CONDIMENTS.includes(selected)) ? selected : undefined
     const prevComplete = game.complete
     const prevScore = game.score
-    const key = place(game, i, needs.length === 1 ? undefined : selected)
+    const prevErrors = game.errors
+    const { nx, ny } = TARGETS[i]
+    const key = place(game, i, item)
     if (!key) {
-      pop('¡Elegí plato o vaso!', TARGETS[i].nx, TARGETS[i].ny, true)
-      sound('ui', false)
-      feel.feedback('small')
+      const mal = game.errors > prevErrors
+      pop(mal ? '¡Ese no era!' : needs.length === 1 && condimento ? '¿Qué era? Tocá «?»' : 'Elegí otra cosa', nx,
+        Math.max(.22, ny - .08), true)
+      sound(mal ? 'splash' : 'ui', false)
+      feel.feedback(mal ? 'medium' : 'small')
+      if (mal) comentar(item)
+      sync()
       return
     }
-    const completedPlace = game.complete > prevComplete || i >= 6
+    const completedPlace = game.complete > prevComplete || i >= SEATS
     const gained = game.score - prevScore
     cursor = i
+    // Con el condimento puesto la mano queda vacía: así un doble toque no cuenta como error.
+    if (CONDIMENTS.includes(key)) selected = null
+    sync()
     fly(i, key, completedPlace)
     sound(key === 'vaso' ? 'splash' : 'pick')
     if (completedPlace) {
       martuActriz.poner('martu-salta', { luego: 'martu-quieto', reinicia: true })
-      pop(i >= 6 ? `¡${ITEMS[key][2]}! +${gained}` : `¡Lugar listo! +${gained}`, TARGETS[i].nx, Math.max(.22, TARGETS[i].ny - .07))
+      pop(i >= SEATS ? `¡${ITEMS[key][2]}! +${gained}` : `¡Lugar listo! +${gained}`, nx, Math.max(.22, ny - .07))
       if (!game.asking) {
-        zeActionPose = game.pieces === 14 ? 'brinda' : 'celebrate'
-        zeActionUntil = game.t + (game.pieces === 14 ? 9 : 1.1)
+        zeActionPose = game.pieces === TOTAL ? 'brinda' : 'celebrate'
+        zeActionUntil = game.t + (game.pieces === TOTAL ? 9 : 1.1)
       }
     } else {
-      pop(`+${gained}`, TARGETS[i].nx, Math.max(.22, TARGETS[i].ny - .06))
+      pop(`+${gained}`, nx, Math.max(.22, ny - .06))
     }
-    sync()
-    if (game.pieces === 14) {
+    if (game.pieces === TOTAL) {
       sound('serveImpact')
       feel.feedback('large', { flash: .22 })
       spark(.5, .5, '#8ff2a2', 28)
@@ -357,9 +516,13 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
   }
   function update(dt) {
     step(game, dt)
+    pedidos()
+    moverKichi()
+    if (zeSay.hidden === false && game.t >= comentarioHasta) zeSay.hidden = true
     if (game.asking) {
       if (!wasAsking) {
         wasAsking = true
+        zeSay.hidden = true
         ze.hidden = ze.disabled = countdown.hidden = false
         ze.classList.remove('responded')
         zeActor.classList.add('asking')
@@ -392,7 +555,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
       if (game.t >= zeActionUntil) zeActor.classList.remove('happy')
     }
 
-    luisa.poner(game.asking ? LUISA.come : game.pieces === 14 ? LUISA.beso : game.t < replyUntil ? LUISA.rie : LUISA.idle)
+    luisa.poner(game.asking ? LUISA.come : game.pieces === TOTAL ? LUISA.beso : game.t < replyUntil ? LUISA.rie : LUISA.idle)
     setZePose(game.asking ? 'talk' : game.t < zeActionUntil && zeActionPose ? zeActionPose : 'idle')
     moverMartu()
   }
@@ -452,11 +615,15 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     ctx.restore()
   }
   function key(e) {
-    if (/^Digit[1-4]$/.test(e.code)) {
+    const libre = e.target?.tagName !== 'BUTTON'
+    if (/^Digit[1-5]$/.test(e.code)) {
       select(items[Number(e.code.at(-1)) - 1])
-    } else if (e.code === 'Space' && game.asking) {
+    } else if (e.code === 'Space' && (game.asking || game.kichi.phase === 'viene')) {
       e.preventDefault()
-      respond()
+      if (game.asking) respond()
+      else frenar()
+    } else if (e.code === 'KeyQ') {
+      preguntar(cursor)
     } else if (/^Arrow(Left|Right|Up|Down)$/.test(e.code)) {
       e.preventDefault()
       const stepBy = e.code === 'ArrowLeft' || e.code === 'ArrowUp' ? -1 : 1
@@ -464,10 +631,9 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
         cursor = (cursor + stepBy + slots.length) % slots.length
         if (!slots[cursor].b.disabled) { slots[cursor].b.focus(); break }
       }
-    } else if ((e.code === 'Space' || e.code === 'Enter') && e.target?.tagName !== 'BUTTON') {
+    } else if ((e.code === 'Space' || e.code === 'Enter') && libre) {
       e.preventDefault()
-      const next = slots.findIndex((_, i) => missing(game, i).includes(selected))
-      if (next >= 0) serve(next)
+      if (!slots[cursor].b.disabled) serve(cursor)
     }
   }
   function destroy() {
@@ -480,15 +646,17 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     apertura: [ZE.idle, cast.pose('zelois')],
     cierre: s => s.result.flags.mesaLista ? [ZE.celebrate, cast.pose('zelois', 'celebrate')] : [ZE.talk, cast.pose('zelois', 'talk')],
     instructions: [
-      'Elegí de la bandeja y tocá un lugar. Si le falta una sola cosa, tocá el globo directamente.',
-      'Cuando Ze Lois pregunte por Luisa, tocá su tarjeta o a él.' + (Boolean(win.matchMedia?.('(pointer: coarse)').matches) ? '' : ' Teclado: 1–4, flechas y Enter. Espacio para responder.'),
+      'Cada lugar pide un condimento y enseguida lo guarda: ¡acordate! Poné plato, vaso y condimento. «?» te lo repite.',
+      'Si viene Kichi, tocalo. Si Ze Lois pregunta por Luisa, contestale.' + (Boolean(win.matchMedia?.('(pointer: coarse)').matches) ? '' : ' Teclado: 1–5, flechas, Enter, Q y Espacio.'),
     ],
-    ayuda: 'Elegí algo de la bandeja y tocá dónde va. Si Ze Lois pregunta, contestale.',
+    ayuda: 'Elegí en la bandeja y tocá el lugar. «?» repite el pedido. A Kichi frenalo tocándolo.',
     cta: '¡A la mesa!',
     stat: s => `${s.score} pts · ×${s.combo}`,
     summary: s => [
-      `${s.complete}/6 lugares · ${s.pieces}/14 piezas · Ze Lois: ${s.answers}/${s.asked}`,
-      s.result.flags.mesaLista ? 'Mesa lista. ¡Las mellis arrancan más tranquilas!' : 'Acordate de los seis vasos y las dos fuentes del centro.',
+      `${s.complete}/${SEATS} lugares · Ze Lois: ${s.answers}/${s.asked} · Cambiados: ${s.errors} · Kichi se llevó: ${s.kichi.taken}`,
+      !s.result.flags.mesaLista ? 'Faltaron cosas. Mirá bien los pedidos del principio.' :
+        s.errors || s.kichi.taken ? 'Mesa lista. ¡Las mellis arrancan más tranquilas!' :
+          '¡Ni un condimento cambiado! Las mellis arrancan más tranquilas.',
     ],
   }
 }

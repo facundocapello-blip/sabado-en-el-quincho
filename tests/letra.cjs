@@ -11,7 +11,7 @@ const CAPTURAS=process.env.CAPTURAS
 // momentos con carteles propios: se llega con las reglas y se mide ahí
 const MOMENTOS={
   cap2:[{nombre:'lois',hasta:"g.phase==='parrilla'&&g.lois.active"}],
-  cap3:[{nombre:'pregunta',hasta:'g.asking'}],
+  cap3:[{nombre:'pregunta',hasta:'g.asking'},{nombre:'kichi',hasta:"g.kichi.phase==='viene'",gana:true}],
   cap4:[{nombre:'luisa',hasta:'g.carne.active'},{nombre:'pelea',hasta:'g.pelea.active'}],
   cap6:[{nombre:'espuma',hasta:"R.currentPiece(g)?.state==='espumado'",gana:true}],
 }

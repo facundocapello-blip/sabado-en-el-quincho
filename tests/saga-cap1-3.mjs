@@ -114,22 +114,24 @@ test('Compras: apuntar a productos y esquivar permite 3 estrellas y activa Cap. 
   }
 })
 
-test('Mesa: coordenadas del arte, 6 cubiertos completos y dos fuentes distintas', async () => {
+test('Mesa: coordenadas del arte, 4 lugares completos y dos fuentes distintas', async () => {
   const { createMesa, TARGETS, place, missing } = await table()
   const s = createMesa()
   assert.deepEqual(TARGETS.map(t => [t.nx,t.ny]), [
-    [.26,.51],[.40,.43],[.54,.35],[.44,.65],[.58,.55],[.71,.46],[.49,.50],[.37,.57],
+    [.26,.51],[.54,.35],[.44,.65],[.71,.46],[.49,.50],[.37,.57],
   ])
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 4; i++) {
     assert.equal(place(s, i, 'plato'), 'plato')
-    assert.deepEqual(missing(s, i), ['vaso'])
-    assert.equal(place(s, i), 'vaso')
+    assert.deepEqual(missing(s, i), ['vaso', s.orders[i]])
+    assert.equal(place(s, i, 'vaso'), 'vaso')
     assert.equal(place(s, i), null)
+    assert.equal(place(s, i, s.orders[i]), s.orders[i])
+    assert.equal(place(s, i, s.orders[i]), null)
   }
-  assert.equal(s.complete, 6)
+  assert.equal(s.complete, 4)
   assert.equal(s.result, null)
-  assert.equal(place(s, 6), 'ensaladera')
-  assert.equal(place(s, 7), 'panera')
+  assert.equal(place(s, 4), 'ensaladera')
+  assert.equal(place(s, 5), 'panera')
 })
 
 test('Mesa: errores, duplicados y zona inexistente nunca crean piezas ni puntos', async () => {
@@ -138,10 +140,10 @@ test('Mesa: errores, duplicados y zona inexistente nunca crean piezas ni puntos'
   assert.equal(place(s, 0), null)
   assert.equal(place(s, 0, 'panera'), null)
   assert.equal(place(s, -1, 'plato'), null)
-  assert.equal(place(s, 5, 'vaso'), 'vaso')
+  assert.equal(place(s, 3, 'vaso'), 'vaso')
   const score = s.score
-  assert.equal(place(s, 5, 'vaso'), null)
-  assert.equal(place(s, 7, 'ensaladera'), null)
+  assert.equal(place(s, 3, 'vaso'), null)
+  assert.equal(place(s, 5, 'ensaladera'), null)
   assert.equal(s.complete, 0)
   assert.equal(s.score, score)
 })
@@ -167,33 +169,39 @@ test('Mesa: Ze Lois cada 9 s, una sola respuesta suma calma, combo y puntos', as
 })
 
 test('Mesa: una consulta vencida no puntúa y la siguiente sigue siendo contestable', async () => {
-  const { createMesa, step, answer, place } = await table()
+  const { createMesa, step, answer, place, stopKichi } = await table()
   const s = createMesa()
   step(s, 14)
   assert.equal(answer(s), false)
   step(s, 4)
   assert.equal(answer(s), true)
   place(s, 2, 'vaso')
-  place(s, 2)
-  step(s, 22)
+  place(s, 2, 'plato')
+  place(s, 2, s.orders[2])
+  for (let i = 0; i < 440; i++) { step(s, .05); stopKichi(s) } // sin contestarle más a Ze Lois
   assert.deepEqual(s.result.flags, { mesaLista: false, lugaresCompletos: 1, respuestasZeLois: 1 })
   assert.equal(place(s, 0, 'plato'), null)
   assert.equal(answer(s), false)
 })
 
 test('Mesa: una mesa perfecta entrega el contexto para las mellis', async () => {
-  const { createMesa, step, answer, place } = await table()
+  const { createMesa, step, answer, place, stopKichi } = await table()
   const s = createMesa(), session = createSession()
-  for (let i = 0; i < 6; i++) {
-    step(s, 3)
-    if (s.asking) answer(s)
+  const avanzar = seg => {
+    for (let i = 0; i < seg * 20 && !s.result; i++) { step(s, .05); if (s.asking) answer(s); stopKichi(s) }
+  }
+  for (let i = 0; i < 4; i++) {
+    avanzar(3)
     place(s, i, 'vaso')
     place(s, i, 'plato')
+    place(s, i, s.orders[i])
   }
-  place(s, 6)
-  place(s, 7)
-  step(s, 40)
-  assert.deepEqual(s.result.flags, { mesaLista: true, lugaresCompletos: 6, respuestasZeLois: 2 })
+  place(s, 4)
+  place(s, 5)
+  avanzar(40)
+  assert.equal(s.result.flags.mesaLista, true)
+  assert.equal(s.result.flags.lugaresCompletos, 4)
+  assert.ok(s.result.flags.respuestasZeLois >= 1)
   assert.equal(s.result.stars, 3)
   session.recordFinish('cap3', s.result)
   assert.equal(session.getContext().mesaLista, true)
@@ -249,7 +257,7 @@ for (const id of ['cap1', 'cap3']) {
     const results = [], saved = []
     const ui = chapter.module.mountChapter({ container, onResult: r => saved.push(r), onFinish: r => results.push(r) })
     const props = imgs.filter(img => img.src.includes('/props/'))
-    assert.equal(props.length, id === 'cap1' ? 8 : 4)
+    assert.equal(props.length, id === 'cap1' ? 8 : 7)
     assert.ok(props.every(img => img.src.endsWith('.webp') && typeof img.onerror === 'function'))
     for (let round = 0; round < 2; round++) {
       click(round ? 'again' : 'start')
@@ -356,7 +364,7 @@ function richFixture({ reduce = false } = {}) {
 test('Compras regresión P1.1/P1.2/P1.3/P2.1: sin patinaje, ¡CORRETE! en primer plano, toast fuera de rostro y mojado sin auto-esquiva', async () => {
   const chapter = await loadChapterModule(getChapterMeta('cap1').modulePath)
   const { container, actions, byClass, advance, click, win } = richFixture({ reduce: false })
-  const ui = chapter.module.mountChapter({ container })
+  const ui = chapter.module.mountChapter({ container, seed: 2026 })
   click('start')
 
   // 1) Atrapar el primer carbón seco y salir corriendo de inmediato hacia el pan (P1.1)
@@ -396,7 +404,9 @@ test('Compras regresión P1.1/P1.2/P1.3/P2.1: sin patinaje, ¡CORRETE! en primer
 test('Mesa: Ze Lois pregunta, aplaude y brinda; Martu entra caminando y salta con cada lugar listo', async () => {
   const chapter = await loadChapterModule(getChapterMeta('cap3').modulePath)
   const { container, byClass, advance, click } = richFixture({ reduce: false })
-  const ui = chapter.module.mountChapter({ container })
+  const ui = chapter.module.mountChapter({ container, seed: 5 })
+  const { createMesa, CONDIMENTS } = await table()
+  const { orders } = createMesa({ seed: 5 })
   const gesto = (cls) => byClass.get(cls)[0].children[0].attrs['data-anima']
   assert.equal(gesto('hero'), 'zelois-quieto', 'la tarjeta de inicio también se mueve')
   click('start')
@@ -405,7 +415,16 @@ test('Mesa: Ze Lois pregunta, aplaude y brinda; Martu entra caminando y salta co
   assert.equal(gesto('martu'), 'martu-camina', 'Martu llega con un plato')
   advance(1600)
   assert.equal(gesto('martu'), 'martu-quieto')
-  click('tray-plato'); click('place-0'); click('tray-vaso'); click('place-0')
+  const servir = i => {
+    for (const what of ['plato', 'vaso', orders[i]]) { click(`tray-${what}`); click(`place-${i}`) }
+  }
+  // Un condimento equivocado no se apoya y Ze Lois lo comenta
+  click('tray-' + CONDIMENTS.find(c => c !== orders[0])); click('place-0')
+  advance(60)
+  const comentario = byClass.get('ze-say')[0]
+  assert.equal(comentario.hidden, false)
+  assert.ok(comentario.textContent.length > 5)
+  servir(0)
   advance(60)
   assert.equal(gesto('martu'), 'martu-salta')
   assert.equal(gesto('ze-pose'), 'zelois-aplaude')
@@ -417,10 +436,16 @@ test('Mesa: Ze Lois pregunta, aplaude y brinda; Martu entra caminando y salta co
   advance(60)
   assert.equal(gesto('lu-actor'), 'luisa-rie')
   assert.equal(gesto('ze-pose'), 'zelois-aplaude')
-  for (const [i, what] of [...[1, 2, 3, 4, 5].flatMap(i => [[i, 'plato'], [i, 'vaso']]), [6, null], [7, null]]) {
-    if (what) click(`tray-${what}`)
-    click(`place-${i}`)
+  for (const i of [1, 2, 3]) servir(i)
+  click('place-4'); click('place-5')
+  // Kichi todavía tiene que pasar: se lo frena y la mesa queda completa
+  let frenado = false
+  for (let i = 0; i < 400 && !frenado; i++) {
+    advance(50)
+    if (!byClass.get('kichi-actor')[0].hidden && !byClass.get('kichi-mark')[0].hidden) { click('kichi'); frenado = true }
+    else if (!byClass.get('ze')[0].hidden && !byClass.get('ze')[0].disabled) click('ze')
   }
+  assert.ok(frenado, 'Kichi nunca pasó')
   advance(60)
   assert.equal(gesto('ze-pose'), 'zelois-brinda', 'con la mesa completa, brinda')
   assert.equal(gesto('lu-actor'), 'luisa-beso')
@@ -439,7 +464,7 @@ test('Compras regresión P2.2/P2.3: ciclo run1..run4 alternado y globo finito en
   // P2.3: en prefers-reduced-motion: reduce, el globo se oculta automáticamente y no queda permanente
   const chapter = await loadChapterModule(getChapterMeta('cap1').modulePath)
   const { container, byClass, advance, click } = richFixture({ reduce: true })
-  const ui = chapter.module.mountChapter({ container })
+  const ui = chapter.module.mountChapter({ container, seed: 2026 })
   click('start')
   advance(500)
   click('catch-carbon')

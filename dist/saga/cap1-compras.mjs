@@ -200,6 +200,8 @@ export function mountStage(params, meta, css, setup) {
   container.append(root)
 
   let mode = 'intro', frameId = 0, round = 0, last = 0, game
+  // Cada partida sale distinta; las pruebas la fijan con params.seed.
+  const base = Number.isFinite(params.seed) ? params.seed : Math.floor(Math.random() * 4294967296)
   let width = 1, height = 1, ending = 0
   const particles = []
   // Temblor y pausa de impacto sobre el cuadro 16:9; nunca sobre la lógica.
@@ -438,7 +440,7 @@ export function mountStage(params, meta, css, setup) {
     protagonista?.soltar()
     hud.hidden = score.hidden = surface.hidden = pausa.boton.hidden = false
     mode = 'play'
-    game = scene.start(2026 + round++ * 17)
+    game = scene.start((base + round++ * 17) >>> 0)
     last = win.performance.now()
     root.focus()
     update(0)
