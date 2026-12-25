@@ -119,11 +119,13 @@ export function createAudio() {
     schedule(src, filter, t, dur, vol * jitter(.09), attack, Math.random() * .45)
   }
 
-  /** Una grabación que acompaña a un reloj ajeno (el de un video): `seguir(t)` en cada cuadro la arranca, o la vuelve a enganchar después de un silencio o una pausa. */
+  /** Una grabación que acompaña a un reloj ajeno (el de un video): `seguir(t)` en cada cuadro la arranca, o la vuelve a enganchar después de un silencio o una pausa.
+   *  Devuelve por dónde va la voz, o null si no suena. Si el reloj ajeno se atrasa no la corta: que la alcance él, porque un salto en la voz se nota mucho más. */
   async function pista(bytes) {
     const Fuera = host?.OfflineAudioContext || host?.webkitOfflineAudioContext
     const buffer = await new Fuera(1, 1, 44100).decodeAudioData(bytes)
     let voice = null
+    let terminada = false
     const cortar = () => {
       if (!voices.has(voice)) return
       try { voice.source.stop() } catch { /* finalizada */ }
@@ -132,12 +134,14 @@ export function createAudio() {
     return {
       cortar,
       seguir(t) {
+        if (terminada) return null
         if (voices.has(voice)) {
-          if (Math.abs(ctx.currentTime - voice.cero - t) < .35) return
+          const va = ctx.currentTime - voice.cero
+          if (t - va < .35) return va
           cortar()
         }
         const r = t < buffer.duration - .15 && ready('pista', 0)
-        if (!r) return
+        if (!r) return null
         const source = ctx.createBufferSource(), gain = ctx.createGain()
         source.buffer = buffer
         source.connect(gain)
@@ -148,8 +152,12 @@ export function createAudio() {
           gain.disconnect()
         } }
         voices.add(nueva)
-        source.onended = nueva.cleanup
+        source.onended = () => {
+          if (ctx.currentTime - nueva.cero > buffer.duration - .15) terminada = true
+          nueva.cleanup()
+        }
         source.start(r.t, t)
+        return t
       },
     }
   }

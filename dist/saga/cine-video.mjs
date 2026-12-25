@@ -10,6 +10,8 @@ export { VIDEOS }
 export const rutaVideo = (id) => `./saga/cine-video/${id}.mp4`
 export const rutaVoz = (id) => `./saga/cine-video/${id}.m4a`
 export const lineaEn = (v, t) => v.lineas.find((l) => t >= l.de && t < l.a) || null
+/** Manda la voz: si la imagen quedó atrás en un celular lento, se apura. Saltar la congela mientras se acomoda: solo si quedó muy lejos. Devuelve la velocidad del video, o 'saltar'. */
+export const alcanzar = (atraso) => (atraso > 1.6 ? 'saltar' : atraso > 0.5 ? 2 : atraso > 0.08 ? 1.25 : 1)
 
 const ESPERA = 7000
 const TRABADO = 6000
@@ -44,6 +46,7 @@ export function mountCineVideo({ container, chapterId, titulo, audio, onDone, on
   let linea = null
   let ultimo = -1
   let quietoDesde = 0
+  let salto = -Infinity
   const { root, marco, leido, signal, destroy, terminar } = armarMarco({
     container, titulo, fondo: v.fondo, audio, onDone, alSoltar() {
       cancelAnimationFrame(raf)
@@ -100,8 +103,14 @@ export function mountCineVideo({ container, chapterId, titulo, audio, onDone, on
     ultimo = t
     if (!t) return
     video.classList.add('va')
-    pista?.seguir(t)
-    pintarLinea(lineaEn(v, t))
+    const voz = pista?.seguir(t) ?? null
+    const paso = voz === null ? 1 : alcanzar(voz - t)
+    if (paso !== 'saltar') { if (video.playbackRate !== paso) video.playbackRate = paso }
+    else if (!video.seeking && ahora - salto > 3000) {
+      salto = ahora
+      video.currentTime = Math.min(voz + 0.1, v.dur - 0.1)
+    }
+    pintarLinea(lineaEn(v, voz ?? t))
   }
 
   container.replaceChildren(root)

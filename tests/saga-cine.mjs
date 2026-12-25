@@ -6,7 +6,7 @@ import { CHAPTERS } from '../dist/saga/contrato.mjs'
 import { createCastHelper, ELENCO } from '../dist/saga/elenco.mjs'
 import { getBackdrop } from '../dist/saga/fondos.mjs'
 import { ESCENAS, evaluar, rutaSprite, sprites, sonidosEntre } from '../dist/saga/cine-guion.mjs'
-import { VIDEOS, lineaEn, rutaVideo, rutaVoz } from '../dist/saga/cine-video.mjs'
+import { VIDEOS, alcanzar, lineaEn, rutaVideo, rutaVoz } from '../dist/saga/cine-video.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
 const existe = (ruta) => fs.existsSync(new URL(ruta, dist))
@@ -114,4 +114,66 @@ test('cada cinemática en video es liviana, con la voz aparte y los textos del g
     }
     assert.equal(lineaEn(v, v.dur + 1), null)
   }
+})
+
+test('si el video se atrasa, la voz sigue de corrido y es la imagen la que la alcanza', async () => {
+  const arranques = []
+  let ctx = null
+  const nodo = () => ({ connect() {}, disconnect() {}, gain: { value: 1, cancelScheduledValues() {}, setTargetAtTime() {} } })
+  class Contexto {
+    constructor() { ctx = this; this.currentTime = 0; this.sampleRate = 44100; this.state = 'running'; this.destination = {} }
+    createGain() { return nodo() }
+    createBuffer() { return {} }
+    createBufferSource() {
+      return { ...nodo(), start(...a) { if (this.buffer?.duration) { arranques.push(a[1]); this.sonando = true; ctx.voz = this } }, stop() { this.sonando = false } }
+    }
+  }
+  class Fuera { async decodeAudioData() { return { duration: 10 } } }
+  const antes = globalThis.window
+  globalThis.window = { AudioContext: Contexto, OfflineAudioContext: Fuera }
+  try {
+    const audio = createAudio()
+    audio.unlock()
+    const pista = await audio.pista(new ArrayBuffer(8))
+    assert.equal(pista.seguir(0.1), 0.1)
+    // El video va al 75 %: a los 8 s de voz recién mostró 6.
+    for (let t = 0; t <= 8; t += 0.1) { ctx.currentTime = t; assert.ok(Math.abs(pista.seguir(0.1 + t * 0.75) - t - 0.1) < 1e-9) }
+    assert.deepEqual(arranques, [0.1])
+    // Terminó la voz y al video le falta un segundo: no se repite el final.
+    ctx.currentTime = 9.95
+    ctx.voz.onended()
+    assert.equal(pista.seguir(9), null)
+    assert.equal(arranques.length, 1)
+  } finally { globalThis.window = antes }
+  assert.deepEqual([0, 0.05].map(alcanzar), [1, 1])
+  assert.ok(alcanzar(0.3) > 1 && alcanzar(0.3) <= 1.3)
+  assert.ok(alcanzar(1.4) > alcanzar(0.3) && alcanzar(1.4) <= 2)
+  assert.equal(alcanzar(3), 'saltar')
+  // Si la voz quedó atrás (volvió de una pausa), el video no frena.
+  assert.equal(alcanzar(-0.5), 1)
+})
+
+test('después de silenciar, la voz vuelve por donde va el video', async () => {
+  const arranques = []
+  let ctx = null
+  const nodo = () => ({ connect() {}, disconnect() {}, gain: { value: 1, cancelScheduledValues() {}, setTargetAtTime() {} } })
+  class Contexto {
+    constructor() { ctx = this; this.currentTime = 0; this.sampleRate = 44100; this.state = 'running'; this.destination = {} }
+    createGain() { return nodo() }
+    createBuffer() { return {} }
+    createBufferSource() { return { ...nodo(), start(...a) { if (this.buffer?.duration) { arranques.push(a[1]); ctx.voz = this } }, stop() {} } }
+  }
+  class Fuera { async decodeAudioData() { return { duration: 10 } } }
+  const antes = globalThis.window
+  globalThis.window = { AudioContext: Contexto, OfflineAudioContext: Fuera }
+  try {
+    const audio = createAudio()
+    audio.unlock()
+    const pista = await audio.pista(new ArrayBuffer(8))
+    pista.seguir(0)
+    ctx.currentTime = 2
+    ctx.voz.onended() // la cortó «Silenciar» a los 2 s
+    assert.equal(pista.seguir(3), 3)
+    assert.deepEqual(arranques, [0, 3])
+  } finally { globalThis.window = antes }
 })
