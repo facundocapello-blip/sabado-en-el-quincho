@@ -57,12 +57,13 @@ test('Compras: joystick, objetivos y paredes no teletransportan ni traban a Cepi
 test('Compras: la bolsa rota corta el combo, no suma ni quita el carbón seco', async () => {
   const { createCompras, step, aim } = await shop()
   const s = createCompras()
-  for (const d of s.drops) {
-    const prev = s.caught
+  for (let i = s.next; i < s.drops.length; i = s.next) {
+    const d = s.drops[i]
+    const prev = s.caught, found = [...s.found]
     aim(s, d.target)
     step(s, d.end - s.t)
     if (d.item === 'mojado') {
-      assert.ok(s.found.has('carbon'))
+      assert.deepEqual([...s.found], found)
       assert.equal(s.caught, prev)
       assert.equal(s.combo, 0)
       assert.equal(s.traps, 1)
@@ -89,20 +90,21 @@ test('Compras: 40 segundos incluso en pasos largos, no gana quien se queda quiet
 })
 
 test('Compras: apuntar a productos y esquivar permite 3 estrellas y activa Cap. 2 real', async () => {
-  const { createCompras, step, aim, targetDrop } = await shop()
+  const { createCompras, step, aim, targetDrop, volver } = await shop()
   for (const seed of [1, 3, 17, 2026, 9999999]) {
     const s = createCompras({ seed })
-    for (const d of s.drops) {
+    while (!s.completa) {
+      const d = s.drops[s.next]
       step(s, Math.max(0, d.start - s.t))
       if (d.item === 'mojado') aim(s, d.target > .5 ? .2 : .8)
       else assert.equal(targetDrop(s, d.id), true)
       step(s, d.end - s.t)
     }
-    step(s, 40)
+    assert.equal(volver(s), true)
     assert.equal(s.result.stars, 3)
     assert.equal(s.traps, 0)
     assert.deepEqual(s.result.flags, {
-      carbonSeco: true, listaCompleta: true, itemsAtrapados: s.drops.filter(d => d.item !== 'mojado').length,
+      carbonSeco: true, listaCompleta: true, itemsAtrapados: 5, puchos: false,
     })
     const session = createSession()
     session.recordFinish('cap1', s.result)
@@ -257,7 +259,7 @@ for (const id of ['cap1', 'cap3']) {
     const results = [], saved = []
     const ui = chapter.module.mountChapter({ container, onResult: r => saved.push(r), onFinish: r => results.push(r) })
     const props = imgs.filter(img => img.src.includes('/props/'))
-    assert.equal(props.length, id === 'cap1' ? 8 : 7)
+    assert.equal(props.length, id === 'cap1' ? 9 : 7)
     assert.ok(props.every(img => img.src.endsWith('.webp') && typeof img.onerror === 'function'))
     for (let round = 0; round < 2; round++) {
       click(round ? 'again' : 'start')
@@ -361,10 +363,17 @@ function richFixture({ reduce = false } = {}) {
   return { container: new Node('main'), actions, byClass, advance, click, win }
 }
 
+// Las pruebas de pantalla necesitan una mañana que empiece con carbón, pan y bolsa mojada.
+async function seedCarbonPan() {
+  const { createCompras } = await shop()
+  return Array.from({ length: 500 }, (_, i) => i).find(n =>
+    createCompras({ seed: n }).drops.slice(0, 3).map(d => d.item).join() === 'carbon,pan,mojado')
+}
+
 test('Compras regresión P1.1/P1.2/P1.3/P2.1: sin patinaje, ¡CORRETE! en primer plano, toast fuera de rostro y mojado sin auto-esquiva', async () => {
   const chapter = await loadChapterModule(getChapterMeta('cap1').modulePath)
   const { container, actions, byClass, advance, click, win } = richFixture({ reduce: false })
-  const ui = chapter.module.mountChapter({ container, seed: 2026 })
+  const ui = chapter.module.mountChapter({ container, seed: await seedCarbonPan() })
   click('start')
 
   // 1) Atrapar el primer carbón seco y salir corriendo de inmediato hacia el pan (P1.1)
@@ -464,7 +473,7 @@ test('Compras regresión P2.2/P2.3: ciclo run1..run4 alternado y globo finito en
   // P2.3: en prefers-reduced-motion: reduce, el globo se oculta automáticamente y no queda permanente
   const chapter = await loadChapterModule(getChapterMeta('cap1').modulePath)
   const { container, byClass, advance, click } = richFixture({ reduce: true })
-  const ui = chapter.module.mountChapter({ container, seed: 2026 })
+  const ui = chapter.module.mountChapter({ container, seed: await seedCarbonPan() })
   click('start')
   advance(500)
   click('catch-carbon')
@@ -473,5 +482,41 @@ test('Compras regresión P2.2/P2.3: ciclo run1..run4 alternado y globo finito en
   assert.ok(fx.children.some(c => c.classList.contains('callout')), 'El globo debe aparecer en reduced-motion')
   advance(1600)
   assert.equal(fx.children.some(c => c.classList.contains('callout')), false, 'El globo no debe quedar permanente en reduced-motion')
+  ui.destroy()
+})
+
+test('Compras: suena el teléfono, se ofrece volver o quedarse y los dos botones andan', async () => {
+  const chapter = await loadChapterModule(getChapterMeta('cap1').modulePath)
+  const { container, actions, byClass, advance, click } = richFixture({ reduce: false })
+  const seed = await seedCarbonPan()
+  const { createCompras, LIST, PIDE } = await shop()
+  assert.equal(PIDE, 'lale')
+  const saved = []
+  const ui = chapter.module.mountChapter({ container, seed, onResult: r => saved.push(r) })
+  click('start')
+  const phone = byClass.get('phone')[0], choice = byClass.get('choice')[0]
+  const faltan = new Set(LIST)
+  let t = 0, sono = false
+  for (const d of createCompras({ seed }).drops) {
+    if (!faltan.has(d.item)) continue
+    advance((d.start - t) * 1000)
+    t = d.start
+    click(`catch-${d.item}`)
+    faltan.delete(d.item)
+    advance((d.end - t) * 1000 + 250)
+    t = d.end + .25
+    sono ||= !phone.hidden
+    if (!faltan.size) break
+  }
+  assert.ok(sono, 'nunca sonó el teléfono')
+  assert.equal(choice.hidden, false, 'con la lista completa se elige')
+  assert.match(actions.get('volver').textContent, /Volver ya.*\+\d+/)
+  click('quedarme')
+  assert.equal(actions.get('quedarme').hidden, true)
+  click('volver')
+  advance(1500)
+  assert.equal(saved.length, 1)
+  assert.equal(saved[0].flags.listaCompleta, true)
+  assert.ok(saved[0].elapsed < 40)
   ui.destroy()
 })

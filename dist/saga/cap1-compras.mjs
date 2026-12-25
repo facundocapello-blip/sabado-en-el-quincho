@@ -8,7 +8,10 @@ import { createCastHelper } from './elenco.mjs'
 import { createPausa } from './pausa.mjs'
 import { createFeel } from './feel.mjs'
 import { ANIMAS, ANIMA_CSS, crearAnimas } from './anima.mjs'
-import { createCompras, LIST, STALLS, SIDEWALK, aim, targetDrop, flight, step } from './cap1-reglas.mjs'
+import { ELENCO } from './elenco.mjs'
+import {
+  createCompras, LIST, STALLS, SIDEWALK, DURATION, PIDE, TIME_BONUS, aim, targetDrop, flight, step, volver, quedarse,
+} from './cap1-reglas.mjs'
 
 const font = name => new URL(`../vendor/${name}.woff2`, import.meta.url).href
 const SHELL = `
@@ -569,6 +572,16 @@ const SHOP_CSS = `
 .w4 .help{position:absolute;left:var(--edge);bottom:max(6px,env(safe-area-inset-bottom));max-width:calc(100% - var(--edge) - 172px);padding:.36em .74em;border-radius:16px;background:var(--deep);border:1.5px solid #ffe0a944;font-size:clamp(12px,2.2vh,18px)}
 .w4 .help strong{color:#ffde73}
 @media(max-width:610px){.w4 .list{gap:5px;padding:4px 7px}.w4 .help{font-size:12px}}
+.w4 .list li.extra{color:#ffbfa3}
+.w4 .list li.extra.got{color:#b6efb0}
+.w4 .phone,.w4 .choice{position:absolute;top:calc(var(--top) + clamp(50px,8vh,57px));right:var(--right);z-index:8}
+.w4 .phone{display:flex;align-items:center;gap:.55em;max-width:min(290px,36vw);padding:3px 12px 3px 4px;border-radius:20px;border:3px solid var(--lemon);background:#331b11f7;color:var(--cream);box-shadow:0 6px 14px #1e0d0699}
+.w4 .phone img{width:clamp(38px,10vh,54px);aspect-ratio:1;flex:none;border-radius:50%;border:2px solid var(--cream);background:#ffe2ac;object-fit:contain}
+.w4 .phone small{display:block;color:#ffda74;font:900 max(12px,.72em)/1.2 Nuni,sans-serif}
+.w4 .phone span{display:block;font:400 clamp(13px,3.4vh,19px)/1.1 Lilita,sans-serif}
+.w4 .choice{display:flex;gap:8px}
+.w4 .choice button{border-radius:16px;padding:0 .85em;min-height:46px;font:400 clamp(14px,3.6vh,20px)/1 Lilita,sans-serif;white-space:nowrap;border:2.5px solid var(--ink);filter:drop-shadow(0 3px #8d482a)}
+.w4 .choice .go{background:linear-gradient(#ffe985,#ffc32e)}
 `
 const PRODUCTS = {
   carbon: ['bolsa_carbon_seco', '✦', 'Seco', 'Carbón seco'],
@@ -577,6 +590,7 @@ const PRODUCTS = {
   hielo: ['bolsa_hielo', '❄', 'Hielo', 'Hielo'],
   bebida: ['botella_fernet', '♧', 'Bebida', 'Bebida'],
   ensalada: ['bolsa_ensalada', '☘', 'Ensal.', 'Ensalada'],
+  puchos: ['puchos', '▮', 'Puchos', 'Cigarrillos'],
 }
 
 export function mountChapter(params = {}) {
@@ -588,7 +602,7 @@ const CEPI = Object.freeze({ idle: 'cepi-espera', run: 'cepi-corre', catch: 'cep
 const ZANCADA = .27
 const CICLO = ANIMAS[CEPI.run].ms.reduce((x, y) => x + y, 0) / 1000
 
-function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, button, on, prop,
+function setupShop({ win, root, board, surface, fx, hud, cast, animas, el, image, button, on, prop,
   position, playing, reduce, sound, say, animate, pop, impact, spark, feel }) {
   const list = el('ul', 'list')
   list.setAttribute('aria-label', 'Lista de compras del sábado')
@@ -600,13 +614,31 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
     checks.set(item, { li, check })
     list.append(li)
   }
+  const extraItem = el('li', 'extra')
+  const extraCheck = el('i', '', '·')
+  extraItem.append(extraCheck, el('span', '', PRODUCTS.puchos[2]))
+  list.append(extraItem)
   const hint = el('div', 'help')
   const streak = el('strong', '')
   const tip = el('span', '')
   hint.append(streak, tip)
-  hud.append(list, hint)
+  // Suena el teléfono a mitad de la compra
+  const quien = ELENCO[PIDE].shortName || ELENCO[PIDE].name
+  const phone = el('div', 'phone')
+  const phoneText = el('div', '')
+  phoneText.append(el('small', '', `☎ ${quien} te llama`), el('span', '', '«¡Cepi, traeme cigarrillos!»'))
+  phone.append(image(cast.portrait(PIDE)), phoneText)
+  // Con la lista completa: volver ya o quedarse
+  const choice = el('div', 'choice')
+  const goButton = button('volver', 'go', 'Volver ya a casa', goHome)
+  const stayButton = button('quedarme', 'stay', 'Me quedo por los cigarrillos y los extras', stayOn)
+  stayButton.textContent = 'Me quedo'
+  choice.append(goButton, stayButton)
+  phone.hidden = choice.hidden = true
+  hud.append(list, hint, phone, choice)
   const walk = el('div', 'walkway')
   const landing = el('div', 'landing')
+  const packLanding = el('div', 'landing')
   const hero = el('div', 'actor')
   const poses = el('div', 'pose')
   const hazardTag = el('div', 'hazard-tag', '¡Esquivá!')
@@ -640,7 +672,14 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
     return b
   })
   let lastProductPointerAt = -1e9
+  function followPack() {
+    if (!playing() || !pack) return
+    keys.clear()
+    if (targetDrop(game, pack.id)) sound('ui', true)
+  }
+  const onScreen = key => (key === 'puchos' ? Boolean(pack) : current?.item === key)
   function tapProduct(key) {
+    if (key === 'puchos') { followPack(); return }
     if (!playing() || current?.item !== key) return
     // Decisión consciente (P2.1): tocar cualquier producto guía a Cepi hacia él.
     // Esquivar el carbón mojado exige moverse por la vereda o ir a otro puesto.
@@ -652,7 +691,7 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
       tapProduct(key)
     })
     on(b, 'pointerdown', e => {
-      if (!playing() || e.button > 0 || current?.item !== key) return
+      if (!playing() || e.button > 0 || !onScreen(key)) return
       e.preventDefault()
       lastProductPointerAt = win.performance.now()
       tapProduct(key)
@@ -662,8 +701,9 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
     return b
   })
   const byId = new Map(Object.keys(PRODUCTS).map((k, i) => [k, goods[i]]))
-  surface.append(...stands, walk, landing, hero, ...goods, hazardTag, trapFlash, dangerBadge)
+  surface.append(...stands, walk, landing, packLanding, hero, ...goods, hazardTag, trapFlash, dangerBadge)
 
+  let pack = null, phoneUntil = 0, rang = false, offered = false
   let game, current, flying, drag = null, direction = 1, pose = 'idle'
   let actionPose = null, actionStart = 0, actionUntil = 0, actionOriginX = .5
   let poseAnim = null, runCarryUntil = 0
@@ -715,8 +755,10 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
     return { l: pos.x - hw, r: pos.x + hw, t: pos.y - hh - extraTop, b: pos.y + hh }
   }
   function activeProductBoxes() {
-    if (!current || !game) return []
-    const boxes = [dropBoxAt(current, game.t)]
+    if (!game) return []
+    const boxes = pack ? [dropBoxAt(pack, game.t)] : []
+    if (!current) return boxes.filter(Boolean)
+    boxes.push(dropBoxAt(current, game.t))
     if (!reduce && game.t < current.end) {
       boxes.push(dropBoxAt(current, Math.min(current.end, game.t + .22)))
     }
@@ -728,6 +770,7 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
       { l: .56, r: 1, t: 0, b: .145 }, // puntaje + reloj + mute
       { l: 0, r: .64, t: .865, b: 1 }, // barra de ayuda inferior
       { l: .74, r: 1, t: .845, b: 1 }, // reserva inferior derecha «Privado»
+      ...(phone.hidden && choice.hidden ? [] : [{ l: .6, r: 1, t: .13, b: .31 }]), // teléfono o elección
     ]
   }
   function scorePlacement(rect, { avoidFace = true, includeCallout = true, includeDanger = true, includeToasts = true } = {}) {
@@ -970,9 +1013,44 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
       })
     }
   }
+  function ring() {
+    rang = true
+    updateList()
+    if (game.completa) return
+    phone.hidden = false
+    phoneUntil = game.t + 4
+    sound('ui', true)
+    feel.haptic('medium')
+    say(`${quien} llama: ¡Cepi, traeme cigarrillos!`)
+    animate(phone, [{ transform: 'rotate(4deg) scale(.8)' }, { transform: 'rotate(-4deg) scale(1.08)' },
+      { transform: 'rotate(3deg)' }, { transform: 'none' }], 420)
+  }
+  function offer() {
+    offered = true
+    phone.hidden = true
+    choice.hidden = false
+    say('¡Lista completa! Podés volver ya o quedarte.')
+    animate(choice, [{ transform: 'scale(.6)' }, { transform: 'scale(1.08)' }, { transform: 'none' }], 320)
+  }
+  function goHome() {
+    if (!playing() || !volver(game)) return
+    sound('pick')
+    feel.feedback('large', { flash: .2 })
+    smartPop(`¡A casa! +${game.bonus}`, game.x)
+    choice.hidden = true
+  }
+  function stayOn() {
+    if (!playing() || !quedarse(game)) return
+    sound('ui', true)
+    stayButton.hidden = true
+    root.focus()
+    say('Te quedás: vas más pesado y hay más bolsas mojadas.')
+  }
   function visit(i) {
     if (!playing()) return
-    if (current?.stall === i && current.item !== 'mojado') {
+    if (pack?.stall === i && current?.stall !== i) {
+      followPack()
+    } else if (current?.stall === i && current.item !== 'mojado') {
       follow(false)
     } else {
       keys.clear()
@@ -1007,6 +1085,12 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
     } else if (e.code === 'Space' && e.target?.tagName !== 'BUTTON') {
       e.preventDefault()
       follow(current?.item === 'mojado')
+    } else if (e.code === 'KeyC') {
+      followPack()
+    } else if (e.code === 'KeyV') {
+      goHome()
+    } else if (e.code === 'KeyQ') {
+      stayOn()
     }
   }
   function updateTip() {
@@ -1016,9 +1100,13 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
       tip.textContent = inDanger
         ? '¡Correte por la vereda! No toques el carbón mojado.'
         : '¡Bien! Mantenete lejos del carbón mojado.'
+    } else if (game.completa) {
+      tip.textContent = game.puchos.atrapados ? 'Ya tenés los puchos: sumá extras o volvé.' :
+        game.seQueda ? 'Vas pesado. Cazá los puchos y los extras.' : '¡Lista completa! Volvé ya, o quedate y vas más pesado.'
+    } else if (pack) {
+      tip.textContent = '¿Los puchos o lo de la lista? ¡Elegí!'
     } else {
-      tip.textContent = game.found.size === 5 ? '¡Lista completa! Sumá extras.' :
-        game.found.has('carbon') ? '¡Carbón seco para Lale!' : 'Tocá productos buenos o arrastrá en la vereda.'
+      tip.textContent = game.found.has('carbon') ? '¡Carbón seco para Lale!' : 'Tocá productos buenos o arrastrá en la vereda.'
     }
   }
   function updateList(newlyFound = null) {
@@ -1032,6 +1120,9 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
       }
       check.textContent = found ? '✓' : '·'
     }
+    extraItem.hidden = !game.puchos.llamo
+    extraItem.classList.toggle('got', game.puchos.atrapados)
+    extraCheck.textContent = game.puchos.atrapados ? '✓' : '·'
     updateTip()
   }
   function setPose(next, reinicia = false) {
@@ -1049,7 +1140,12 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
     stepDustAt = 0
     listDoneCelebrated = false
     dust.length = 0
-    landing.hidden = true
+    landing.hidden = packLanding.hidden = true
+    pack = null
+    phoneUntil = 0
+    rang = offered = false
+    phone.hidden = choice.hidden = true
+    stayButton.hidden = false
     landing.classList.remove('aligned', 'bad', 'danger')
     hero.classList.remove('airborne')
     poses.style.transform = 'scaleX(1)'
@@ -1065,7 +1161,17 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
   function feedback(event) {
     const { type, points, x } = event
     const good = type === 'new' || type === 'extra'
-    if (good) {
+    // El teléfono y la elección salen del estado de la partida (ver update)
+    if (type === 'telefono' || type === 'completa') return
+    if (type === 'puchos') {
+      startAction('cheer', .5)
+      sound('pick')
+      impact(x, SIDEWALK.basket, false, 'medium', basket)
+      smartPop(`¡Puchos! +${points}`, x)
+    } else if (type === 'puchos-miss') {
+      smartPop('¡Chau, puchos!', x, true)
+      feel.feedback('small')
+    } else if (good) {
       const nextAct = game.combo >= 3 || type === 'new' ? 'cheer' : 'catch'
       const hopFrames = animReady ? [
         { transform: `scaleX(${direction}) scale(1.07,.93)` },
@@ -1172,6 +1278,15 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
     }
     if (!animReady) basket.style.left = direction === 1 ? '29%' : '10%'
 
+    if (game.puchos.llamo && !rang) ring()
+    if (game.completa && !offered && !game.result) offer()
+    updatePack()
+    if (!phone.hidden && game.t >= phoneUntil) phone.hidden = true
+    if (!choice.hidden) {
+      const label = `¡Volver ya! +${Math.round((DURATION - game.t) * TIME_BONUS)}`
+      if (goButton.textContent !== label) goButton.textContent = label
+    }
+
     const upcoming = game.drops[game.next]
     const d = upcoming && upcoming.start - game.t <= .40 ? upcoming : null
     if (d !== current) {
@@ -1225,7 +1340,9 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
       }
       if (isBad) {
         const { h: bh } = boardSize()
-        const tagY = Math.max(.225, py - (Math.max(90, Math.min(160, bh * .225)) / bh) * .52)
+        // con el teléfono o los botones arriba a la derecha, el cartel baja para no quedar tapado
+        const techo = phone.hidden && choice.hidden ? .225 : .34
+        const tagY = Math.max(techo, py - (Math.max(90, Math.min(160, bh * .225)) / bh) * .52)
         position(hazardTag, clamp(px, .10, .90), tagY)
       }
     }
@@ -1235,6 +1352,27 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
       if (game.t >= activeCallout.expiresAt) clearCallout()
       else positionCallout()
     }
+  }
+  // El paquete de cigarrillos vuela a la vez que un producto, con su propia marca.
+  function updatePack() {
+    const next = game.puchos.drop
+    const p = next && next.start - game.t <= .40 ? next : null
+    const box = byId.get('puchos')
+    if (p !== pack) {
+      pack = p
+      packLanding.hidden = box.hidden = !p
+      if (p) {
+        packLanding.style.left = `${100 * p.target}%`
+        say('¡Cigarrillos!')
+        spark(STALLS[p.stall].nx, STALLS[p.stall].ny, '#ff9d7a')
+      }
+    }
+    if (current?.stall !== 1) stands[1].classList.toggle('active', Boolean(p))
+    if (!p) return
+    const { x, y, u } = flight(p, game.t)
+    position(box, reduce ? p.target : x, reduce ? .49 : y)
+    box.style.transform = reduce ? 'translate(-50%,-50%)' : `translate(-50%,-50%) rotate(${(Math.sin(u * Math.PI) * -18).toFixed(1)}deg)`
+    packLanding.classList.toggle('aligned', Math.abs(game.x - p.target) <= .083)
   }
   function backdropFx(ctx, w, h, dt) {
     // 1) Motas doradas suaves de mañana de sábado (10:30)
@@ -1313,15 +1451,17 @@ function setupShop({ win, board, surface, fx, hud, cast, animas, el, image, butt
     apertura: [CEPI.idle, cast.pose('cepi')],
     cierre: s => s.result.stars > 1 ? ['cepi-festeja', cast.pose('cepi', 'celebrate')] : [CEPI.idle, cast.pose('cepi', 'talk')],
     instructions: [
-      'Tocá los productos buenos o arrastrá por la vereda para atraparlos. ¡No toques la bolsa mojada: correte hacia un costado!',
-      'El carbón seco mejora las brasas de Lale.' + (Boolean(win.matchMedia?.('(pointer: coarse)').matches) ? '' : ' En compu usá ← → o A / D y Espacio para ir por el producto.'),
+      'Juntá la lista tocando cada cosa o arrastrando por la vereda. ¡A la bolsa mojada, ni te acerques!',
+      'Con todo comprado podés volver ya (premio) o quedarte. El carbón seco mejora las brasas.' +
+        (Boolean(win.matchMedia?.('(pointer: coarse)').matches) ? '' : ' Teclado: ← → o A / D, Espacio, C (puchos) y V (volver).'),
     ],
-    ayuda: 'Atrapá los productos buenos y esquivá el carbón mojado.',
+    ayuda: 'Juntá la lista y esquivá el carbón mojado. Con todo comprado, volvé ya o quedate.',
     cta: '¡A comprar!',
     stat: s => `${s.found.size}/5 · ${s.score} pts`,
     summary: s => [
-      `Lista: ${s.found.size}/5 · Atrapados: ${s.caught} · Bolsas mojadas: ${s.traps}`,
-      s.found.has('carbon') ? '¡Lale arranca con más fuego gracias al carbón seco!' : 'Sin carbón seco, Lale va a tener que abanicar más.',
+      `Lista: ${s.found.size}/5 · Bolsas mojadas: ${s.traps}${s.volvio ? ` · Premio por volver: +${s.bonus}` : ''}`,
+      (s.found.has('carbon') ? '¡Carbón seco, más fuego! ' : 'Sin carbón seco, a abanicar. ') +
+        (s.puchos.atrapados ? `Volvió con los cigarrillos: ${quien}, chocho.` : `Volvió sin los cigarrillos: ${quien} protesta.`),
     ],
   }
 }

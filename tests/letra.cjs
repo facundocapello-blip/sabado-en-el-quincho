@@ -10,6 +10,7 @@ const TECLADO=/\b(Espacio|Teclado|teclas?|Enter|En compu)\b|←|→|A \/ D/i
 const CAPTURAS=process.env.CAPTURAS
 // momentos con carteles propios: se llega con las reglas y se mide ahí
 const MOMENTOS={
+  cap1:[{nombre:'telefono',hasta:'g.puchos.llamo&&g.puchos.drop&&g.t>g.puchos.drop.start+.5',gana:true},{nombre:'eleccion',hasta:'g.completa',gana:true}],
   cap2:[{nombre:'lois',hasta:"g.phase==='parrilla'&&g.lois.active"}],
   cap3:[{nombre:'pregunta',hasta:'g.asking'},{nombre:'kichi',hasta:"g.kichi.phase==='viene'",gana:true}],
   cap4:[{nombre:'luisa',hasta:'g.carne.active'},{nombre:'pelea',hasta:'g.pelea.active'}],
