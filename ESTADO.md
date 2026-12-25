@@ -2,6 +2,23 @@
 
 ## Continuidad
 
+- Fecha: 2026-12-25
+- Herramienta: Claude Code (Sonnet 5.6)
+- Rama de trabajo: `saga/personajes` (worktree `proyectos/Sabado-personajes`)
+- Publicado en prueba: https://facundocapello-blip.github.io/sabado-en-el-quincho/prueba/ (la arma `pages.yml` de `saga/cine-astra`; para actualizarla: subir `saga/personajes` y correr `gh workflow run pages.yml --ref saga/cine-astra`). La dirección principal no cambió: falta el OK de Facundo.
+- Vuelta atrás del enlace de prueba: etiqueta `estable-20261225` (`9ebcfe8`, sin los niveles 1 y 3 nuevos).
+- Commit base: `57d3c9c`
+- Sin commitear: nada
+- En curso: nada
+- Qué tiene esta versión: once personajes nuevos animados, las seis cinemáticas en video con los diálogos de Facundo (`docs/GUION-CINEMATICAS.md`; el cap. 7 no lleva), música por nivel, nivel 6 con Facu secando y rajándose, nivel 7 arreglado, y los niveles 1 y 3 nuevos (puchos de Lale y volver o quedarse; condimentos de memoria y Kichi que se los lleva).
+- Pruebas (25/12): `node --test tests/*.mjs` 287/287; en Chrome `letra`, `cine-video`, `cine movil`, `musica`, `portada` y `partida movil` pasan; recorrido entero en celular emulado (844×390), de la portada a la postal, sin errores ni archivos faltantes.
+- Errores pendientes: el tirón al abrir un nivel por primera vez mejoró solo en parte (`calentar.mjs`). `tests/pausa.cjs` falla a veces y `tests/feel.cjs` falla en esta PC, también sin los niveles nuevos. `tests/crayones.cjs` marca en Windows que la barra pisa la hoja del cap. 7; también pasa en `saga/w1-mapa-y-cap5`.
+- Falta: que Facundo la juegue de punta a punta, iPhone y Android reales, WebKit y su OK para la dirección principal.
+- Próxima tarea: corregir lo que Facundo anote al jugarla.
+- Decisiones cerradas: conservar `main` y `entrega-1` como vuelta atrás de la V1; los cigarrillos los piden y los llevan solo adultos; jugar con el celular parado queda para la versión siguiente.
+
+## Historial
+
 > **Rama `saga/personajes` (24/12/2026), en prueba:** personajes nuevos animados cuadro por cuadro en los seis capítulos, el mapa y las cinemáticas, más el cap. 7 y la portada ya publicados. Se ve en https://facundocapello-blip.github.io/sabado-en-el-quincho/prueba/ (la arma `pages.yml` de `saga/cine-astra`); la dirección principal no cambió. Las cinemáticas pasan a video (`dist/saga/cine-video.mjs`; los videos salen de `quincho-arte/cine/`): están las seis (caps. 1 a 6; el 7 no lleva). La dibujada queda solo como respaldo si el video no carga. **25/12, 16:30, nivel 6 con la idea de Facundo:** Cepi lava y Facu seca, pero pone excusas y se raja; hay que tocarlo (o F) cuando se escapa y dejarlo cuando está secando. Orden de piezas con semilla, estrellas medidas con partidas simuladas en `tests/saga-cap6-facu.mjs`. **17:00:** sumada la música (un tema por nivel; callada mientras hablan las cinemáticas). Arreglado el nivel 7, que en esta copia no abría: le faltaban `apertura` y `cierre`. Arranque (E6): `calentar.mjs` prepara el nivel durante la tarjeta; en el cap. 1 baja la primera trabada de ~1,4 s a ~0,2 s, pero queda otra de ~1,3 s a medio segundo y en el cap. 6 no se vio mejora. Pasa solo la primera vez que se abre cada nivel y se midió en una PC con poca memoria: falta medirlo en un celular. En curso, en rama propia: niveles 1 y 3. **25/12, 15:50:** Facundo reescribió los diálogos; ya están rehechas las seis (Flow: 432 de 480 créditos) (`docs/GUION-CINEMATICAS.md`). La voz ya no se corta si el video se atrasa en un celular lento: la imagen se apura hasta alcanzarla. Pasan las 254 pruebas de lógica. **Falta:** iPhone y Android reales, WebKit y el OK de Facundo para la dirección principal. `tests/crayones.cjs` marca en Windows que la barra pisa la hoja del cap. 7; también pasa en `saga/w1-mapa-y-cap5`. Las hojas salen de `quincho-arte/v2` (`exportar.py`, `exportar5.py`, `estaticos.py`); `kichi-quieto` y `lalem-mira` quedaron con la exportación anterior, no regenerarlas sin mirar el tamaño. Los muñecos 3D del cap. 5 siguen en `?rig=b`. Si el robot toca ← cuando ya salió la tarjeta (1,3 s), falla en el cap. 4: es del robot, no del juego. Para publicar cambios de esta rama: subirla y correr `gh workflow run pages.yml --ref saga/cine-astra`.
 
 - Fecha: 2026-12-16
