@@ -92,10 +92,8 @@ test('cada sonido suena una sola vez aunque bajen los cuadros', () => {
   }
 })
 
-// Mientras se terminan, el capítulo sin video sigue con la escena dibujada.
-const SIN_VIDEO = Object.keys(ESCENAS).filter((id) => !VIDEOS[id])
-test('los seis capítulos con escena tienen su video', { todo: SIN_VIDEO.length ? `faltan ${SIN_VIDEO.join(', ')}` : false }, () => {
-  assert.deepEqual(SIN_VIDEO, [])
+test('los seis capítulos con escena tienen su video', () => {
+  assert.deepEqual(Object.keys(ESCENAS).filter((id) => !VIDEOS[id]), [])
 })
 
 test('cada cinemática en video es liviana, con la voz aparte y los textos del guion', () => {

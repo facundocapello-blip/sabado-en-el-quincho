@@ -28,6 +28,13 @@ export const VIDEOS = {
       { quien: 'kichi', texto: '¡Mami! ¡Que no pueden!', de: 5.8, a: 8.2 },
     ],
   },
+  cap5: {
+    fondo: 'cap3', dur: 10.8, lineas: [
+      { quien: 'lale', texto: 'Facu, es toda tuya.', de: 0.2, a: 1.85 },
+      { quien: 'facu', texto: '¡Permiso, que quema!', de: 2.4, a: 4.4 },
+      { quien: 'facu', texto: '¡No, Lois, no!', de: 8.9, a: 10.6 },
+    ],
+  },
   cap6: {
     fondo: 'cap6', dur: 12, lineas: [
       { quien: 'zelois', texto: '¿Y quién lava los platos?', de: 0.25, a: 1.7 },
