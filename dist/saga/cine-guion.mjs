@@ -101,9 +101,9 @@ export const ESCENAS = Object.freeze({
       },
     ],
     lineas: [
-      { quien: 'lale', de: 0.3, a: 2, x: 0.3, y: 0.22, texto: '¡Hoy sale el asado del año!' },
-      { quien: 'lale', de: 2.2, a: 4.2, x: 0.3, y: 0.22, texto: '¿Y el carbón? ¿Y el pan? ¡Falta todo!' },
-      { quien: 'cepi', de: 4.3, a: 6.4, x: 0.7, y: 0.22, texto: 'Yo paso a comprar el carbón y resuelvo todo.' },
+      { quien: 'lale', de: 0.3, a: 2, x: 0.3, y: 0.22, texto: '¡Asadito hoooy, sí!' },
+      { quien: 'lale', de: 2.2, a: 4.2, x: 0.3, y: 0.22, texto: '¿Qué pasó? ¿Qué pasóoo?' },
+      { quien: 'cepi', de: 4.3, a: 6.4, x: 0.7, y: 0.22, texto: 'Tranqui, toro, yo me encargo.' },
     ],
     sonidos: [[0.1, 'ui'], [4.05, 'step'], [6.5, 'kick'], [7.6, 'step'], [7.85, 'step'], [8.05, 'pick'], [8.3, 'step']],
   },
@@ -138,9 +138,9 @@ export const ESCENAS = Object.freeze({
       ...HUMO,
     ],
     lineas: [
-      { quien: 'cepi', de: 0.4, a: 1.9, x: 0.22, y: 0.22, texto: '¿Alguien pidió carbón?' },
-      { quien: 'lale', de: 2.1, a: 4.1, x: 0.68, y: 0.22, texto: 'Esto lleva paciencia. Acá nadie me apura.' },
-      { quien: 'zelois', de: 6.2, a: 7.6, x: 0.5, y: 0.25, texto: '¿Ya está?' },
+      { quien: 'cepi', de: 0.4, a: 1.9, x: 0.22, y: 0.22, texto: 'Problema... solución.' },
+      { quien: 'lale', de: 2.1, a: 4.1, x: 0.68, y: 0.22, texto: 'Viejito, no empecés.' },
+      { quien: 'zelois', de: 6.2, a: 7.6, x: 0.5, y: 0.25, texto: 'Peré... ¿ya está?' },
     ],
     sonidos: [[0.3, 'serveImpact'], [4.4, 'kick'], [4.5, 'sizzle'], [5.2, 'sizzle'], [6.2, 'pick']],
   },
@@ -170,9 +170,9 @@ export const ESCENAS = Object.freeze({
       },
     ],
     lineas: [
-      { quien: 'lale', de: 0.3, a: 2.2, x: 0.26, y: 0.22, texto: '¡Salió a punto! ¡Aplauso para el asador!' },
-      { quien: 'zelois', de: 2.4, a: 3.9, x: 0.66, y: 0.22, texto: '¿Comiste, Luisa? ¿Comiste, Luisa?' },
-      { quien: 'mami', off: true, de: 4, a: 6.2, x: 0.2, y: 0.3, texto: '¿Dónde querés que coma, Ze Lois? ¡No hay platos!' },
+      { quien: 'lale', de: 0.3, a: 2.2, x: 0.26, y: 0.22, texto: '¡Para vos, Fufú!' },
+      { quien: 'zelois', de: 2.4, a: 3.9, x: 0.66, y: 0.22, texto: '¿¡Luisa!? ¿¡Luisa!?' },
+      { quien: 'mami', off: true, de: 4, a: 6.2, x: 0.2, y: 0.3, texto: '¡Ya voy, ya voy!' },
     ],
     sonidos: [[0.1, 'fanfare'], [4, 'ui'], [6.3, 'shine'], [7.45, 'serveImpact'], [7.5, 'splash'], [7.75, 'pick']],
   },
@@ -213,9 +213,9 @@ export const ESCENAS = Object.freeze({
       },
     ],
     lineas: [
-      { quien: 'kichi', de: 0.3, a: 2.4, x: 0.66, y: 0.2, texto: 'Mesa puesta y las mellis tranquilas. Un milagro.' },
+      { quien: 'kichi', de: 0.3, a: 2.4, x: 0.66, y: 0.2, texto: 'No puede estar todo tan tranquilo...' },
       { quien: 'mami', off: true, de: 2.6, a: 4.8, x: 0.2, y: 0.28, texto: '¡Dejalas, Kichi, si es un pedacito re tiernito!' },
-      { quien: 'kichi', de: 5, a: 6.5, x: 0.66, y: 0.2, texto: '¡Mami! ¡Que no pueden!' },
+      { quien: 'kichi', de: 5, a: 6.5, x: 0.66, y: 0.2, texto: '¡No pueden! ¡No pueden! ¡No pueden!' },
     ],
     sonidos: [
       [0.7, 'step'], [2.3, 'step'], [2.6, 'ui'], [3.9, 'step'], [5.05, 'kick'],
@@ -249,8 +249,8 @@ export const ESCENAS = Object.freeze({
       },
     ],
     lineas: [
-      { quien: 'lale', de: 0.3, a: 2.4, x: 0.27, y: 0.22, texto: '¡Sale la tabla estrella! Facu, es toda tuya.' },
-      { quien: 'facu', de: 2.6, a: 4.1, x: 0.6, y: 0.22, texto: '¡Paso libre, que quema!' },
+      { quien: 'lale', de: 0.3, a: 2.4, x: 0.27, y: 0.22, texto: 'Tomá, loro.' },
+      { quien: 'facu', de: 2.6, a: 4.1, x: 0.6, y: 0.22, texto: '¡A morfiii!' },
       { quien: 'mellis', de: 4.3, a: 5.5, x: 0.24, y: 0.3, texto: '¡Hay que compartir!' },
     ],
     sonidos: [
@@ -280,7 +280,7 @@ export const ESCENAS = Object.freeze({
       },
     ],
     lineas: [
-      { quien: 'zelois', de: 0.3, a: 2.2, x: 0.56, y: 0.22, texto: '¡Qué asado! ¿Y quién lava los platos?' },
+      { quien: 'zelois', de: 0.3, a: 2.2, x: 0.56, y: 0.22, texto: 'Chicos, ¿quién se encarga?' },
       { quien: 'lale', de: 2.4, a: 3.4, x: 0.2, y: 0.24, texto: 'Yo cociné.' },
       { quien: 'facu', de: 3.6, a: 5, x: 0.36, y: 0.24, texto: 'Yo llevé la tabla.' },
     ],
