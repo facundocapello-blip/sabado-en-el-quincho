@@ -28,8 +28,8 @@ También se hizo la auditoría completa y la prueba de Godot. Conclusión: segui
 
 | Código | Qué es | Qué falta |
 |---|---|---|
-| E8 | Sumar los efectos de golpe y el capítulo 5 con personajes articulados | Para cerrarlo, elegir las cinemáticas |
-| Personajes | Los 11 rehechos y animados en los seis capítulos, el mapa y las cinemáticas. En la copia de prueba, con las cinemáticas Opus | El OK de Facundo para publicar, y probarla en un celular real |
+| E8 | Sumar los efectos de golpe y el capítulo 5 con personajes articulados | Que Facundo apruebe la versión del enlace de prueba |
+| Personajes | Los 11 rehechos y animados en los seis capítulos, el mapa y las cinemáticas. En el enlace de prueba, con las seis cinemáticas en video | El OK de Facundo para publicar, y probarla en un celular real |
 
 ## Le toca a Facundo
 
@@ -37,7 +37,7 @@ También se hizo la auditoría completa y la prueba de Godot. Conclusión: segui
 |---|---|---|
 | 1 | Jugar 10 minutos en un iPhone, en horizontal y con sonido (E9). Si hay un Android, también | Saber si el juego anda de verdad donde se va a jugar |
 | 2 | Mirar jugar a 4 a 6 personas de la familia, sin ayudar (D8). [Guía de la prueba](auditoria-2026-12-23/AUDITORIA-INTEGRAL.md#prueba-familiar-propuesta) | Qué capítulo queda, cuál se ajusta y cuál se rehace |
-| 3 | Elegir cinemáticas: Opus o Astra. Claude recomienda Opus, con la pila de platos de Astra | E8, A1 y V5. Hoy la dirección principal no tiene cinemáticas |
+| 3 | Mirar el enlace de prueba (personajes nuevos y las seis cinemáticas en video) y decir si pasa a la dirección principal | E8, A1 y V5. Hoy la dirección principal no tiene cinemáticas |
 | 4 | Decidir si Lois es macho o hembra. Hoy la saga dice «¡Buen perro!» y «tocalo» | A3 |
 | 5 | Mirar a Luisa, Mery y Martu en el juego y decir si se las reconoce. Se dibujaron por descripción | A4 |
 | 6 | Decidir quién hace los dibujos que faltan. Claude no gasta créditos sin permiso | A1, A4, A6 y A7 |
@@ -61,7 +61,7 @@ Después de la prueba familiar este orden puede cambiar.
 
 ### Espera a Facundo
 
-- **Cinemáticas:** cierre de E8, A1 y V5.
+- **Versión del enlace de prueba:** cierre de E8, A1 y V5.
 - **Lois:** A3.
 - **Figuras o dibujos nuevos:** A1, A4, A6 y A7.
 
