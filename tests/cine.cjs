@@ -17,7 +17,7 @@ function globoMal(){
 ;(async()=>{
   const modo=process.argv[2]||'escritorio',tactil=modo==='movil'
   const {ESCENAS}=await import(pathToFileURL(path.join(__dirname,'../dist/saga/cine-guion.mjs')))
-  const {browser,page,errores}=await abrir({ancho:tactil?844:1280,alto:tactil?390:720,tactil,reducido:modo==='reducido'})
+  const {browser,page,errores}=await abrir({sinVideo:true,ancho:tactil?844:1280,alto:tactil?390:720,tactil,reducido:modo==='reducido'})
   fs.mkdirSync('local',{recursive:true})
   const mal=new Set()
   try{

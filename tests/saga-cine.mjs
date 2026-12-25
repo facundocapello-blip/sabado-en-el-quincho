@@ -6,6 +6,7 @@ import { CHAPTERS } from '../dist/saga/contrato.mjs'
 import { createCastHelper, ELENCO } from '../dist/saga/elenco.mjs'
 import { getBackdrop } from '../dist/saga/fondos.mjs'
 import { ESCENAS, evaluar, rutaSprite, sprites, sonidosEntre } from '../dist/saga/cine-guion.mjs'
+import { VIDEOS, lineaEn, rutaVideo, rutaVoz } from '../dist/saga/cine-video.mjs'
 
 const dist = new URL('../dist/', import.meta.url)
 const existe = (ruta) => fs.existsSync(new URL(ruta, dist))
@@ -87,5 +88,31 @@ test('cada sonido suena una sola vez aunque bajen los cuadros', () => {
     let n = 0
     for (let t = -1; t < e.dur; t += 0.37) n += sonidosEntre(e, t, t + 0.37).length
     assert.equal(n, e.sonidos.length)
+  }
+})
+
+// Mientras se terminan, el capítulo sin video sigue con la escena dibujada.
+const SIN_VIDEO = Object.keys(ESCENAS).filter((id) => !VIDEOS[id])
+test('los seis capítulos con escena tienen su video', { todo: SIN_VIDEO.length ? `faltan ${SIN_VIDEO.join(', ')}` : false }, () => {
+  assert.deepEqual(SIN_VIDEO, [])
+})
+
+test('cada cinemática en video es liviana, con la voz aparte y los textos del guion', () => {
+  assert.ok(Object.keys(VIDEOS).length && Object.keys(VIDEOS).every((id) => ESCENAS[id]))
+  const guion = fs.readFileSync(new URL('../docs/GUION-CINEMATICAS.md', import.meta.url), 'utf8')
+  for (const [id, v] of Object.entries(VIDEOS)) {
+    const peso = (ruta) => fs.statSync(new URL(ruta, dist)).size
+    assert.ok(peso(rutaVideo(id)) < 2.6e6, `${id}: el video pesa ${peso(rutaVideo(id))}`)
+    assert.ok(peso(rutaVoz(id)) < 2.6e5, `${id}: la voz pesa ${peso(rutaVoz(id))}`)
+    assert.ok(v.dur >= 6 && v.dur <= 13, `${id} dura ${v.dur}`)
+    let fin = 0
+    for (const l of v.lineas) {
+      assert.ok(l.de >= fin && l.a > l.de && l.a <= v.dur, `${id}: «${l.texto}» de ${l.de} a ${l.a}`)
+      assert.ok(ELENCO[l.quien], l.quien)
+      assert.ok(guion.includes(l.texto), l.texto)
+      assert.equal(lineaEn(v, (l.de + l.a) / 2), l)
+      fin = l.a
+    }
+    assert.equal(lineaEn(v, v.dur + 1), null)
   }
 })

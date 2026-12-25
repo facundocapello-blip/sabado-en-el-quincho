@@ -119,6 +119,41 @@ export function createAudio() {
     schedule(src, filter, t, dur, vol * jitter(.09), attack, Math.random() * .45)
   }
 
+  /** Una grabación que acompaña a un reloj ajeno (el de un video): `seguir(t)` en cada cuadro la arranca, o la vuelve a enganchar después de un silencio o una pausa. */
+  async function pista(bytes) {
+    const Fuera = host?.OfflineAudioContext || host?.webkitOfflineAudioContext
+    const buffer = await new Fuera(1, 1, 44100).decodeAudioData(bytes)
+    let voice = null
+    const cortar = () => {
+      if (!voices.has(voice)) return
+      try { voice.source.stop() } catch { /* finalizada */ }
+      voice.cleanup()
+    }
+    return {
+      cortar,
+      seguir(t) {
+        if (voices.has(voice)) {
+          if (Math.abs(ctx.currentTime - voice.cero - t) < .35) return
+          cortar()
+        }
+        const r = t < buffer.duration - .15 && ready('pista', 0)
+        if (!r) return
+        const source = ctx.createBufferSource(), gain = ctx.createGain()
+        source.buffer = buffer
+        source.connect(gain)
+        gain.connect(master)
+        const nueva = voice = { source, gain, cero: r.t - t, cleanup() {
+          if (!voices.delete(nueva)) return
+          source.disconnect()
+          gain.disconnect()
+        } }
+        voices.add(nueva)
+        source.onended = nueva.cleanup
+        source.start(r.t, t)
+      },
+    }
+  }
+
   function playBar() {
     const r = ready('quincho', 2)
     if (!r || !scene) return
@@ -331,6 +366,6 @@ export function createAudio() {
   return {
     unlock, pick, kick, serveImpact, kichiGoal, loisBark, lose, step, ui, sizzle,
     splash, kiss, fanfare, setMuted, toggleMute, isMuted: () => muted, suspend, resume,
-    scrub, rinse, shine, mapClick, camera, ambience, destroy,
+    scrub, rinse, shine, mapClick, camera, ambience, pista, destroy,
   }
 }

@@ -10,6 +10,7 @@ import { createFeel, getFeelSettings, setFeelSettings, installPressFeel } from '
 import { ELENCO, createCastHelper } from './elenco.mjs'
 import { getBackdrop } from './fondos.mjs'
 import { mountCine } from './cine.mjs'
+import { precargarCine } from './cine-video.mjs'
 import { createAudio } from '../audio.mjs'
 
 /**
@@ -519,8 +520,17 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     showPostalFallback()
   }
 
+  // La escena del capítulo que sigue se baja mientras se mira el mapa.
+  let precarga = 0
+  function precargarSiguiente(id) {
+    clearTimeout(precarga)
+    if (!id || cinesVistas.has(id) || prefersReducedMotion()) return
+    precarga = setTimeout(() => { if (!activeHandle) precargarCine(id)?.catch(() => {}) }, 1200)
+  }
+
   function renderMap() {
     const vm = buildMapViewModel(session, availability, freeMode)
+    precargarSiguiente(vm.recommendedId)
     const quote = pickSpotlightQuote(quoteIndex)
     const quotePerson = ELENCO[quote.id]
     const rec = vm.cards.find((c) => c.id === vm.recommendedId) || vm.cards[4]

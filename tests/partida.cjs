@@ -2,9 +2,9 @@
 // node tests/partida.cjs [escritorio|movil|reducido|cpu]   (PLAYWRIGHT=ruta si no está instalado acá; CHROME=ruta del navegador si no es Chrome)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const DIST=path.join(__dirname,'..','dist')
-const TIPOS={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.glb':'model/gltf-binary','.woff2':'font/woff2'}
+const TIPOS={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.glb':'model/gltf-binary','.woff2':'font/woff2','.mp4':'video/mp4','.m4a':'audio/mp4'}
 
-async function abrir({ancho=1280,alto=720,tactil=false,cpu=false,reducido=false}={}){
+async function abrir({ancho=1280,alto=720,tactil=false,cpu=false,reducido=false,sinVideo=false}={}){
   const {chromium}=require(process.env.PLAYWRIGHT||'playwright')
   const browser=await chromium.launch({...(process.env.CHROME?{executablePath:process.env.CHROME}:{channel:'chrome'}),args:['--enable-gpu','--ignore-gpu-blocklist']})
   const page=await browser.newPage({viewport:{width:ancho,height:alto},hasTouch:tactil,isMobile:tactil,
@@ -17,6 +17,7 @@ async function abrir({ancho=1280,alto=720,tactil=false,cpu=false,reducido=false}
     const ruta=new URL(route.request().url()).pathname,archivo=path.join(DIST,ruta==='/'?'index.html':ruta)
     if(!fs.existsSync(archivo)){errores.push('404 '+ruta);return route.fulfill({status:404,body:''})}
     let body=fs.readFileSync(archivo)
+    if(sinVideo&&ruta==='/saga/cine-video-datos.mjs')body='export const VIDEOS = {}' // las cinemáticas dibujadas siguen siendo el respaldo
     if(ruta==='/juego.mjs'){
       body=body.toString().replace(/const state = fresh\(.*\)/,'const state = window.__s = fresh()') // semilla fija: Lois al este, con ganas de jugar
       if(cpu)body=body.replace("document.createElement('canvas').getContext('webgl2')",'null')

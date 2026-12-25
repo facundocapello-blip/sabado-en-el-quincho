@@ -2,6 +2,17 @@
 
 Cada escena dura 8 o 9 segundos y termina en el gag que da pie a «¡Jugar!». Los nombres entre paréntesis son poses (`idle`, `talk`, `action`, `celebrate`) o archivos de `dist/saga/props/`.
 
+## En video (24/12/2026)
+
+Facundo pidió rehacer las seis en video. Son dos tomas por escena, con voz y texto; las dibujadas de más abajo quedan para cuando el video no carga o el celular pide menos movimiento. Los diálogos se acortaron a lo que entra en cada toma:
+
+1. **Lale:** ¡Hoy sale el asado del año! · **Lale:** ¡Falta todo! · **Cepi:** Tranqui, yo voy a comprar.
+2. **Cepi:** ¿Alguien pidió carbón? · **Lale:** Esto lleva paciencia. · **Ze Lois:** ¿Ya está?
+3. **Lale:** ¡Un aplauso para el asador! · **Ze Lois:** ¿Comiste, Luisa? · **Luisa:** ¿Y dónde querés que coma? ¡No hay platos!
+4. **Kichi:** Mirá qué tranquilas. Un milagro. · **Kichi:** ¡Mami! ¡Que no pueden!
+5. **Lale:** Facu, es toda tuya. · **Facu:** ¡Permiso, que quema! · **Facu:** ¡No, Lois, no!
+6. **Ze Lois:** ¿Y quién lava los platos? · **Lale:** Yo cociné. · **Cepi:** Bueno... dale.
+
 ## 1. ¡Falta todo! · Intro → Cap. 1 · 9 s
 
 - **Fondo:** `cap2-parrilla`, con las brasas tapadas por una sombra: está fría.
