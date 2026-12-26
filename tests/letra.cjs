@@ -2,7 +2,7 @@
 // node tests/letra.cjs [844x390 932x430]   (PLAYWRIGHT=ruta si no está instalado acá; CAPTURAS=carpeta para guardar pantallas; CHROME=ruta del navegador; CAPITULOS=cap3,cap7 para algunos)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const DIST=path.join(__dirname,'..','dist')
-const TIPOS={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.glb':'model/gltf-binary','.woff2':'font/woff2'}
+const TIPOS={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.glb':'model/gltf-binary','.woff2':'font/woff2','.mp4':'video/mp4'}
 // expone el estado del capítulo para terminar la ronda con el reloj acelerado; no cambia reglas
 const HOOK={'/saga/cap1-compras.mjs':'game = scene.start(','/saga/cap2-asado.mjs':'game = createAsado(','/saga/cap4-mellis.mjs':'game = createMellis(','/saga/cap6-platos.mjs':'game = createLavado('}
 const TARJETAS='.w4 .card,.c2-card,.c4-card,.c6-card,.saga-card-modal'
@@ -84,8 +84,8 @@ async function abrir(browser,{ancho,alto,tactil=true,ausentes=[]}){
 
 const foto=async(page,nombre)=>{if(CAPTURAS){fs.mkdirSync(CAPTURAS,{recursive:true});await page.screenshot({path:path.join(CAPTURAS,nombre+'.png')})}}
 const pausa=(page,ms)=>page.waitForTimeout(ms)
-// en las copias con cinemáticas hay viñetas antes de la presentación
-const saltarCine=async page=>{await pausa(page,500);for(let i=0;i<8&&await page.$('.cine-cuadro');i++){await page.keyboard.press('Enter');await pausa(page,350)}}
+// la primera vez sale la cinemática antes de la presentación
+const saltarCine=async page=>{await pausa(page,500);for(let i=0;i<8&&await page.$('.cine');i++){await page.keyboard.press('Enter');await pausa(page,350)}}
 
 // letra chica juntada desde la última revisión
 async function letra(page,donde){
