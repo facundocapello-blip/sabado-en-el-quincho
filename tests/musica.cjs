@@ -38,6 +38,9 @@ const {abrir}=require('./partida.cjs')
     await page.waitForFunction(()=>!document.querySelector('.saga-stage').hidden)
     await espera(dur)
     assert.equal(pedidos.at(-1),id)
+    // En las copias con cinemáticas, la viñeta sale antes del capítulo
+    await page.waitForSelector('.cine-saltear,[data-act=start],#hud:not([hidden])',{timeout:30000})
+    if(await page.locator('.cine-saltear').count())await page.locator('.cine-saltear').click()
     if(id==='cap5'){ // el 3D entra directo a jugar
       await page.waitForSelector('#hud:not([hidden])',{timeout:30000})
       await page.click('#back-map')
