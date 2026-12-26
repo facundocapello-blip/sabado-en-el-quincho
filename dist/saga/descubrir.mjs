@@ -170,8 +170,8 @@ export function montarDescubrir(capa, { pintados, actual, antes = null, nuevo = 
     empezar(alPintar) {
       if (!animar) return
       capa.classList.remove('va-a-pintar')
+      void tabla.offsetWidth // fija el punto de partida antes de animar; si no, el viaje sale del mapa entero
       capa.classList.add('viaja')
-      void tabla.offsetWidth // el punto de partida tiene que estar dibujado para que haya viaje
       mirar(...foco(actual))
       pararse(actual)
       if (!actual) return
