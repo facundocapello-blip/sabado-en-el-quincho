@@ -1,5 +1,5 @@
 /**
- * Las 6 transiciones de «Sábado en el quincho · Operación Asado» (49 s totales).
+ * Las 6 transiciones de «Sábado en Garincito · Operación Asado» (49 s totales).
  * Guion en docs/GUION-CINEMATICAS.md. El botón «¡Jugar!» aparece sobre el remate, sin taparlo.
  *
  * Todo es dato puro: evaluar(escena, t, fijo) devuelve el cuadro exacto para ese segundo,

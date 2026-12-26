@@ -1,4 +1,4 @@
-# Sábado en el quincho
+# Sábado en Garincito
 ## Plataforma
 Juego web 3D en pantalla completa, celular horizontal y computadora.
 ## Público y objetivo
