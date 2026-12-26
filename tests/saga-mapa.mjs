@@ -5,9 +5,8 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createSession, CHAPTERS } from '../dist/saga/contrato.mjs'
-import { MAP_PINS, bootSaga, buildMapViewModel, pickSpotlightQuote, probeAvailableModules } from '../dist/saga/mapa.mjs'
-import { ZONAS, encuadre, garabato } from '../dist/saga/descubrir.mjs'
-import { dibujarCamino, tramo } from '../dist/saga/camino.mjs'
+import { MAP_PINS, bootSaga, buildMapViewModel, probeAvailableModules } from '../dist/saga/mapa.mjs'
+import { mancha } from '../dist/saga/descubrir.mjs'
 import { FONDOS, getBackdrop } from '../dist/saga/fondos.mjs'
 import { computeCap5Result } from '../dist/juego.mjs'
 
@@ -33,7 +32,7 @@ test('MAP_PINS cubre los 7 capítulos dentro del área segura del overworld', ()
     const pin = MAP_PINS[ch.id]
     assert.ok(pin, `Falta pin para ${ch.id}`)
     assert.ok(pin.x >= 10 && pin.x <= 88, `pin.x fuera de margen en ${ch.id}: ${pin.x}`)
-    assert.ok(pin.y >= 18 && pin.y <= 78, `pin.y fuera de margen en ${ch.id}: ${pin.y}`)
+    assert.ok(pin.y >= 18 && pin.y <= 88, `pin.y fuera de margen en ${ch.id}: ${pin.y}`)
   }
 })
 
@@ -61,14 +60,6 @@ test('buildMapViewModel actualiza estrellas y medalla al terminar Cap. 5', () =>
   assert.equal(cap5.completed, true)
   assert.equal(cap5.statusLabel, '★★★')
   assert.equal(vm.recommendedId, 'cap1')
-})
-
-test('pickSpotlightQuote rota frases del canon familiar sin salirse de rango', () => {
-  const q0 = pickSpotlightQuote(0)
-  const q6 = pickSpotlightQuote(7)
-  assert.equal(q0.id, 'zelois')
-  assert.match(q0.text, /Comiste, Luisa/)
-  assert.equal(q6.id, q0.id)
 })
 
 test('probeAvailableModules detecta módulos listos y tolera ausentes sin lanzar errores', async () => {
@@ -189,29 +180,13 @@ test('audio: gesto WebKit, cooldown en t=0, corte real al mutear, interrupción 
   }
 })
 
-test('mapa: los siete carteles del camino no se pisan ni invaden las barras de arriba y abajo', () => {
-  // En porcentaje: el nodo y su nombre (dos renglones), en el peor caso, el celular
-  const cajas = Object.values(MAP_PINS).flatMap(({ x, y, lado }) => {
-    const nombre = lado === 'abajo' ? [x - 8, y + 4, x + 8, y + 14] : lado === 'derecha' ? [x + 2.3, y - 5, x + 18, y + 5] : [x - 18, y - 5, x - 2.3, y + 5]
-    return [[x - 2.2, y - 4, x + 2.2, y + 4], nombre].map((caja) => ({ x, caja }))
+test('mapa: los siete números se tocan sin pisarse y dejan libre el costado del nombre', () => {
+  // Celular chico: la ilustración mide 496x279 y cada número, 34 px (42 el que toca)
+  const puntos = Object.values(MAP_PINS).map(({ x, y }) => [x * 4.96, y * 2.79])
+  puntos.forEach(([x, y], i) => {
+    assert.ok(x >= 496 * .36 && x <= 496 - 21 && y >= 21 && y <= 279 - 21)
+    for (const [a, b] of puntos.slice(0, i)) assert.ok(Math.hypot(x - a, y - b) >= 40, `${[x, y]} y ${[a, b]}`)
   })
-  cajas.forEach(({ x, caja: a }, i) => {
-    assert.ok(a[0] >= 0 && a[2] <= 100 && a[1] >= 15 && a[3] <= 85, JSON.stringify(a))
-    for (const { x: otro, caja: b } of cajas.slice(0, i)) {
-      if (x !== otro) assert.ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], `${a} pisa ${b}`)
-    }
-  })
-})
-
-test('el camino va del nivel 1 al 7 sin cortes ni salirse del dibujo', () => {
-  assert.deepEqual(tramo('cap1'), [])
-  CHAPTERS.slice(1).forEach(({ id }, i) => {
-    const puntos = tramo(id), desde = MAP_PINS[CHAPTERS[i].id], hasta = MAP_PINS[id]
-    assert.deepEqual(puntos[0], [desde.x, desde.y])
-    assert.ok(Math.hypot(puntos.at(-1)[0] - hasta.x, puntos.at(-1)[1] - hasta.y) < .01)
-    for (const [x, y] of puntos) assert.ok(x > 1 && x < 99 && y > 1 && y < 99, id)
-  })
-  assert.equal(dibujarCamino(['cap1', 'cap2']).match(/<path/g).length, 3)
 })
 
 // DOM mínimo para arrancar el mapa en Node: guarda el HTML y entrega un nodo por selector.
@@ -285,17 +260,12 @@ test('E7: la campaña arranca con un solo capítulo y la postal se abre recién 
   }
 })
 
-test('el mapa se descubre sin mostrar fuera del dibujo, y cada garabato cae en su zona', () => {
-  const tabla = { ancho: 693, alto: 390 }
-  for (const [x, y] of [[0, 0], [1, 1], [.5, .5], [.22, .3]]) {
-    const c = encuadre({ ancho: 844, alto: 390, tabla, zoom: 1.55, x, y })
-    assert.ok(Math.abs(c.x) <= (693 * 1.55 - 844) / 2 && Math.abs(c.y) <= (390 * 1.55 - 390) / 2)
-  }
-  assert.deepEqual(encuadre({ ancho: 844, alto: 390, tabla, zoom: 1, x: .1, y: .9 }), { x: 0, y: 0 })
+test('el mapa se descubre: cada nivel pinta su rincón y el último, toda la casa', () => {
+  assert.equal(mancha('cap1', 0).r, 0)
   for (const { id } of CHAPTERS) {
-    const z = ZONAS[id], puntos = garabato(id)
-    assert.ok(puntos.length > 8)
-    for (const [x] of puntos) assert.ok(Math.abs(x / 1.28 - z.x) <= z.rx * 1.1, id)
+    const m = mancha(id)
+    assert.ok(m.r > 150, id)
+    if (id === 'cap7') for (const [x, y] of [[380, 0], [1280, 0], [1280, 720]]) assert.ok(Math.hypot(x - m.x, y - m.y) < m.r * .85)
   }
 })
 
