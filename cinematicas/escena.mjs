@@ -1,6 +1,7 @@
 import * as pc from './vendor/playcanvas.min.mjs'
 import {furniture,blocked,KICK_HIT} from './reglas.mjs'
 import {tenir} from './cpu.mjs'
+import {niveles,vigia} from './calidad.mjs'
 
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const lerp=(a,b,t)=>a+(b-a)*t
@@ -87,7 +88,8 @@ function spriteBatch(app,map,max,blend,right,up){
 
 export async function stage(canvas,update){
   const app=new pc.Application(canvas,{graphicsDeviceOptions:{alpha:false,antialias:true}})
-  app.graphicsDevice.maxPixelRatio=Math.min(window.devicePixelRatio,1.7)
+  const calidades=niveles(window.devicePixelRatio)
+  app.graphicsDevice.maxPixelRatio=calidades[0].escala
   const root=app.root
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   function group(x,y,z,parent=root){
@@ -630,19 +632,12 @@ export async function stage(canvas,update){
   }
 
   // ---------- Calidad adaptativa: primero resolución, después sombra ----------
-  let slow=0,frames=0,level=0
-  function watch(dt){
-    if(document.hidden||dt>.25||level>1)return
-    frames++
-    if(dt>.037)slow++ // un navegador limitado a 30 Hz (ahorro de energía) no cuenta como lento
-    if(frames<150)return
-    if(slow>frames*.5){
-      level++
-      if(level===1){app.graphicsDevice.maxPixelRatio=Math.min(window.devicePixelRatio,1);resize()}
-      else sun.light.shadowResolution=512
-    }
-    frames=slow=0
-  }
+  const mirar=vigia(calidades.length,n=>{
+    app.graphicsDevice.maxPixelRatio=calidades[n].escala
+    sun.light.shadowResolution=calidades[n].sombra
+    resize()
+  })
+  const watch=dt=>{if(!document.hidden)mirar(dt)}
 
   let destroyed=false
   function destroy(){
