@@ -72,6 +72,8 @@ async function recorrer(browser,op){
     }
     if(n%2)await page.locator('.map-pin.is-recommended').click();else await page.locator('#map-play-rec').click()
     await cine();await page.locator('#ganar').click()
+    // Durante el viaje la cámara queda cerca: nunca se ve de golpe el mapa entero
+    if(n<7)for(let i=0;i<4;i++){const z=await page.locator('.world-board').evaluate(e=>new DOMMatrix(getComputedStyle(e).transform).a);assert.ok(Math.abs(z-1.55)<.01,'acercamiento '+z);await page.waitForTimeout(40)}
     if(n===3&&!op.reducido){await page.waitForTimeout(900);await foto('3a4-en-viaje')}
     await page.waitForTimeout(espera)
   }
