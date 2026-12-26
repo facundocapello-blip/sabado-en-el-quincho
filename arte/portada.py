@@ -1,10 +1,11 @@
-"""Portada: la familia alrededor de la mesa, en la galería de Garincito.
+"""Portada: toda la familia de cerca, como en una foto, en la galería de Garincito.
 Uso: python3 arte/portada.py RECORTES ESCENA [titulo]
-RECORTES: figuras recortadas (PNG con transparencia) de las planchas de quincho-arte/v2, más lois.png (personajes/lois/asoma).
+RECORTES: figuras recortadas (PNG con transparencia) de las planchas de quincho-arte/v2, más lois.png (personajes/lois/asoma)
+y facu-nuevo.png (la cara de personajes/facu/retrato sobre el cuerpo de facu-festeja-5).
 ESCENA: lo que deja arte/garincito/portada.py. Con «titulo» rehace también el cartel de lamparitas.
-Necesita numpy, opencv, pillow, scikit-image y fonttools[woff]. Deja todo en dist/saga/portada/.
+Necesita numpy, opencv, pillow, scikit-image y fonttools[woff]. Deja todo en dist/saga/portada/ y escribe las filas de FAMILIA.
 """
-import io, json, sys
+import io, sys
 from pathlib import Path
 import cv2, numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
@@ -13,10 +14,14 @@ DIST = Path(__file__).resolve().parent.parent / 'dist'
 OUT = DIST / 'saga' / 'portada'
 W, H = 2340, 1458
 U = 10.8                                                # píxeles por centésima del alto de la portada
-# de atrás para adelante: dibujo en la portada <- lámina recortada
-FIGURAS = {'kichi': 'kichi-1-4', 'facu': 'facu-festeja-5', 'cepi': 'cepi-1-2', 'lale': 'lale-1-4', 'mery': 'mery-1-4', 'luisa': 'luisa-1-4',
-           'zelois': 'zelois-brinda-1', 'martu': 'martu-1-3', 'lois': 'lois', 'ema': 'ema-1-1', 'valen': 'valen-1-2'}
-ORDEN = list(FIGURAS)
+# de atrás para adelante: dibujo en la portada <- lámina recortada, x, y del pie y alto, en centésimas del alto de la portada
+FIGURAS = {
+    'kichi': ('kichi-1-4', -31.5, -34.5, 110), 'lale': ('lale-1-4', -55.5, -45, 110), 'cepi': ('cepi-1-2', -72, -47, 108),
+    'facu': ('facu-nuevo', 43, -43, 115), 'mery': ('mery-1-4', 69, -43, 106), 'luisa': ('luisa-1-4', 18.5, -43, 107),
+    'zelois': ('zelois-1-4', -11.5, -43, 110), 'lois': ('lois', 34, -2, 36), 'martu': ('martu-1-3', 2, -28, 70),
+    'ema': ('ema-1-1', -60, -36, 74), 'valen': ('valen-1-2', 62, -36, 74),
+}
+PISO = -3                                               # lo que queda más abajo no se ve: se recorta
 
 
 def blur(a, s): return cv2.GaussianBlur(a, (0, 0), s)
@@ -52,27 +57,13 @@ def grade(im,mul,shade,rim,rimc,dir,feet=.35,sat=1.):
 def abrir(f): return np.array(Image.open(f).convert('RGBA').resize((W, H), Image.LANCZOS)).astype(np.float32) / 255
 
 
-def escenario(carpeta, comida):
-    """La galería y la mesa, dibujadas por arte/garincito/portada.py. El techo se oscurece para que se lea el título."""
-    c = abrir(carpeta / 'escena.png')[..., :3]
-    m = abrir(carpeta / 'mesa.png')[..., 3]
+def escenario(carpeta):
+    """La galería, dibujada por arte/garincito/portada.py, fuera de foco. El techo se oscurece para que se lea el título."""
+    c = blur(abrir(carpeta / 'escena.png')[..., :3], 5)
     y = np.linspace(H / U, 0, H, dtype=np.float32)[:, None, None]
     x = np.linspace(-1, 1, W, dtype=np.float32)[None, :, None]
     c = c * (1 - .5 * np.clip((y - 62) / 34, 0, 1)) * (1 - .22 * np.abs(x) ** 3)
-    jpg(c, OUT / 'fondo.webp', 86)
-    for ruta, px, py, h in comida:                      # la comida del juego, con la luz de la escena
-        im = Image.open(DIST / f'saga/props/{ruta}.webp').convert('RGBA')
-        im.putalpha(im.getchannel('A').filter(ImageFilter.MinFilter(5)).filter(ImageFilter.GaussianBlur(.8)))   # sin el borde claro
-        alto = round(h * U)
-        im = im.resize((round(im.width * alto / im.height), alto), Image.LANCZOS)
-        a = grade(np.array(im).astype(np.float32) / 255, (1., .96, .88), .12, .2, (1, .88, .6), [(6, -4)], .1)
-        q, r = round(W / 2 + px * U - im.width / 2), round(H - (py - .5) * U - alto)
-        t, k = a[..., 3:], np.s_[r:r + alto, q:q + im.width]
-        c[k], m[k] = c[k] * (1 - t) + a[..., :3] * t, np.maximum(m[k], t[..., 0])
-    ys, xs = np.where(m > .02)
-    y0, y1, x0, x1 = ys.min(), ys.max() + 1, xs.min(), xs.max() + 1
-    save(np.dstack([c, m])[y0:y1, x0:x1], OUT / 'mesa.webp', 88)
-    print('mesa: x %.1f, y %.1f, alto %.1f' % (((x0 + x1) / 2 - W / 2) / U, (H - y1) / U, (y1 - y0) / U))
+    jpg(c, OUT / 'fondo.webp', 84)
 
 
 def titulo():
@@ -104,19 +95,16 @@ def titulo():
     save(np.dstack([L_,A])[y0:y1+120,x0:x1+120].astype(np.float32),OUT/'titulo-on.webp',90)
 
 
-def figuras(recortes, lugares):
+def figuras(recortes):
     """Cada figura con la luz de la tarde, que entra por el jardín, y la sombra que le hacen las de adelante."""
     lienzo = lambda: np.zeros((H, W), np.float32)
     piezas = []
-    for nombre in ORDEN:
-        x, y, h = lugares[nombre]
-        im = Image.open(Path(recortes) / f'{FIGURAS[nombre]}.png').convert('RGBA')
+    for nombre, (lamina, x, y, h) in FIGURAS.items():
+        im = Image.open(Path(recortes) / f'{lamina}.png').convert('RGBA')
         alto = round(h * U)
         im = im.resize((round(im.width * alto / im.height), alto), Image.LANCZOS)
-        if nombre in ('zelois', 'facu'):                # estas láminas son más chicas
-            im = im.filter(ImageFilter.UnsharpMask(2.2, 90, 2))
         a = np.pad(np.array(im).astype(np.float32) / 255, ((8, 2), (12, 12), (0, 0)))
-        a = grade(a, (1.0, .965, .90), .16, .26, (1, .88, .60), [(6, -4), (8, 0)], 0, .86 if nombre == 'facu' else 1.04)
+        a = grade(a, (1.0, .965, .90), .16, .26, (1, .88, .60), [(6, -4), (8, 0)], 0, 1.04)
         px, py = round(W / 2 + x * U - a.shape[1] / 2), round(H - y * U - a.shape[0] + 2)
         piezas.append((nombre, a, px, py))
     for i, (nombre, a, px, py) in enumerate(piezas):
@@ -128,14 +116,14 @@ def figuras(recortes, lugares):
         x0, y0, x1, y1 = max(px, 0), max(py, 0), min(px + a.shape[1], W), min(py + a.shape[0], H)
         t = s[y0:y1, x0:x1, None] * .55
         a[y0 - py:y1 - py, x0 - px:x1 - px, :3] *= 1 - t * np.array([.75, .9, 1.])
+        a = a[:round(H - PISO * U) - py]
         save(a, OUT / f'{nombre}.webp')
+        print("  ['%s', %.1f, %.1f, %.1f]," % (nombre, FIGURAS[nombre][1], (H - py - a.shape[0]) / U, a.shape[0] / U))
 
 
 if __name__ == '__main__':
     OUT.mkdir(parents=True, exist_ok=True)
-    escena = Path(sys.argv[2])
-    lugares = json.loads((escena / 'lugares.json').read_text())
-    escenario(escena, lugares['comida'])
-    figuras(sys.argv[1], lugares)
+    escenario(Path(sys.argv[2]))
+    figuras(sys.argv[1])
     if 'titulo' in sys.argv:
         titulo()

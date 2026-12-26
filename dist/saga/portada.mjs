@@ -1,16 +1,21 @@
 /**
- * Portada «La mesa larga»: toda la familia alrededor de la mesa, en la galería de Garincito, con el título de lamparitas.
+ * Portada: toda la familia de cerca, como en una foto, en la galería de Garincito, con el título de lamparitas.
  * Tapa el mapa mientras carga; «Jugar» la levanta. Con `?mapa` en la dirección se entra directo al mapa.
- * El fondo, la mesa y los lugares salen de arte/garincito/portada.py y arte/portada.py: si cambia uno, van los tres.
- * Medidas en centésimas del alto de la escena: x (0 = centro), y del pie, alto y desfase del movimiento.
+ * El fondo sale de arte/garincito/portada.py; las figuras y esta lista, de arte/portada.py: si cambia, van juntas.
+ * De atrás para adelante. Centésimas del alto de la escena: x (0 = centro), y de abajo, alto y desfase del movimiento.
  */
-const DETRAS = [
-  ['kichi', -29.6, 9.5, 64.9, -1.6], ['facu', 55.1, 7.3, 59.7, -1.2], ['cepi', -61.9, 6.2, 60.2, 0],
-  ['lale', -43.4, 5.2, 61.8, -1], ['mery', 36.1, 5.2, 59.0, -0.2], ['luisa', 15.6, 4.5, 59.2, -1.4],
-  ['zelois', -18.5, 4.5, 61.3, -0.5], ['martu', 0.7, 18.3, 38.8, 0], ['lois', 26.9, 23.1, 19.4, -1],
-]
-const ADELANTE = [
-  ['ema', -68.1, -5.3, 45.4, -0.6], ['valen', 68.1, -5.3, 45.6, -2],
+const FAMILIA = [
+  ['kichi', -31.5, -3.0, 79.2, -1.6],
+  ['lale', -55.5, -3.0, 68.7, -1],
+  ['cepi', -72.0, -3.0, 64.6, 0],
+  ['facu', 43.0, -3.0, 75.7, -1.2],
+  ['mery', 69.0, -3.0, 66.8, -0.2],
+  ['luisa', 18.5, -3.0, 67.8, -1.4],
+  ['zelois', -11.5, -3.0, 70.7, -0.5],
+  ['lois', 34.0, -2.2, 36.9, -1],
+  ['martu', 2.0, -3.0, 45.7, 0],
+  ['ema', -60.0, -3.0, 41.7, -0.6],
+  ['valen', 62.0, -3.0, 41.7, -2],
 ]
 
 const CSS = `
@@ -25,8 +30,7 @@ const CSS = `
 .portada .persona{left:calc(var(--x)*var(--u));bottom:calc(var(--y)*var(--u));height:calc(var(--h)*var(--u));width:auto;max-width:none;translate:-50% 0;transform-origin:50% 100%}
 .portada .persona{animation:portadaVive 3.4s ease-in-out var(--d) infinite alternate}
 .portada .martu{animation:portadaSalta 1.15s cubic-bezier(.3,.1,.5,1) infinite alternate}
-.portada .mesa{left:calc(0.5*var(--u));bottom:calc(0.0*var(--u));height:calc(41.2*var(--u));width:auto;max-width:none;translate:-50% 0}
-.portada h1{left:0;top:calc(1.6*var(--u));width:calc(50*var(--u));aspect-ratio:796/388;margin:0;translate:-50% 0}
+.portada h1{left:0;top:calc(1.6*var(--u));width:calc(46*var(--u));aspect-ratio:796/388;margin:0;translate:-50% 0}
 .portada h1 img{inset:0;width:100%;height:auto}
 .portada h1 .prendido{inset:auto;left:-7.54%;top:-15.46%;width:115.08%;max-width:none}
 .portada.lista h1 .prendido{animation:portadaPrende 2.2s ease-out .4s both}
@@ -51,9 +55,7 @@ export function portadaHTML() {
     <div class="escena">
       <img class="fondo" src="saga/portada/fondo.webp" alt="">
       <h1><img src="saga/portada/titulo-off.webp" alt="Sábado en Garincito"><img class="prendido" src="saga/portada/titulo-on.webp" alt=""></h1>
-      ${DETRAS.map(persona).join('')}
-      <img class="mesa" src="saga/portada/mesa.webp" alt="">
-      ${ADELANTE.map(persona).join('')}
+      ${FAMILIA.map(persona).join('')}
     </div>
   </div>
   <div class="escena"><button type="button"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 1.5 18 10 4 18.500Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span style="position:static">Jugar</span></button></div>`
