@@ -1,6 +1,6 @@
 /**
  * Contrato común de capítulos y estado de sesión en memoria para
- * «Sábado en el quincho · Operación Asado».
+ * «Sábado en Garincito · Operación Asado».
  *
  * Restricciones globales:
  * - ESM nativo sin bundler ni dependencias externas.
@@ -80,7 +80,7 @@ export const CHAPTERS = Object.freeze([
     number: 6,
     time: '15:30',
     title: '¿Quién lava los platos?',
-    subtitle: 'Espuma, bacha y sobremesa en el quincho',
+    subtitle: 'Espuma, bacha y sobremesa en Garincito',
     modulePath: './cap6-platos.mjs',
     leadId: 'cepi',
     castIds: Object.freeze(['cepi', 'facu', 'lale', 'zelois', 'mami']),

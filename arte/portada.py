@@ -81,7 +81,7 @@ def mesa():
 def titulo():
     from skimage.morphology import skeletonize
     F=lilita(); w,h=1500,430; S=2
-    im=Image.new('L',(w*S,h*S)); d=ImageDraw.Draw(im); d.text((w*S/2,122*S),'Sábado',font=ImageFont.truetype(F,240*S),fill=255,anchor='mm'); d.text((w*S/2,322*S),'en el quincho',font=ImageFont.truetype(F,150*S),fill=255,anchor='mm')
+    im=Image.new('L',(w*S,h*S)); d=ImageDraw.Draw(im); d.text((w*S/2,122*S),'Sábado',font=ImageFont.truetype(F,240*S),fill=255,anchor='mm'); d.text((w*S/2,322*S),'en Garincito',font=ImageFont.truetype(F,150*S),fill=255,anchor='mm')
     M=np.array(im); m=cv2.resize(M,(w,h),interpolation=cv2.INTER_AREA).astype(np.float32)/255
     el=lambda r:cv2.getStructuringElement(cv2.MORPH_ELLIPSE,(2*r+1,)*2)
     dt=cv2.distanceTransform((M>127).astype(np.uint8),cv2.DIST_L2,5); sk=skeletonize(M>127); ys,xs=np.where(sk&(dt>12))
