@@ -16,10 +16,6 @@ OJO, FOCO, HORIZONTE = (0, -2.48, 1.56), 660, .24
 ANCHO, LARGO, ALTO = 1.5, 2.6, .76           # mantel
 CASA, FONDO, BORDE = -1.95, 2.6, 2.1          # pared de la casa (x), pared de la parrilla (y), fin del piso (x)
 
-empezar()
-cam = camara(OJO, (0, 10, OJO[2]), FOCO)
-cam.data.shift_y = -(.5 - HORIZONTE) * 720 / 1280
-
 
 def en_pantalla(x, y, z):
     d = y - OJO[1]
@@ -417,25 +413,33 @@ def mesa_de_adelante():
     caja((2.5, .62, .05), (.02, -LARGO / 2 - .335, ALTO), m, .008)
 
 
-mantel()
-casa()
-parrilla()
-galeria()
-alrededor()
-mesa_de_adelante()
-silla = silla_verde()
-silla.location = (0, 0, -50)
-for y in (-.7, .12, .92):
-    copiar(silla, (-ANCHO / 2 - .32, y, 0), random.uniform(-.1, .1), 1.05)
-    if y > 0:                                   # adelante a la derecha se para Ze Lois
-        copiar(silla, (ANCHO / 2 + .34, y, 0), math.pi + random.uniform(-.1, .1), 1.05)
-luz(sol=(.95, -.2, .72), fuerza=11, color='#ffe0a8', cielo='#e4e9ec', ambiente=2.1)
-relleno = bpy.data.lights.new('relleno', 'AREA')
-relleno.energy, relleno.size, relleno.color = 210, 2.6, (1, .87, .68)
-r = bpy.data.objects.new('relleno', relleno)
-r.location, r.rotation_euler = (.3, -2.9, 2.5), (math.radians(68), 0, 0)
-bpy.context.collection.objects.link(r)
-for x, y in ((-.47, .8), (-.47, -.25), (-.47, -.95), (.47, .8), (.47, -.25), (.47, -.95), (0, -.25), (0, -.95)):
-    print('lugar %.3f %.3f' % en_pantalla(x, y, ALTO))
-dibujar(sys.argv[1], int(sys.argv[3]) if len(sys.argv) > 3 else 160, int(sys.argv[2]) if len(sys.argv) > 2 else 150,
-        'AgX - Medium High Contrast')
+def dibujar_mesa():
+    empezar()
+    cam = camara(OJO, (0, 10, OJO[2]), FOCO)
+    cam.data.shift_y = -(.5 - HORIZONTE) * 720 / 1280
+    mantel()
+    casa()
+    parrilla()
+    galeria()
+    alrededor()
+    mesa_de_adelante()
+    silla = silla_verde()
+    silla.location = (0, 0, -50)
+    for y in (-.7, .12, .92):
+        copiar(silla, (-ANCHO / 2 - .32, y, 0), random.uniform(-.1, .1), 1.05)
+        if y > 0:                                   # adelante a la derecha se para Ze Lois
+            copiar(silla, (ANCHO / 2 + .34, y, 0), math.pi + random.uniform(-.1, .1), 1.05)
+    luz(sol=(.95, -.2, .72), fuerza=11, color='#ffe0a8', cielo='#e4e9ec', ambiente=2.1)
+    relleno = bpy.data.lights.new('relleno', 'AREA')
+    relleno.energy, relleno.size, relleno.color = 210, 2.6, (1, .87, .68)
+    r = bpy.data.objects.new('relleno', relleno)
+    r.location, r.rotation_euler = (.3, -2.9, 2.5), (math.radians(68), 0, 0)
+    bpy.context.collection.objects.link(r)
+    for x, y in ((-.47, .8), (-.47, -.25), (-.47, -.95), (.47, .8), (.47, -.25), (.47, -.95), (0, -.25), (0, -.95)):
+        print('lugar %.3f %.3f' % en_pantalla(x, y, ALTO))
+    dibujar(sys.argv[1], int(sys.argv[3]) if len(sys.argv) > 3 else 160, int(sys.argv[2]) if len(sys.argv) > 2 else 150,
+            'AgX - Medium High Contrast')
+
+
+if __name__ == '__main__':
+    dibujar_mesa()

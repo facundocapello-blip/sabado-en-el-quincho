@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url'
 import { createSession, CHAPTERS } from '../dist/saga/contrato.mjs'
 import { MAP_PINS, bootSaga, buildMapViewModel, pickSpotlightQuote, probeAvailableModules } from '../dist/saga/mapa.mjs'
 import { ZONAS, encuadre, garabato } from '../dist/saga/descubrir.mjs'
+import { dibujarCamino, tramo } from '../dist/saga/camino.mjs'
 import { FONDOS, getBackdrop } from '../dist/saga/fondos.mjs'
 import { computeCap5Result } from '../dist/juego.mjs'
 
@@ -188,21 +189,29 @@ test('audio: gesto WebKit, cooldown en t=0, corte real al mutear, interrupción 
   }
 })
 
-test('mapa: señalética de ancho 29% sobre el camino, sin choques ni invasión de las esquinas', () => {
-  for (const [width, height] of [[1280, 720], [844, 390]]) {
-    const board = Math.min(width, height * 16 / 9)
-    const pins = Object.values(MAP_PINS)
-    const halfHeight = height === 390 ? 29 : 39
-    pins.forEach(({ x, y }, i) => {
-      assert.ok(x >= 14.5 && x <= 85.5)
-      assert.ok(y * height / 100 - halfHeight >= 56)
-      assert.ok(y * height / 100 + halfHeight <= height - 56)
-      for (const other of pins.slice(0, i)) {
-        const apart = Math.abs(x - other.x) / 100 * board
-        assert.ok(apart >= .29 * board || Math.abs(y - other.y) / 100 * height >= 2 * halfHeight)
-      }
-    })
-  }
+test('mapa: los siete carteles del camino no se pisan ni invaden las barras de arriba y abajo', () => {
+  // En porcentaje: el nodo y su nombre (dos renglones), en el peor caso, el celular
+  const cajas = Object.values(MAP_PINS).flatMap(({ x, y, lado }) => {
+    const nombre = lado === 'abajo' ? [x - 8, y + 4, x + 8, y + 14] : lado === 'derecha' ? [x + 2.3, y - 5, x + 18, y + 5] : [x - 18, y - 5, x - 2.3, y + 5]
+    return [[x - 2.2, y - 4, x + 2.2, y + 4], nombre].map((caja) => ({ x, caja }))
+  })
+  cajas.forEach(({ x, caja: a }, i) => {
+    assert.ok(a[0] >= 0 && a[2] <= 100 && a[1] >= 15 && a[3] <= 85, JSON.stringify(a))
+    for (const { x: otro, caja: b } of cajas.slice(0, i)) {
+      if (x !== otro) assert.ok(a[2] <= b[0] || b[2] <= a[0] || a[3] <= b[1] || b[3] <= a[1], `${a} pisa ${b}`)
+    }
+  })
+})
+
+test('el camino va del nivel 1 al 7 sin cortes ni salirse del dibujo', () => {
+  assert.deepEqual(tramo('cap1'), [])
+  CHAPTERS.slice(1).forEach(({ id }, i) => {
+    const puntos = tramo(id), desde = MAP_PINS[CHAPTERS[i].id], hasta = MAP_PINS[id]
+    assert.deepEqual(puntos[0], [desde.x, desde.y])
+    assert.ok(Math.hypot(puntos.at(-1)[0] - hasta.x, puntos.at(-1)[1] - hasta.y) < .01)
+    for (const [x, y] of puntos) assert.ok(x > 1 && x < 99 && y > 1 && y < 99, id)
+  })
+  assert.equal(dibujarCamino(['cap1', 'cap2']).match(/<path/g).length, 3)
 })
 
 // DOM mínimo para arrancar el mapa en Node: guarda el HTML y entrega un nodo por selector.

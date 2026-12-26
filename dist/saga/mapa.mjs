@@ -8,23 +8,13 @@ import {
 } from './contrato.mjs'
 import { ELENCO, createCastHelper } from './elenco.mjs'
 import { getBackdrop } from './fondos.mjs'
-import { crearGuardado, montarDescubrir, ZONAS } from './descubrir.mjs'
+import { crearGuardado, montarDescubrir } from './descubrir.mjs'
+import { NODOS, dibujarCamino } from './camino.mjs'
 import { createAudio } from '../audio.mjs'
 import { createCines } from './cines.mjs'
 
-/**
- * Coordenadas porcentuales sobre el lienzo 16:9 de `mapa-overworld.webp`,
- * alineadas con cada diorama miniatura (y manteniendo libre la esquina inferior derecha).
- */
-export const MAP_PINS = Object.freeze({
-  cap1: Object.freeze({ x: 19, y: 40 }),
-  cap2: Object.freeze({ x: 48.5, y: 35 }),
-  cap3: Object.freeze({ x: 78, y: 40 }),
-  cap4: Object.freeze({ x: 19, y: 75 }),
-  cap5: Object.freeze({ x: 50, y: 75 }),
-  cap6: Object.freeze({ x: 81, y: 75 }),
-  cap7: Object.freeze({ x: 67, y: 57.5 }),
-})
+/** Los carteles se paran sobre los nodos del camino que recorre la casa. */
+export const MAP_PINS = NODOS
 
 const SPOTLIGHT_QUOTES = Object.freeze([
   { id: 'zelois', text: '«¿Comiste, Luisa? ¿Comiste, Luisa?»' },
@@ -59,29 +49,36 @@ const MAP_STYLE = `
 .saga-map .map-stat{font-size:clamp(12px,2vh,16px);padding:.33em .68em;white-space:nowrap}
 .saga-map .map-toggle{font-size:clamp(12px,1.65vh,14.5px)}
 .saga-map .map-pin{
-  --seal:clamp(32px,5cqw,60px);--label:clamp(13px,1.54cqw,22px);
-  width:max-content;max-width:29cqw;min-height:44px;flex-direction:row;gap:0;isolation:isolate;
+  --seal:clamp(30px,4.6cqw,58px);--label:clamp(12px,1.45cqw,19px);
+  display:block;width:var(--seal);height:var(--seal);min-width:0;min-height:0;max-width:none;isolation:isolate;
   padding:0;line-height:1;box-shadow:none!important;touch-action:manipulation;
-  filter:drop-shadow(0 3px 0 #0009) drop-shadow(0 4px 3px #0004)
+  filter:drop-shadow(0 3px 0 #0007) drop-shadow(0 4px 3px #0004)
 }
+.saga-map .map-pin::before{content:'';position:absolute;inset:-8px;border-radius:50%}
 .saga-map .stop-index{
-  display:grid;place-items:center;flex:none;z-index:1;
-  width:var(--seal);height:var(--seal);margin-right:calc(var(--seal) * -.23);
+  position:absolute;inset:0;z-index:1;display:grid;place-items:center;box-sizing:border-box;
   border-radius:50%;border:3px solid var(--ink);background:var(--forest);color:var(--paper);
-  box-shadow:inset 0 0 0 2px var(--paper);font:400 calc(var(--seal) * .55)/1 Lilita,sans-serif
+  box-shadow:inset 0 0 0 2px var(--paper);font:400 calc(var(--seal) * .58)/1 Lilita,sans-serif
 }
 .saga-map .stop-name{
-  display:grid;gap:2px;align-content:center;text-align:left;
-  border:2px solid var(--ink);border-radius:7px 14px 14px 7px;background:var(--paper);
-  min-height:calc(var(--seal) * .85);padding:.31em .62em .34em calc(var(--seal) * .37);
+  position:absolute;left:50%;top:50%;width:max-content;max-width:var(--ancho,8.8em);
+  display:grid;gap:2px;align-content:center;text-align:center;
+  border:2px solid var(--ink);border-radius:10px;background:var(--paper);padding:.28em .55em .34em;
   font:400 var(--label)/1.02 Lilita,sans-serif;text-wrap:balance
 }
+.saga-map .es-abajo .stop-name{translate:-50% calc(var(--seal) * .44)}
+.saga-map .es-derecha .stop-name{translate:calc(var(--seal) * .36) -50%;padding-left:.85em;text-align:left}
+.saga-map .es-izquierda .stop-name{left:auto;right:50%;translate:calc(var(--seal) * -.36) -50%;padding-right:.85em;text-align:right}
 .saga-map .stop-name small{font:900 max(12px,.68em)/1 Nuni,sans-serif;color:#784225}
+.saga-map .world-path{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.world-path .borde{stroke:#5b3520;stroke-width:2.5;opacity:.85}
+.world-path .tierra{stroke:#ffe7ab;stroke-width:1.75}
+.world-path .huella{stroke:#c98b3c;stroke-width:.62;stroke-dasharray:.01 1.75}
 .saga-map .is-recommended .stop-index{background:var(--gold);color:var(--ink)}
 .saga-map .is-recommended .stop-name{background:var(--gold)}
 .saga-map .is-recommended .stop-name small{color:#552f1e}
 .saga-map .is-done .stop-name small{color:var(--forest)}
-.saga-map .world-martu{position:absolute;left:64%;bottom:47%;height:15.5%;width:auto;transform:translateX(-50%);filter:drop-shadow(0 3px 2px #1b2b0f88);pointer-events:none}
+.saga-map .world-martu{position:absolute;left:91%;bottom:46%;height:15.5%;width:auto;transform:translateX(-50%);filter:drop-shadow(0 3px 2px #1b2b0f88);pointer-events:none}
 .saga-map .is-pending .stop-index{background:#644536}
 .saga-map .is-pending .stop-name{background:#ebddbf}
 .saga-map .world-pins .map-pin{transform:translate(-50%,-50%)}
@@ -108,7 +105,10 @@ const MAP_STYLE = `
   .saga-map .map-stat:nth-child(2){display:none}
   .saga-map .map-quote{min-width:44px;justify-content:center;padding:2px}
   .saga-map .map-quote div{position:absolute;width:1px;height:1px;overflow:hidden}
-  .saga-map .map-pin{--label:clamp(12px,1.85cqw,13px);--seal:30px;max-width:33cqw}
+  .saga-map .map-pin{--label:12px;--seal:28px}
+  .saga-map:not(.es-campana) .stop-name{padding:.2em .4em .25em}
+  .saga-map:not(.es-campana) .es-derecha .stop-name{padding-left:.7em}
+  .saga-map:not(.es-campana) .stop-name small{display:none}
   .saga-map .map-footer{justify-content:flex-start}
   .saga-map .map-cta-group button{font-size:14px}
 }
@@ -121,10 +121,11 @@ const MAP_STYLE = `
 .es-campana .world-martu{bottom:auto;height:19%;z-index:3;transform:translate(-50%,-100%)}
 .es-campana .world-pins .map-pin{translate:-50% -50%;scale:var(--chico);transform:none}
 .es-campana .map-pin:active{transform:scale(.96)}
-.es-campana .map-pin.is-recommended{z-index:6;--seal:clamp(40px,6cqw,72px);--label:clamp(16px,2cqw,26px);max-width:46cqw}
-.es-campana .map-pin.is-done{--seal:34px;--label:13px}
+.es-campana .map-pin.is-recommended{z-index:6;--seal:clamp(44px,6.4cqw,76px);--label:clamp(16px,2cqw,26px);--ancho:44cqw}
+.es-campana .is-recommended.es-izquierda .stop-name{width:8.6em}
+.es-campana .map-pin.is-done{--seal:34px;--label:13px;--ancho:none}
 .es-campana .map-pin.is-done small{color:#8a5a00;font-size:14px;letter-spacing:.04em}
-.es-campana .proximo{position:absolute;translate:-50% -50%;scale:var(--chico);width:92px;height:92px;display:grid;place-items:center;border:5px dashed #b99a68;border-radius:50%;color:#a98650;font:400 56px/1 Lilita,sans-serif;rotate:-6deg;pointer-events:none}
+.es-campana .proximo{position:absolute;translate:-50% -50%;scale:var(--chico);width:58px;height:58px;display:grid;place-items:center;border:4px dashed #b99a68;border-radius:50%;background:#f5ead0;color:#94713d;font:400 36px/1 Lilita,sans-serif;rotate:-6deg;pointer-events:none}
 .es-campana .map-top{justify-content:space-between}
 .es-campana .map-footer{left:0;right:0;justify-content:center;pointer-events:none}
 .es-campana .map-cta-group{pointer-events:auto}
@@ -132,9 +133,13 @@ const MAP_STYLE = `
 .es-campana .map-stat{font-size:clamp(16px,2.6vh,21px)}
 .va-a-pintar .map-pin.is-recommended,.va-a-pintar .proximo{opacity:0}
 .viaja .world-board{transition:transform 1.5s cubic-bezier(.45,0,.2,1)}
-.viaja .world-martu{transition:left 1.4s cubic-bezier(.45,0,.3,1),top 1.4s cubic-bezier(.45,0,.3,1);animation:martuPinta .24s ease-in-out 8 alternate}
+.viaja .world-martu{animation:martuPinta .24s ease-in-out 8 alternate}
+.va-a-pintar .es-nuevo{opacity:0}
+.viaja .borde.es-nuevo,.viaja .tierra.es-nuevo{stroke-dasharray:100;animation:abreCamino 1.8s cubic-bezier(.45,0,.3,1) both}
+.viaja .huella.es-nuevo{animation:asomaProximo .4s ease-out 1.8s both}
 .viaja .map-pin.is-recommended{animation:cartelLlega .42s cubic-bezier(.2,1.3,.4,1) 1.5s both}
 .viaja .proximo{animation:asomaProximo .5s ease-out 2s both}
+@keyframes abreCamino{from{stroke-dashoffset:100}to{stroke-dashoffset:0}}
 @keyframes martuPinta{from{margin-top:0}to{margin-top:-1.6%}}
 @keyframes cartelLlega{from{opacity:0;transform:translateY(14px) scale(.7)}to{opacity:1;transform:none}}
 @keyframes asomaProximo{from{opacity:0}to{opacity:1}}
@@ -512,6 +517,9 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     const [current, next] = pending
     const done = cards.filter((c) => c.completed)
     const muted = audio.isMuted()
+    // Sólo hay función cuando aparece algo nuevo: al empezar de cero o al terminar un capítulo.
+    const where = current?.id || 'final'
+    const isNew = ultimoVisto ? ultimoVisto !== where : !done.length
     const place = ({ pin }) => `style="left:${pin.x}%;top:${pin.y}%"`
 
     mapLayer.innerHTML = `
@@ -519,17 +527,18 @@ export async function bootSaga({ root = document.getElementById('app'), importer
         <div class="world-board">
           ${mapBg ? `<img class="world-art" src="${mapBg}" alt="" draggable="false">` : ''}
           <canvas class="world-paper" aria-hidden="true"></canvas>
+          ${dibujarCamino(cards.filter((c) => c.completed || c === current).map((c) => c.id), isNew ? current?.id : null)}
           <img class="world-martu" src="${cast.pose('martu', 'dibuja')}" alt="" draggable="false">
           <div class="world-pins" role="group" aria-label="Capítulos del sábado">
             ${done.map((ch) => `
-              <button type="button" class="map-pin is-done" data-chapter="${ch.id}" ${place(ch)}
+              <button type="button" class="map-pin is-done es-${ch.pin.lado}" data-chapter="${ch.id}" ${place(ch)}
                 aria-label="Volver a jugar el capítulo ${ch.number}: ${ch.title}, ${ch.result.stars} de 3 estrellas">
                 <span class="stop-index" aria-hidden="true">${ch.number}</span>
                 <span class="stop-name" aria-hidden="true"><small>${ch.statusLabel}</small></span>
               </button>`).join('')}
-            ${next && next.id !== 'cap7' ? `<span class="proximo" aria-hidden="true" style="left:${next.pin.x}%;top:${ZONAS[next.id].y / 10}%">?</span>` : ''}
+            ${next ? `<span class="proximo" aria-hidden="true" style="left:${next.pin.x}%;top:${next.pin.y}%">?</span>` : ''}
             ${current ? `
-              <button type="button" class="map-pin is-ready is-recommended" data-chapter="${current.id}" ${place(current)}
+              <button type="button" class="map-pin is-ready is-recommended es-${current.pin.lado}" data-chapter="${current.id}" ${place(current)}
                 aria-label="Capítulo ${current.number}: ${current.title} (${current.time})">
                 <span class="stop-index" aria-hidden="true">${current.number}</span>
                 <span class="stop-name"><small>${current.time}</small>${current.title}</span>
@@ -562,9 +571,6 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     const restart = mapLayer.querySelector('#map-restart')
     if (restart) restart.onclick = showRestart
 
-    // Sólo hay función cuando aparece algo nuevo: al empezar de cero o al terminar un capítulo.
-    const where = current?.id || 'final'
-    const isNew = ultimoVisto ? ultimoVisto !== where : !done.length
     const before = ultimoVisto === 'final' ? null : ultimoVisto
     paisaje = montarDescubrir(mapLayer, {
       pintados: cards.filter((c) => c.completed || (c === current && !isNew)).map((c) => c.id),
@@ -603,6 +609,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
       <div class="world-stage">
         <div class="world-board">
           ${mapBg ? `<img class="world-art" src="${mapBg}" alt="Mapa ilustrado de Garincito">` : ''}
+          ${dibujarCamino(vm.cards.map((c) => c.id))}
           <div class="world-fireflies" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
           </div>
@@ -616,7 +623,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
                 return `
                 <button
                   type="button"
-                  class="map-pin ${stateCls}${suggested ? ' is-recommended' : ''}"
+                  class="map-pin es-${ch.pin.lado} ${stateCls}${suggested ? ' is-recommended' : ''}"
                   ${ch.modReady && !ch.playable ? 'disabled' : ''}
                   data-chapter="${ch.id}"
                   style="left:${ch.pin.x}%;top:${ch.pin.y}%"

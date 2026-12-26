@@ -4,16 +4,18 @@
  * Lo que se calcula sin navegador (zonas, garabatos, encuadre) es puro y se prueba en Node.
  */
 
+import { NODOS, tramo } from './camino.mjs'
+
 /** En milésimas de la ilustración: centro y radios de lo que se pinta, y dónde se para Martu. */
 export const ZONAS = Object.freeze({
-  cap1: { x: 207, y: 290, rx: 165, ry: 270, martu: [355, 520] },
-  cap2: { x: 497, y: 255, rx: 150, ry: 245, martu: [640, 500] },
-  cap3: { x: 805, y: 285, rx: 185, ry: 265, martu: [655, 505] },
-  cap4: { x: 190, y: 705, rx: 165, ry: 270, martu: [345, 850] },
-  cap5: { x: 503, y: 690, rx: 185, ry: 275, martu: [335, 855] },
-  cap6: { x: 820, y: 700, rx: 175, ry: 250, martu: [660, 900] },
+  cap1: { x: 190, y: 300, rx: 228, ry: 320, martu: [45, 520] },
+  cap2: { x: 605, y: 290, rx: 215, ry: 270, martu: [615, 535] },
+  cap3: { x: 510, y: 490, rx: 195, ry: 200, martu: [475, 690] },
+  cap4: { x: 375, y: 720, rx: 180, ry: 210, martu: [305, 830] },
+  cap5: { x: 690, y: 790, rx: 220, ry: 230, martu: [605, 800] },
+  cap6: { x: 225, y: 610, rx: 170, ry: 200, martu: [255, 710] },
   // Lo último es la hoja entera: con los crayones de Martu queda todo pintado
-  cap7: { x: 500, y: 500, rx: 800, ry: 800, martu: [640, 530], foco: [655, 500] },
+  cap7: { x: 500, y: 500, rx: 800, ry: 800, martu: [75, 810] },
 })
 
 const HOJA = { ancho: 1280, alto: 720 }
@@ -114,8 +116,7 @@ export function montarDescubrir(capa, { pintados, actual, antes = null, nuevo = 
   }
   const foco = (id) => {
     if (!id) return [.5, .5]
-    const z = ZONAS[id]
-    return (z.foco || [z.x, z.y + 60]).map((v) => v / 1000)
+    return [NODOS[id].x / 100 + .06, NODOS[id].y / 100 - .06]
   }
   const pararse = (id) => {
     const [x, y] = ZONAS[id || 'cap7'].martu
@@ -157,6 +158,20 @@ export function montarDescubrir(capa, { pintados, actual, antes = null, nuevo = 
     e.stopPropagation()
     e.preventDefault()
   }, { signal, capture: true })
+  /** Martu va caminando por el camino; de lejos o sin tramo, derecho. */
+  const caminar = (desde, hasta) => {
+    const puntos = desde ? tramo(hasta) : []
+    const [a, b] = [ZONAS[desde || hasta].martu, ZONAS[hasta || 'cap7'].martu]
+    if (!puntos.length || !martu.animate) return
+    const corre = [0, 1].map((e) => [a[e] / 10 - puntos[0][e], b[e] / 10 - puntos.at(-1)[e]])
+    let largo = 0
+    const avance = puntos.map((p, i) => (largo += i ? Math.hypot(p[0] - puntos[i - 1][0], (p[1] - puntos[i - 1][1]) * .5625) : 0))
+    martu.animate(puntos.map((p, i) => {
+      const t = avance[i] / largo
+      const [x, y] = [0, 1].map((e) => p[e] + corre[e][0] + (corre[e][1] - corre[e][0]) * t)
+      return { left: x + '%', top: y + '%', offset: t }
+    }), { duration: 1800, easing: 'cubic-bezier(.45,0,.3,1)' })
+  }
   // Con Tab, la cámara va hasta el cartel elegido
   tabla.addEventListener('focusin', (e) => {
     if (agarre) return // con el dedo no: si el mapa se corre a mitad del toque, el toque se pierde
@@ -175,6 +190,7 @@ export function montarDescubrir(capa, { pintados, actual, antes = null, nuevo = 
       mirar(...foco(actual))
       pararse(actual)
       if (!actual) return
+      caminar(antes, actual)
       alPintar?.()
       const puntos = garabato(actual)
       const espera = antes ? 550 : 250

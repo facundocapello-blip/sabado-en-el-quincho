@@ -28,11 +28,11 @@ const pintado=page=>page.evaluate(()=>{const c=document.querySelector('.world-pa
 // Lo que hay que tocar entra en la pantalla y no se pisa
 const aLaVista=page=>page.evaluate(()=>{
   const caja=q=>[...document.querySelectorAll(q)].map(e=>[q,e.getBoundingClientRect()])
-  const l=[...caja('.map-pin.is-recommended'),...caja('#map-play-rec'),...caja('.map-meta'),...caja('.map-top .map-stat')],mal=[]
+  const l=[...caja('.map-pin.is-recommended'),...caja('.is-recommended .stop-name'),...caja('#map-play-rec'),...caja('.map-meta'),...caja('.map-top .map-stat')],mal=[]
   l.forEach(([a,p],i)=>{
     if(p.left<0||p.top<0||p.right>innerWidth||p.bottom>innerHeight)mal.push('fuera '+a)
     if(p.height<24)mal.push('chico '+a)
-    for(const [b,q] of l.slice(i+1))if(p.left<q.right&&q.left<p.right&&p.top<q.bottom&&q.top<p.bottom)mal.push(a+' x '+b)
+    for(const [b,q] of l.slice(i+1))if(!(a.includes('recommended')&&b.includes('recommended'))&&p.left<q.right&&q.left<p.right&&p.top<q.bottom&&q.top<p.bottom)mal.push(a+' x '+b)
   })
   return mal
 })
