@@ -7,9 +7,8 @@ import {
 } from './contrato.mjs'
 import { ELENCO, createCastHelper } from './elenco.mjs'
 import { getBackdrop } from './fondos.mjs'
-import { mountCine } from './cine.mjs'
-import { ESCENAS } from './cine-guion.mjs'
 import { createAudio } from '../audio.mjs'
+import { createCines } from './cines.mjs'
 
 /**
  * Coordenadas porcentuales sobre el lienzo 16:9 de `mapa-overworld.webp`,
@@ -198,6 +197,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
   const session = createSession()
   const audio = createAudio()
   const cast = createCastHelper()
+  const cines = createCines()
   const mapBg = getBackdrop('mapa')
 
   const shell = document.createElement('div')
@@ -221,8 +221,6 @@ export async function bootSaga({ root = document.getElementById('app'), importer
   let quoteIndex = 0
   let activeHandle = null
   let activeChapterId = null
-  // Cada cinemática se ve una vez por sábado, la primera vez que se entra al capítulo.
-  const cinesVistas = new Set()
 
   const { availability, cache } = await probeAvailableModules(importer)
   const listeners = new AbortController()
@@ -382,43 +380,31 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     audio.mapClick()
     closeDialog()
     if (activeHandle) activeHandle.destroy()
-    audio.ambience(chapterId)
     activeChapterId = chapterId
     mapLayer.hidden = true
     stageLayer.hidden = false
 
-    // Un capítulo todavía sin escena entra directo
-    if (!ESCENAS[chapterId] || cinesVistas.has(chapterId)) {
-      openChapter(chapterId, mod)
-      return
+    const jugar = () => {
+      audio.ambience(chapterId)
+      activeHandle = runChapterMount(mod, {
+        chapterId,
+        container: stageLayer,
+        audio,
+        cast,
+        context: session.getContext(),
+        onResult(result) {
+          session.recordFinish(chapterId, result)
+        },
+        onFinish() {
+          exitActiveStage()
+        },
+        onExit() {
+          exitActiveStage()
+        },
+      })
     }
-    cinesVistas.add(chapterId)
-    activeHandle = mountCine({
-      container: stageLayer,
-      chapterId,
-      audio,
-      cast,
-      onDone: () => openChapter(chapterId, mod),
-    })
-  }
-
-  function openChapter(chapterId, mod) {
-    activeHandle = runChapterMount(mod, {
-      chapterId,
-      container: stageLayer,
-      audio,
-      cast,
-      context: session.getContext(),
-      onResult(result) {
-        session.recordFinish(chapterId, result)
-      },
-      onFinish() {
-        exitActiveStage()
-      },
-      onExit() {
-        exitActiveStage()
-      },
-    })
+    activeHandle = cines.antes({ chapterId, container: stageLayer, audio, seguir: jugar })
+    if (!activeHandle) jugar()
   }
 
   function launchPostal() {
@@ -435,6 +421,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
       closeDialog()
       if (activeHandle) activeHandle.destroy()
       activeChapterId = 'postal'
+      cines.olvidar() // la foto cierra el sábado: el próximo se cuenta de nuevo
       audio.ambience('postal')
       mapLayer.hidden = true
       stageLayer.hidden = false
@@ -445,7 +432,6 @@ export async function bootSaga({ root = document.getElementById('app'), importer
         summary: session.summary(),
         onReplay() {
           session.reset()
-          cinesVistas.clear()
           exitActiveStage()
         },
         onBack() {
