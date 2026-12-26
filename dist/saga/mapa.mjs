@@ -3,12 +3,14 @@ import {
   POSTAL_MODULE_PATH,
   createSession,
   loadChapterModule,
+  prefersReducedMotion,
   runChapterMount,
 } from './contrato.mjs'
 import { ELENCO, createCastHelper } from './elenco.mjs'
 import { getBackdrop } from './fondos.mjs'
 import { mountCine } from './cine.mjs'
 import { ESCENAS } from './cine-guion.mjs'
+import { crearGuardado, montarDescubrir, ZONAS } from './descubrir.mjs'
 import { createAudio } from '../audio.mjs'
 
 /**
@@ -57,8 +59,6 @@ const MAP_STYLE = `
 .saga-map .map-meta,.saga-map .map-cta-group{flex-wrap:nowrap;flex:none}
 .saga-map .map-stat{font-size:clamp(12px,2vh,16px);padding:.33em .68em;white-space:nowrap}
 .saga-map .map-toggle{font-size:clamp(12px,1.65vh,14.5px)}
-.saga-map .map-toggle[aria-pressed=true]{background:#fff4d2}
-.saga-map .map-toggle[aria-pressed=false]{background:var(--forest);color:var(--paper)}
 .saga-map .map-pin{
   --seal:clamp(32px,5cqw,60px);--label:clamp(13px,1.54cqw,22px);
   width:max-content;max-width:29cqw;min-height:44px;flex-direction:row;gap:0;isolation:isolate;
@@ -113,6 +113,32 @@ const MAP_STYLE = `
   .saga-map .map-footer{justify-content:flex-start}
   .saga-map .map-cta-group button{font-size:14px}
 }
+/* Campaña: la hoja que Martu va pintando, un solo cartel grande y la cámara cerca */
+.es-campana .map-pin.tapado{opacity:0;pointer-events:none}
+.es-campana .world-board{box-shadow:none}
+.es-campana .world-stage{background:#f5ead0;touch-action:none;cursor:grab}
+.es-campana .world-board::after,.es-campana .world-fireflies{display:none}
+.es-campana .world-paper{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
+.es-campana .world-martu{bottom:auto;height:19%;z-index:3;transform:translate(-50%,-100%)}
+.es-campana .world-pins .map-pin{translate:-50% -50%;scale:var(--chico);transform:none}
+.es-campana .map-pin:active{transform:scale(.96)}
+.es-campana .map-pin.is-recommended{z-index:6;--seal:clamp(40px,6cqw,72px);--label:clamp(16px,2cqw,26px);max-width:46cqw}
+.es-campana .map-pin.is-done{--seal:34px;--label:13px}
+.es-campana .map-pin.is-done small{color:#8a5a00;font-size:14px;letter-spacing:.04em}
+.es-campana .proximo{position:absolute;translate:-50% -50%;scale:var(--chico);width:92px;height:92px;display:grid;place-items:center;border:5px dashed #b99a68;border-radius:50%;color:#a98650;font:400 56px/1 Lilita,sans-serif;rotate:-6deg;pointer-events:none}
+.es-campana .map-top{justify-content:space-between}
+.es-campana .map-footer{left:0;right:0;justify-content:center;pointer-events:none}
+.es-campana .map-cta-group{pointer-events:auto}
+.es-campana .map-cta-group button{font-size:clamp(20px,3.6vh,30px);min-height:clamp(52px,9vh,70px);padding:0 1.3em}
+.es-campana .map-stat{font-size:clamp(16px,2.6vh,21px)}
+.va-a-pintar .map-pin.is-recommended,.va-a-pintar .proximo{opacity:0}
+.viaja .world-board{transition:transform 1.5s cubic-bezier(.45,0,.2,1)}
+.viaja .world-martu{transition:left 1.4s cubic-bezier(.45,0,.3,1),top 1.4s cubic-bezier(.45,0,.3,1);animation:martuPinta .24s ease-in-out 8 alternate}
+.viaja .map-pin.is-recommended{animation:cartelLlega .42s cubic-bezier(.2,1.3,.4,1) 1.5s both}
+.viaja .proximo{animation:asomaProximo .5s ease-out 2s both}
+@keyframes martuPinta{from{margin-top:0}to{margin-top:-1.6%}}
+@keyframes cartelLlega{from{opacity:0;transform:translateY(14px) scale(.7)}to{opacity:1;transform:none}}
+@keyframes asomaProximo{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:no-preference){
   .saga-map:not([hidden]) .world-pins{animation:arriveSigns .32s cubic-bezier(.18,.85,.3,1) both}
   .saga-stage:not([hidden]){animation:sagaOpen .22s ease-out both}
@@ -120,7 +146,7 @@ const MAP_STYLE = `
   @keyframes sagaOpen{from{opacity:.65}to{opacity:1}}
 }
 @media (prefers-reduced-motion:reduce){
-  .saga-map .map-pin:is(:hover,:active){transform:translate(-50%,-50%)}
+  .saga-map:not(.es-campana) .map-pin:is(:hover,:active){transform:translate(-50%,-50%)}
 }
 `
 
@@ -195,7 +221,7 @@ export async function probeAvailableModules(importer = (p) => import(p)) {
  * Monta el shell AAA de «Sábado en Garincito · Operación Asado».
  */
 export async function bootSaga({ root = document.getElementById('app'), importer } = {}) {
-  const session = createSession()
+  const session = createSession(crearGuardado())
   const audio = createAudio()
   const cast = createCastHelper()
   const mapBg = getBackdrop('mapa')
@@ -217,7 +243,10 @@ export async function bootSaga({ root = document.getElementById('app'), importer
   shell.append(style, mapLayer, stageLayer, dialogLayer)
   root.replaceChildren(shell)
 
-  let freeMode = true
+  // El sábado se descubre de a un capítulo; con `?mapa` (o «Ver todo») está todo abierto.
+  let freeMode = typeof location !== 'undefined' && new URLSearchParams(location.search).has('mapa')
+  let paisaje = null
+  let ultimoVisto = null // capítulo donde quedó Martu, para salir de ahí al siguiente
   let quoteIndex = 0
   let activeHandle = null
   let activeChapterId = null
@@ -316,29 +345,33 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     }
   }
 
-  /** E7: en Campaña la foto se saca con el sábado completo. */
-  function showPostalGate(missing) {
-    const postalBg = getBackdrop('postal')
+  function showRestart() {
     dialogLayer.innerHTML = `
-      <div class="saga-card-modal ${postalBg ? 'has-stage-preview' : ''}" role="dialog" aria-modal="true">
-        ${
-          postalBg
-            ? `<div class="saga-preview-banner" style="background-image:url('${postalBg}')">
-                <span class="saga-pill">16:30 · Postal Final del Sábado</span>
-              </div>`
-            : `<span class="saga-pill">16:30 · Postal Final del Sábado</span>`
-        }
-        <h2>La foto espera</h2>
-        <p>${missing === 1 ? 'Te falta 1 capítulo' : `Te faltan ${missing} capítulos`} para sacar la postal del sábado.</p>
+      <div class="saga-card-modal" role="dialog" aria-modal="true" aria-label="Empezar de nuevo">
+        <h2>¿Empezar de nuevo?</h2>
+        <p>Se borran las estrellas y el mapa vuelve a la hoja en blanco.</p>
         <div class="saga-modal-actions">
-          <button class="saga-btn-primary" id="gate-close">¡Entendido!</button>
+          <button class="saga-btn-secondary" id="restart-yes">Empezar de nuevo</button>
+          <button class="saga-btn-primary" id="restart-no">Seguir jugando</button>
         </div>
       </div>`
     dialogLayer.hidden = false
-    dialogLayer.querySelector('#gate-close').onclick = () => {
+    dialogLayer.querySelector('#restart-no').onclick = () => {
       audio.ui(false)
       closeDialog()
     }
+    dialogLayer.querySelector('#restart-yes').onclick = () => {
+      audio.mapClick()
+      closeDialog()
+      startOver()
+      renderMap()
+    }
+  }
+
+  function startOver() {
+    session.reset()
+    ultimoVisto = null
+    cinesVistas.clear()
   }
 
   function exitActiveStage() {
@@ -353,7 +386,8 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     mapLayer.hidden = false
     renderMap()
     const selector = previous === 'postal' ? '#map-postal' : `[data-chapter="${previous}"]`
-    mapLayer.querySelector(selector)?.focus({ preventScroll: true })
+    // En campaña el foco va a lo que sigue, así la cámara no vuelve atrás
+    mapLayer.querySelector(freeMode ? selector : '#map-play-rec')?.focus({ preventScroll: true })
   }
 
   async function launchChapter(chapterId) {
@@ -425,11 +459,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     audio.unlock()
     audio.mapClick()
     if (activeHandle) return
-    const { completedCount, totalChapters } = session.summary()
-    if (!freeMode && completedCount < totalChapters) {
-      showPostalGate(totalChapters - completedCount)
-      return
-    }
+    if (!freeMode && !session.summary().allCompleted) return
     const postalMod = cache.get('postal')
     if (postalMod && typeof postalMod.mountPostal === 'function') {
       closeDialog()
@@ -444,8 +474,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
         cast,
         summary: session.summary(),
         onReplay() {
-          session.reset()
-          cinesVistas.clear()
+          startOver()
           exitActiveStage()
         },
         onBack() {
@@ -463,8 +492,118 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     showPostalFallback()
   }
 
+  const SONIDO = '<svg viewBox="0 0 24 24"><path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4Z" fill="currentColor"/><path class="on" d="M16.6 8.4a5.3 5.3 0 0 1 0 7.2M19.1 5.9a8.8 8.8 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="off" d="M16.5 9.2 21.5 14.8M21.5 9.2 16.5 14.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
+
   function renderMap() {
-    const vm = buildMapViewModel(session, availability, freeMode)
+    paisaje?.destroy()
+    paisaje = null
+    mapLayer.classList.toggle('es-campana', !freeMode)
+    if (freeMode) renderFreeMap()
+    else renderCampaign()
+  }
+
+  function bindMapButtons() {
+    mapLayer.querySelector('#map-mode').onclick = () => {
+      audio.unlock()
+      audio.mapClick()
+      freeMode = !freeMode
+      renderMap()
+      mapLayer.querySelector('#map-mode')?.focus({ preventScroll: true })
+    }
+    mapLayer.querySelector('#map-mute').onclick = () => {
+      audio.toggleMute()
+      syncMute()
+    }
+    for (const pin of mapLayer.querySelectorAll('[data-chapter]')) {
+      pin.onclick = () => launchChapter(pin.dataset.chapter)
+    }
+  }
+
+  function renderCampaign() {
+    const { cards, summary } = buildMapViewModel(session, availability, false)
+    const pending = cards.filter((c) => !c.completed)
+    const [current, next] = pending
+    const done = cards.filter((c) => c.completed)
+    const muted = audio.isMuted()
+    const place = ({ pin }) => `style="left:${pin.x}%;top:${pin.y}%"`
+
+    mapLayer.innerHTML = `
+      <div class="world-stage">
+        <div class="world-board">
+          ${mapBg ? `<img class="world-art" src="${mapBg}" alt="" draggable="false">` : ''}
+          <canvas class="world-paper" aria-hidden="true"></canvas>
+          <img class="world-martu" src="${cast.pose('martu', 'dibuja')}" alt="" draggable="false">
+          <div class="world-pins" role="group" aria-label="Capítulos del sábado">
+            ${done.map((ch) => `
+              <button type="button" class="map-pin is-done" data-chapter="${ch.id}" ${place(ch)}
+                aria-label="Volver a jugar el capítulo ${ch.number}: ${ch.title}, ${ch.result.stars} de 3 estrellas">
+                <span class="stop-index" aria-hidden="true">${ch.number}</span>
+                <span class="stop-name" aria-hidden="true"><small>${ch.statusLabel}</small></span>
+              </button>`).join('')}
+            ${next && next.id !== 'cap7' ? `<span class="proximo" aria-hidden="true" style="left:${next.pin.x}%;top:${ZONAS[next.id].y / 10}%">?</span>` : ''}
+            ${current ? `
+              <button type="button" class="map-pin is-ready is-recommended" data-chapter="${current.id}" ${place(current)}
+                aria-label="Capítulo ${current.number}: ${current.title} (${current.time})">
+                <span class="stop-index" aria-hidden="true">${current.number}</span>
+                <span class="stop-name"><small>${current.time}</small>${current.title}</span>
+              </button>` : ''}
+          </div>
+        </div>
+      </div>
+
+      <header class="map-top">
+        <span class="map-stat" aria-label="${summary.totalStars} de ${summary.maxStars} estrellas">★ ${summary.totalStars}</span>
+        <div class="map-meta">
+          ${done.length ? '<button id="map-restart" class="map-toggle" type="button">Reiniciar</button>' : ''}
+          <button id="map-mode" class="map-toggle" type="button">Ver todo</button>
+          <button id="map-mute" class="map-icon-btn" type="button" aria-label="${muted ? 'Activar sonido' : 'Silenciar sonido'}" aria-pressed="${String(muted)}" title="Sonido (M)">${SONIDO}</button>
+        </div>
+      </header>
+
+      <footer class="map-footer">
+        <div class="map-cta-group">
+          <button type="button" id="map-play-rec" class="saga-btn-primary">
+            ${current
+              ? `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2 18 10 5 18Z"/></svg>${done.length ? 'Seguir' : 'Empezar'}`
+              : 'Sacar la foto de la familia'}
+          </button>
+        </div>
+      </footer>`
+
+    bindMapButtons()
+    mapLayer.querySelector('#map-play-rec').onclick = () => (current ? launchChapter(current.id) : launchPostal())
+    const restart = mapLayer.querySelector('#map-restart')
+    if (restart) restart.onclick = showRestart
+
+    // Sólo hay función cuando aparece algo nuevo: al empezar de cero o al terminar un capítulo.
+    const where = current?.id || 'final'
+    const isNew = ultimoVisto ? ultimoVisto !== where : !done.length
+    const before = ultimoVisto === 'final' ? null : ultimoVisto
+    paisaje = montarDescubrir(mapLayer, {
+      pintados: cards.filter((c) => c.completed || (c === current && !isNew)).map((c) => c.id),
+      actual: current?.id || null,
+      antes: before,
+      nuevo: isNew,
+      reducido: prefersReducedMotion(),
+    })
+    ultimoVisto = where
+    const scene = paisaje
+    const start = () => scene === paisaje && scene.empezar(() => audio.shine())
+    // Detrás de la portada nadie lo ve: se espera a que la levanten
+    if (!root.inert) start()
+    else {
+      const watch = new MutationObserver(() => {
+        if (root.inert) return
+        watch.disconnect()
+        start()
+      })
+      watch.observe(root, { attributes: true, attributeFilter: ['inert'] })
+      signal.addEventListener('abort', () => watch.disconnect())
+    }
+  }
+
+  function renderFreeMap() {
+    const vm = buildMapViewModel(session, availability, true)
     const quote = pickSpotlightQuote(quoteIndex)
     const quotePerson = ELENCO[quote.id]
     const rec = vm.cards.find((c) => c.id === vm.recommendedId) || vm.cards[4]
@@ -513,11 +652,9 @@ export async function bootSaga({ root = document.getElementById('app'), importer
         <div class="map-meta">
           <span class="map-stat" aria-label="${vm.summary.totalStars} de ${vm.summary.maxStars} estrellas">★ ${vm.summary.totalStars}/${vm.summary.maxStars}</span>
           <span class="map-stat">${vm.summary.completedCount}/${vm.summary.totalChapters} listos</span>
-          <button id="map-mode" class="map-toggle" type="button" aria-pressed="${String(freeMode)}" title="Cambiar entre campaña y modo libre">
-            ${freeMode ? 'Modo libre' : 'Campaña'}
-          </button>
+          <button id="map-mode" class="map-toggle" type="button">De a uno</button>
           <button id="map-mute" class="map-icon-btn" type="button" aria-label="${muted ? 'Activar sonido' : 'Silenciar sonido'}" aria-pressed="${String(muted)}" title="Sonido (M)">
-            <svg viewBox="0 0 24 24"><path d="M4 9.5h4.2L13.5 5v14l-5.3-4.5H4Z" fill="currentColor"/><path class="on" d="M16.6 8.4a5.3 5.3 0 0 1 0 7.2M19.1 5.9a8.8 8.8 0 0 1 0 12.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path class="off" d="M16.5 9.2 21.5 14.8M21.5 9.2 16.5 14.8" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>
+            ${SONIDO}
           </button>
         </div>
       </header>
@@ -538,16 +675,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
       </footer>`
 
     if (focusId) mapLayer.querySelector('#' + focusId)?.focus({ preventScroll: true })
-    mapLayer.querySelector('#map-mode').onclick = () => {
-      audio.unlock()
-      audio.mapClick()
-      freeMode = !freeMode
-      renderMap()
-    }
-    mapLayer.querySelector('#map-mute').onclick = () => {
-      audio.toggleMute()
-      syncMute()
-    }
+    bindMapButtons()
     mapLayer.querySelector('#map-quote-btn').onclick = () => {
       audio.unlock()
       audio.mapClick()
@@ -562,10 +690,6 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     }
     mapLayer.querySelector('#map-play-rec').onclick = () => launchChapter(rec.id)
     mapLayer.querySelector('#map-postal').onclick = () => launchPostal()
-
-    for (const pin of mapLayer.querySelectorAll('[data-chapter]')) {
-      pin.onclick = () => launchChapter(pin.dataset.chapter)
-    }
   }
 
   function syncMute() {
@@ -591,6 +715,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     session, launchChapter, exitActiveStage, renderMap,
     destroy() {
       listeners.abort()
+      paisaje?.destroy()
       activeHandle?.destroy()
       audio.destroy()
       shell.remove()
