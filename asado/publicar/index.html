@@ -192,7 +192,7 @@ function atender(e) {
   if (e.e === 'lleno' || e.e === 'tablaLlena') { nota(140, .1); texto(W / 2, 386, e.e === 'lleno' ? 'No entra nada más en la parrilla' : 'La tabla está llena: ¡a la mesa!', '#ffcf8a', 30) }
   if (e.e === 'servir') {
     e.cortes.forEach((c, i) => vuelos.push({ c, ...enTabla(i, e.cortes.length), t: -i * .05 }))
-    const b = boton(), frases = ['Salió fría…', 'Bien ahí', '¡Buena mano!', '¡Qué asador!', '¡Un aplauso para el asador!', '¡Aplauso de pie!', '¡Leyenda del quincho!']
+    const b = boton(), frases = ['Salió fría…', 'Bien ahí', '¡Buena mano!', '¡Qué asador!', '¡Un aplauso para el asador!', '¡Aplauso de pie!', '¡Leyenda de Garincito!']
     cartel = { t: 0, n: e.n, x: e.x, txt: frases[e.n], pts: e.total, base: e.base }
     aplauso(e.n); for (let i = 0; i < Math.max(1, e.n); i++) nota([392, 494, 587, 784, 988, 1175][i], .3, .13, i * .09)
     if (e.n >= 3) { golpe = Math.max(golpe, e.n >= 4 ? 1 : .6); pausaImpacto = .07 }
