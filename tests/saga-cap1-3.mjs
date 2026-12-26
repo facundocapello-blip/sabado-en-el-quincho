@@ -118,7 +118,7 @@ test('Mesa: coordenadas del arte, 6 cubiertos completos y dos fuentes distintas'
   const { createMesa, TARGETS, place, missing } = await table()
   const s = createMesa()
   assert.deepEqual(TARGETS.map(t => [t.nx,t.ny]), [
-    [.26,.51],[.40,.43],[.54,.35],[.44,.65],[.58,.55],[.71,.46],[.49,.50],[.37,.57],
+    [.426,.464],[.391,.569],[.342,.719],[.574,.464],[.609,.569],[.658,.719],[.5,.569],[.5,.719],
   ])
   for (let i = 0; i < 6; i++) {
     assert.equal(place(s, i, 'plato'), 'plato')
