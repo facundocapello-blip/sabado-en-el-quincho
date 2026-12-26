@@ -5,15 +5,16 @@ export const DURATION = getChapterMeta('cap3').targetSeconds
 export const ASK_EVERY = 9
 export const ANSWER_WINDOW = 3.6
 const setting = Object.freeze(['plato', 'vaso'])
+// Lugares sobre el fondo cap3-mesa.webp (los calcula arte/garincito/mesa.py); size los achica hacia el fondo
 export const TARGETS = Object.freeze([
-  { nx: .26, ny: .51, items: setting },
-  { nx: .40, ny: .43, items: setting },
-  { nx: .54, ny: .35, items: setting },
-  { nx: .44, ny: .65, items: setting },
-  { nx: .58, ny: .55, items: setting },
-  { nx: .71, ny: .46, items: setting },
-  { nx: .49, ny: .50, items: Object.freeze(['ensaladera']) },
-  { nx: .37, ny: .57, items: Object.freeze(['panera']) },
+  { nx: .426, ny: .464, size: .8, items: setting },
+  { nx: .391, ny: .569, size: .95, items: setting },
+  { nx: .342, ny: .719, size: 1.15, items: setting },
+  { nx: .574, ny: .464, size: .8, items: setting },
+  { nx: .609, ny: .569, size: .95, items: setting },
+  { nx: .658, ny: .719, size: 1.15, items: setting },
+  { nx: .5, ny: .569, size: .95, items: Object.freeze(['ensaladera']) },
+  { nx: .5, ny: .719, size: 1.15, items: Object.freeze(['panera']) },
 ].map(Object.freeze))
 
 export function createMesa() {
