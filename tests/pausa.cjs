@@ -36,7 +36,7 @@ async function probar(page,cap){
   }
 
   await page.locator(`[data-chapter=${cap}]`).click()
-  // En las copias con cinemáticas, la viñeta sale antes del capítulo
+  // La cinemática sale antes del capítulo
   await page.waitForSelector('.cine-saltear,[data-act=start],#hud:not([hidden])',{timeout:30000})
   if(await page.locator('.cine-saltear').count())await page.locator('.cine-saltear').click()
   if(cap==='cap5'){

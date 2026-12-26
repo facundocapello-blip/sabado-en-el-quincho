@@ -3,7 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const {chromium}=require(process.env.PLAYWRIGHT||'playwright')
 const DIST=path.join(__dirname,'..','dist')
-const TIPOS={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.woff2':'font/woff2'}
+const TIPOS={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.woff2':'font/woff2','.mp4':'video/mp4'}
 const FAMILIA=['cepi','ema','facu','kichi','lale','lois','luisa','martu','mery','valen','zelois']
 
 async function abrir(browser,{ancho,alto,demora=0,reducido=false}){

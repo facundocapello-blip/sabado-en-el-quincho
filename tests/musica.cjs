@@ -31,17 +31,18 @@ const {abrir}=require('./partida.cjs')
   await page.click('.portada button')
   await espera(56.95);console.log('portada: con «Jugar» arranca el tema del mapa')
   await page.waitForFunction(()=>!document.querySelector('.portada'))
+  if(!await page.locator('[data-chapter="cap7"]').count())await page.click('#map-mode') // con el mapa que se descubre: «Ver todo»
   const DUR={cap1:46.67,cap2:51.43,cap3:45.00,cap4:44.80,cap5:43.64,cap6:49.66,cap7:46.45}
   if(!await page.locator('[data-chapter="cap7"]').count())await page.click('#map-mode') // con el mapa que se descubre: «Ver todo»
   for(const [id,dur] of Object.entries(DUR)){
-    if(!await page.locator(`[data-chapter="${id}"]`).count())continue
     await page.click(`[data-chapter="${id}"]`)
     await page.waitForFunction(()=>!document.querySelector('.saga-stage').hidden)
+    // La cinemática trae su música: mientras tanto calla la del juego
+    await page.waitForFunction(()=>document.querySelector('.cine video')?.currentTime>0,null,{timeout:20000})
+    assert.deepEqual(await vivos(),[],id+': la música del juego pisa la cinemática')
+    await page.locator('.cine-saltear').click()
     await espera(dur)
     assert.equal(pedidos.at(-1),id)
-    // En las copias con cinemáticas, la viñeta sale antes del capítulo
-    await page.waitForSelector('.cine-saltear,[data-act=start],#hud:not([hidden])',{timeout:30000})
-    if(await page.locator('.cine-saltear').count())await page.locator('.cine-saltear').click()
     if(id==='cap5'){ // el 3D entra directo a jugar
       await page.waitForSelector('#hud:not([hidden])',{timeout:30000})
       await page.click('#back-map')
