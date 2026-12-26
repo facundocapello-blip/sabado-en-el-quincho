@@ -28,8 +28,8 @@ const CSS = `
 .w4 .dish:disabled .prop{opacity:.42}
 .w4 .dish:disabled:after{content:"✓";position:absolute;top:6%;color:#fff;font:900 clamp(20px,4.8vh,34px)/1 sans-serif;paint-order:stroke fill;-webkit-text-stroke:4px #184e3c}
 .w4 .dish kbd{position:absolute;top:3px;left:5px;font:900 max(12px,.76em) Nuni,sans-serif;opacity:.85}
-.w4 button.slot{background:none;box-shadow:none!important;position:absolute;transform:translate(-50%,-50%);width:10.4%;aspect-ratio:1;min-height:44px;min-width:44px;overflow:visible;z-index:2}
-.w4 button.slot.shared{width:9.6%}
+.w4 button.slot{background:none;box-shadow:none!important;position:absolute;transform:translate(-50%,-50%);width:calc(10.4% * var(--size,1));aspect-ratio:1;min-height:44px;min-width:44px;overflow:visible;z-index:2}
+.w4 button.slot.shared{width:calc(9.6% * var(--size,1))}
 .w4 button.slot:not(.done):before{content:"";position:absolute;left:50%;top:54%;width:84%;height:56%;border-radius:50%;transform:translate(-50%,-50%);border:2px dashed #fff4d277;background:radial-gradient(ellipse,#fff4d222,transparent 72%);pointer-events:none;transition:opacity .18s,border-color .18s,background .18s}
 .w4 button.slot.eligible:not(.done):before{border:2.5px solid #ffe77dcc;background:radial-gradient(ellipse,#ffe46b44 0 46%,transparent 76%);box-shadow:0 0 12px #ffd44366;animation:m3-ring 1.35s ease-in-out infinite}
 .w4 button.slot.shared.eligible:not(.done):before{border-color:#8effc3dd;background:radial-gradient(ellipse,#4ef29c3a 0 46%,transparent 76%)}
@@ -127,11 +127,12 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     tray.append(b)
     return b
   })
-  const slots = TARGETS.map(({ nx, ny, items }, i) => {
+  const slots = TARGETS.map(({ nx, ny, size, items }, i) => {
     const name = i < 6 ? `Lugar ${i + 1}` : ITEMS[items[0]][3]
     const cls = 'slot' + (i >= 6 ? ' shared' : i >= 3 ? ' front' : '')
     const b = button(`place-${i}`, cls, name, () => serve(i))
     position(b, nx, ny)
+    b.style.setProperty?.('--size', size)
     b.style.setProperty?.('--bob', `${(i * 0.19).toFixed(2)}s`)
     const symbols = {}
     for (const key of items) {
@@ -147,12 +148,12 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
     return { b, name, request, symbols }
   })
 
-  // Efectos vivos en canvas: guirnaldas cálidas, motas de sol, ondas en el mantel y corazones
+  // Efectos vivos en canvas: farol, focos y brasas, motas de sol, ondas en el mantel y corazones
   const ripples = []
   const hearts = []
   const lights = [
-    { x: .14, y: .16, p: .2 }, { x: .24, y: .12, p: 1.4 }, { x: .35, y: .09, p: 2.7 },
-    { x: .62, y: .12, p: .9 }, { x: .74, y: .18, p: 2.1 }, { x: .86, y: .22, p: 3.4 },
+    { x: .273, y: .08, p: .2 }, { x: .557, y: .105, p: 1.4 }, { x: .574, y: .105, p: 2.7 },
+    { x: .53, y: .362, p: .9 }, { x: .565, y: .358, p: 2.1 }, { x: .6, y: .362, p: 3.4 },
   ]
   const motes = Array.from({ length: 10 }, (_, i) => ({
     x: .12 + ((i * 67 + 11) % 76) / 100,
@@ -406,7 +407,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
   function backdropFx(ctx, w, h, dt) {
     const t = game?.t || 0
     ctx.save()
-    // 1) Brillo cálido vivo en las guirnaldas del quincho
+    // 1) Brillo cálido vivo en el farol, los focos del ventilador y las brasas
     for (const l of lights) {
       const pulse = .22 + .18 * Math.sin(t * 2.4 + l.p)
       const rad = Math.max(14, w * .024)
