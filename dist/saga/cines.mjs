@@ -4,13 +4,13 @@
  * Duran de 21 a 25 s y se graban fuera del repo; acá va la versión liviana (960×540).
  */
 const TITULOS = Object.freeze({
-  cap1: 'Falta el carbón',
-  cap2: 'Aplauso para el asador',
-  cap3: 'Poner la mesa',
+  cap1: 'Compras',
+  cap2: 'Asado',
+  cap3: 'La mesa',
   cap4: 'Quilombo con las mellis',
   cap5: '¡A la mesa!',
-  cap6: '¿Quién lava los platos?',
-  cap7: 'Los crayones de Martu',
+  cap6: '¿Quién lava?',
+  cap7: 'A pintar…',
 })
 /** Sin avanzar este tiempo (ms), no se espera más al video. */
 const PACIENCIA = 7000

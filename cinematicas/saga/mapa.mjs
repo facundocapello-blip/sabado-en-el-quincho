@@ -8,33 +8,12 @@ import {
 } from './contrato.mjs'
 import { ELENCO, createCastHelper } from './elenco.mjs'
 import { getBackdrop } from './fondos.mjs'
-import { crearGuardado, montarDescubrir, ZONAS } from './descubrir.mjs'
+import { NODOS, crearGuardado, montarDescubrir } from './descubrir.mjs'
 import { createAudio } from '../audio.mjs'
 import { createCines } from './cines.mjs'
 
-/**
- * Coordenadas porcentuales sobre el lienzo 16:9 de `mapa-overworld.webp`,
- * alineadas con cada diorama miniatura (y manteniendo libre la esquina inferior derecha).
- */
-export const MAP_PINS = Object.freeze({
-  cap1: Object.freeze({ x: 19, y: 40 }),
-  cap2: Object.freeze({ x: 48.5, y: 35 }),
-  cap3: Object.freeze({ x: 78, y: 40 }),
-  cap4: Object.freeze({ x: 19, y: 75 }),
-  cap5: Object.freeze({ x: 50, y: 75 }),
-  cap6: Object.freeze({ x: 81, y: 75 }),
-  cap7: Object.freeze({ x: 67, y: 57.5 }),
-})
-
-const SPOTLIGHT_QUOTES = Object.freeze([
-  { id: 'zelois', text: '«¿Comiste, Luisa? ¿Comiste, Luisa?»' },
-  { id: 'kichi', text: '«¡Mami! ¡No les des carne a las mellis que no pueden!»' },
-  { id: 'lale', text: '«El fuego se hace con paciencia. ¡Aplauso para el asador!»' },
-  { id: 'cepi', text: '«Tranquilos, yo paso a comprar el carbón y resuelvo todo.»' },
-  { id: 'ema', text: '«¡Hay que compartir! ¿Y mi beso?»' },
-  { id: 'martu', text: '«¡Yo dibujo a todos para la foto!»' },
-  { id: 'facu', text: '«¡Paso libre que sale la tabla de Garincito!»' },
-])
+/** Dónde va el número de cada nivel, en porcentaje de `mapa-overworld.webp`. */
+export const MAP_PINS = NODOS
 
 const PENDING_VIGNETTES = Object.freeze({
   cap1: { speaker: 'cepi', pose: 'talk', line: '«Uy, el carbón. ¡Vuelvo en un ratito!»' },
@@ -45,110 +24,61 @@ const PENDING_VIGNETTES = Object.freeze({
   cap7: { speaker: 'martu', pose: 'action', line: '«¡Esperen, que me falta dibujar a Lois!»' },
 })
 
-// HUD local: la ilustración queda libre, con señales junto al camino, debajo de cada diorama.
+// La casa a la derecha, el nivel que toca a la izquierda y nada más.
 const MAP_STYLE = `
 .saga-map,.saga-stage{overflow:clip}
-.saga-map .world-board{container-type:size}
-.saga-map .world-board::after{background:linear-gradient(180deg,#11291f91,transparent 22% 72%,#10291dd9)}
-.saga-map .map-top,.saga-map .map-footer{flex-wrap:nowrap;left:max(12px,var(--side))}
-.saga-map .map-top{right:max(12px,var(--side));top:max(8px,env(safe-area-inset-top))}
-.saga-map .map-brand{gap:4px;flex-direction:column;align-items:start}
-.saga-map .map-title{font-size:clamp(23px,5.9vh,50px);letter-spacing:-.018em}
-.saga-map .map-sub{border:0;box-shadow:none;background:#173a30ed;font-size:clamp(12px,2vh,16px);padding:.2em .62em}
-.saga-map .map-meta,.saga-map .map-cta-group{flex-wrap:nowrap;flex:none}
-.saga-map .map-stat{font-size:clamp(12px,2vh,16px);padding:.33em .68em;white-space:nowrap}
-.saga-map .map-toggle{font-size:clamp(12px,1.65vh,14.5px)}
+.saga-map{--mar:#cfe8ee;--tinta:#33231c;background:var(--mar);color:var(--tinta)}
+.saga-map .world-board{overflow:visible;box-shadow:none;width:min(93vw,calc(93vh * 16 / 9));height:min(93vh,calc(93vw * 9 / 16))}
+.saga-map .world-board::after{display:none}
+.saga-map .world-art{opacity:0;object-fit:fill}
+.saga-map .world-paper{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0}
+.saga-map.hoja-lista :is(.world-art,.world-paper){opacity:1}
 .saga-map .map-pin{
-  --seal:clamp(32px,5cqw,60px);--label:clamp(13px,1.54cqw,22px);
-  width:max-content;max-width:29cqw;min-height:44px;flex-direction:row;gap:0;isolation:isolate;
-  padding:0;line-height:1;box-shadow:none!important;touch-action:manipulation;
-  filter:drop-shadow(0 3px 0 #0009) drop-shadow(0 4px 3px #0004)
+  --lado:clamp(34px,4.6vw,58px);
+  position:absolute;display:grid;place-items:center;box-sizing:border-box;
+  width:var(--lado);height:var(--lado);min-width:0;min-height:0;padding:0;translate:-50% -50%;transform:none;
+  border:3px solid #fff;border-radius:50%;background:#2f7f79;color:#fff;
+  font:400 calc(var(--lado) * .54)/1 Lilita,sans-serif;box-shadow:0 3px 8px #33231c4d;touch-action:manipulation
 }
-.saga-map .stop-index{
-  display:grid;place-items:center;flex:none;z-index:1;
-  width:var(--seal);height:var(--seal);margin-right:calc(var(--seal) * -.23);
-  border-radius:50%;border:3px solid var(--ink);background:var(--forest);color:var(--paper);
-  box-shadow:inset 0 0 0 2px var(--paper);font:400 calc(var(--seal) * .55)/1 Lilita,sans-serif
+.saga-map .map-pin::before{content:'';position:absolute;inset:-8px;border-radius:50%}
+.saga-map .map-pin.is-recommended{--lado:clamp(42px,5vw,64px);z-index:6;background:var(--gold);color:var(--tinta)}
+.saga-map .map-pin:disabled{background:#8fa7ab;opacity:1}
+.saga-map .map-pin:is(:hover,:active){transform:none}
+.saga-map .map-pin:not(:disabled):hover{scale:1.06}
+.saga-map .map-pin:active{scale:.95}
+.saga-map .world-martu{position:absolute;height:17%;width:auto;z-index:5;transform:translate(-50%,-100%);filter:drop-shadow(0 3px 3px #33231c40);pointer-events:none}
+.saga-map button:focus-visible{outline:3px solid var(--tinta);outline-offset:3px}
+.saga-map .map-top{left:auto;right:max(14px,var(--side));top:max(12px,env(safe-area-inset-top))}
+.saga-map .map-meta{flex-wrap:nowrap;gap:8px}
+.saga-map .map-meta button{background:#fff;color:var(--tinta);border:0;box-shadow:none;font-size:14px}
+.saga-map .map-panel{
+  position:absolute;z-index:7;left:max(24px,var(--side),env(safe-area-inset-left));top:50%;translate:0 -50%;
+  width:min(26vw,350px);display:grid;justify-items:start;gap:clamp(6px,1.8vh,16px)
 }
-.saga-map .stop-name{
-  display:grid;gap:2px;align-content:center;text-align:left;
-  border:2px solid var(--ink);border-radius:7px 14px 14px 7px;background:var(--paper);
-  min-height:calc(var(--seal) * .85);padding:.31em .62em .34em calc(var(--seal) * .37);
-  font:400 var(--label)/1.02 Lilita,sans-serif;text-wrap:balance
-}
-.saga-map .stop-name small{font:900 max(12px,.68em)/1 Nuni,sans-serif;color:#784225}
-.saga-map .is-recommended .stop-index{background:var(--gold);color:var(--ink)}
-.saga-map .is-recommended .stop-name{background:var(--gold)}
-.saga-map .is-recommended .stop-name small{color:#552f1e}
-.saga-map .is-done .stop-name small{color:var(--forest)}
-.saga-map .world-martu{position:absolute;left:64%;bottom:47%;height:15.5%;width:auto;transform:translateX(-50%);filter:drop-shadow(0 3px 2px #1b2b0f88);pointer-events:none}
-.saga-map .is-pending .stop-index{background:#644536}
-.saga-map .is-pending .stop-name{background:#ebddbf}
-.saga-map .world-pins .map-pin{transform:translate(-50%,-50%)}
-.saga-map .map-pin:not(:disabled):hover .stop-name{background:#ffe483}
-.saga-map .map-pin:active{transform:translate(-50%,-48%) scale(.97)}
-.saga-map button:focus-visible{outline:3px solid white;outline-offset:5px}
+.saga-map .map-panel p{margin:0;font:900 clamp(15px,2.5vh,22px)/1.2 Nuni,sans-serif;color:#3f5a60}
+.saga-map .map-panel h1{margin:0;font:400 clamp(27px,4.3vw,58px)/1.02 Lilita,sans-serif;color:var(--tinta);text-wrap:balance;text-shadow:none}
+.saga-map .map-panel button{margin-top:clamp(4px,1.4vh,14px);font:400 clamp(20px,3.6vh,30px)/1 Lilita,sans-serif;min-height:clamp(52px,9vh,70px);padding:0 1.3em}
+.saga-map .map-panel .saga-btn-primary{background:var(--gold);color:var(--tinta);border:0;box-shadow:0 4px 0 #c98a1e}
+.saga-map .map-panel .saga-btn-secondary{margin-top:0;background:#fff;color:var(--tinta);border:0;box-shadow:none;font-size:clamp(16px,2.6vh,21px);min-height:44px}
+.saga-map .map-panel svg{width:.9em;height:.9em;vertical-align:-.08em;margin-right:.35em}
 .saga-dialog .saga-pill,.saga-dialog .saga-speaker,.saga-dialog .saga-note,.saga-dialog .saga-cast-strip figcaption{font-size:max(12px,.82em)}
-.saga-map .map-footer{bottom:max(10px,env(safe-area-inset-bottom));right:max(178px,var(--side));gap:14px}
-.saga-map .map-quote{max-width:min(47vw,510px);font-size:clamp(12px,1.95vh,16px);line-height:1.16}
-.saga-map .map-cta-group button{font:400 clamp(16px,2.95vh,24px)/1 Lilita,sans-serif;min-height:clamp(44px,7.8vh,60px);padding:0 1em}
-.saga-map .map-cta-group button:disabled{opacity:.78;cursor:default}
-.saga-map .map-cta-group .saga-btn-primary{border:2px solid #51291e}
-.saga-map .map-cta-group .saga-btn-secondary{color:var(--forest)}
-.saga-map .map-cta-group svg{width:1em;height:1em;vertical-align:-.12em;margin-right:.25em}
+@media (max-width:700px){
+  .saga-map .map-meta{gap:6px}
+  .saga-map .map-toggle{padding:0 10px}
+}
 @media (max-height:460px){
-  .saga-map .map-top{top:5px}
-  .saga-map .map-footer{bottom:max(7px,env(safe-area-inset-bottom))}
-  .saga-map .map-quote{font-size:12px;gap:6px}
-  .saga-map .map-cta-group button{padding:0 .84em}
   .saga-dialog .saga-cast-strip{display:grid;grid-template-columns:repeat(6,1fr);margin:.4rem 0;gap:4px 2px}
   .saga-dialog .saga-cast-strip img{width:44px;height:44px}
 }
-@media (max-width:730px),(max-height:350px){
-  .saga-map .map-stat:nth-child(2){display:none}
-  .saga-map .map-quote{min-width:44px;justify-content:center;padding:2px}
-  .saga-map .map-quote div{position:absolute;width:1px;height:1px;overflow:hidden}
-  .saga-map .map-pin{--label:clamp(12px,1.85cqw,13px);--seal:30px;max-width:33cqw}
-  .saga-map .map-footer{justify-content:flex-start}
-  .saga-map .map-cta-group button{font-size:14px}
-}
-/* Campaña: la hoja que Martu va pintando, un solo cartel grande y la cámara cerca */
-.es-campana .map-pin.tapado{opacity:0;pointer-events:none}
-.es-campana .world-board{box-shadow:none}
-.es-campana .world-stage{background:#f5ead0;touch-action:none;cursor:grab}
-.es-campana .world-board::after,.es-campana .world-fireflies{display:none}
-.es-campana .world-paper{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
-.es-campana .world-martu{bottom:auto;height:19%;z-index:3;transform:translate(-50%,-100%)}
-.es-campana .world-pins .map-pin{translate:-50% -50%;scale:var(--chico);transform:none}
-.es-campana .map-pin:active{transform:scale(.96)}
-.es-campana .map-pin.is-recommended{z-index:6;--seal:clamp(40px,6cqw,72px);--label:clamp(16px,2cqw,26px);max-width:46cqw}
-.es-campana .map-pin.is-done{--seal:34px;--label:13px}
-.es-campana .map-pin.is-done small{color:#8a5a00;font-size:14px;letter-spacing:.04em}
-.es-campana .proximo{position:absolute;translate:-50% -50%;scale:var(--chico);width:92px;height:92px;display:grid;place-items:center;border:5px dashed #b99a68;border-radius:50%;color:#a98650;font:400 56px/1 Lilita,sans-serif;rotate:-6deg;pointer-events:none}
-.es-campana .map-top{justify-content:space-between}
-.es-campana .map-footer{left:0;right:0;justify-content:center;pointer-events:none}
-.es-campana .map-cta-group{pointer-events:auto}
-.es-campana .map-cta-group button{font-size:clamp(20px,3.6vh,30px);min-height:clamp(52px,9vh,70px);padding:0 1.3em}
-.es-campana .map-stat{font-size:clamp(16px,2.6vh,21px)}
-.va-a-pintar .map-pin.is-recommended,.va-a-pintar .proximo{opacity:0}
-.viaja .world-board{transition:transform 1.5s cubic-bezier(.45,0,.2,1)}
-.viaja .world-martu{transition:left 1.4s cubic-bezier(.45,0,.3,1),top 1.4s cubic-bezier(.45,0,.3,1);animation:martuPinta .24s ease-in-out 8 alternate}
-.viaja .map-pin.is-recommended{animation:cartelLlega .42s cubic-bezier(.2,1.3,.4,1) 1.5s both}
-.viaja .proximo{animation:asomaProximo .5s ease-out 2s both}
-@keyframes martuPinta{from{margin-top:0}to{margin-top:-1.6%}}
-@keyframes cartelLlega{from{opacity:0;transform:translateY(14px) scale(.7)}to{opacity:1;transform:none}}
-@keyframes asomaProximo{from{opacity:0}to{opacity:1}}
+.va-a-pintar .map-pin.is-recommended{opacity:0}
+.viaja .world-martu{transition:left 1.2s cubic-bezier(.45,0,.3,1),top 1.2s cubic-bezier(.45,0,.3,1)}
+.viaja .map-pin.is-recommended{animation:numeroLlega .4s cubic-bezier(.2,1,.3,1) 1.1s both}
+@keyframes numeroLlega{from{opacity:0;scale:.6}to{opacity:1;scale:1}}
 @media (prefers-reduced-motion:no-preference){
-  .saga-map:not([hidden]) .world-pins{animation:arriveSigns .32s cubic-bezier(.18,.85,.3,1) both}
   .saga-stage:not([hidden]){animation:sagaOpen .22s ease-out both}
-  @keyframes arriveSigns{from{transform:translateY(-9px)}to{transform:none}}
   @keyframes sagaOpen{from{opacity:.65}to{opacity:1}}
 }
-@media (prefers-reduced-motion:reduce){
-  .saga-map:not(.es-campana) .map-pin:is(:hover,:active){transform:translate(-50%,-50%)}
-}
 `
-
 
 /**
  * Función pura (testeable en Node) que arma el modelo visual de las 7 estaciones del Mapa.
@@ -189,11 +119,6 @@ export function buildMapViewModel(session, availability = {}, freeMode = false) 
     recommendedId: recommended?.id || 'cap5',
     postalReady: Boolean(availability.postal) && (sum.allCompleted || freeMode),
   }
-}
-
-export function pickSpotlightQuote(index = 0) {
-  const i = Math.abs(Math.floor(index)) % SPOTLIGHT_QUOTES.length
-  return SPOTLIGHT_QUOTES[i]
 }
 
 export async function probeAvailableModules(importer = (p) => import(p)) {
@@ -247,7 +172,6 @@ export async function bootSaga({ root = document.getElementById('app'), importer
   let freeMode = typeof location !== 'undefined' && new URLSearchParams(location.search).has('mapa')
   let paisaje = null
   let ultimoVisto = null // capítulo donde quedó Martu, para salir de ahí al siguiente
-  let quoteIndex = 0
   let activeHandle = null
   let activeChapterId = null
 
@@ -347,7 +271,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
     dialogLayer.innerHTML = `
       <div class="saga-card-modal" role="dialog" aria-modal="true" aria-label="Empezar de nuevo">
         <h2>¿Empezar de nuevo?</h2>
-        <p>Se borran las estrellas y el mapa vuelve a la hoja en blanco.</p>
+        <p>Se borran las estrellas y la casa vuelve a quedar sin pintar.</p>
         <div class="saga-modal-actions">
           <button class="saga-btn-secondary" id="restart-yes">Empezar de nuevo</button>
           <button class="saga-btn-primary" id="restart-no">Seguir jugando</button>
@@ -362,6 +286,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
       audio.mapClick()
       closeDialog()
       startOver()
+      freeMode = false
       renderMap()
     }
   }
@@ -483,10 +408,81 @@ export async function bootSaga({ root = document.getElementById('app'), importer
 
   function renderMap() {
     paisaje?.destroy()
-    paisaje = null
-    mapLayer.classList.toggle('es-campana', !freeMode)
-    if (freeMode) renderFreeMap()
-    else renderCampaign()
+    const { cards, summary, recommendedId } = buildMapViewModel(session, availability, freeMode)
+    const done = cards.filter((c) => c.completed)
+    // De a uno: lo jugado y lo que toca. Con «Ver todo», los siete.
+    const current = freeMode ? cards.find((c) => c.id === recommendedId) : cards.find((c) => !c.completed)
+    const visible = freeMode ? cards : cards.filter((c) => c.completed || c === current)
+    const muted = audio.isMuted()
+
+    // Sólo hay función cuando aparece algo nuevo: al empezar de cero o al terminar un capítulo.
+    const where = current?.id || 'final'
+    const isNew = !freeMode && (ultimoVisto ? ultimoVisto !== where : !done.length)
+    const before = ultimoVisto === 'final' ? null : ultimoVisto
+
+    mapLayer.innerHTML = `
+      <div class="world-stage">
+        <div class="world-board">
+          ${mapBg ? `<img class="world-art" src="${mapBg}" alt="" draggable="false">` : ''}
+          ${freeMode ? '' : '<canvas class="world-paper" aria-hidden="true"></canvas>'}
+          ${freeMode ? '' : `<img class="world-martu" src="${cast.pose('martu', 'dibuja')}" alt="" draggable="false">`}
+          <div class="world-pins" role="group" aria-label="Niveles">
+            ${visible.map((ch) => `
+              <button type="button" class="map-pin ${ch.completed ? 'is-done' : ch.playable ? 'is-ready' : 'is-pending'}${ch === current ? ' is-recommended' : ''}"
+                data-chapter="${ch.id}" style="left:${ch.pin.x}%;top:${ch.pin.y}%" ${ch.modReady && !ch.playable ? 'disabled' : ''}
+                aria-label="Nivel ${ch.number}: ${ch.title}${ch.completed ? `, ${ch.result.stars} de 3 estrellas` : ''}">${ch.number}</button>`).join('')}
+          </div>
+        </div>
+      </div>
+
+      <header class="map-top">
+        <div class="map-meta">
+          ${done.length && freeMode ? '<button id="map-restart" class="map-toggle" type="button">Reiniciar</button>' : ''}
+          <button id="map-mode" class="map-toggle" type="button">${freeMode ? 'De a uno' : 'Ver todo'}</button>
+          <button id="map-mute" class="map-icon-btn" type="button" aria-label="${muted ? 'Activar sonido' : 'Silenciar sonido'}" aria-pressed="${String(muted)}" title="Sonido (M)">${SONIDO}</button>
+        </div>
+      </header>
+
+      <div class="map-panel">
+        ${current
+          ? `<p>Nivel ${current.number}${done.length ? ` · <span aria-label="${summary.totalStars} estrellas">★ ${summary.totalStars}</span>` : ''}</p>
+        <h1>${current.title}</h1>
+        <button type="button" id="map-play-rec" class="saga-btn-primary"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2 18 10 5 18Z"/></svg>Jugar</button>`
+          : `<p><span aria-label="${summary.totalStars} de ${summary.maxStars} estrellas">★ ${summary.totalStars} de ${summary.maxStars}</span></p>
+        <h1>¡Sábado completo!</h1>
+        <button type="button" id="map-play-rec" class="saga-btn-primary">Sacar la foto</button>`}
+        ${freeMode ? '<button type="button" id="map-postal" class="saga-btn-secondary">Ver la postal</button>' : ''}
+      </div>`
+
+    bindMapButtons()
+    mapLayer.querySelector('#map-play-rec').onclick = () => (current ? launchChapter(current.id) : launchPostal())
+    const postal = mapLayer.querySelector('#map-postal')
+    if (postal) postal.onclick = () => launchPostal()
+    const restart = mapLayer.querySelector('#map-restart')
+    if (restart) restart.onclick = showRestart
+
+    paisaje = montarDescubrir(mapLayer, {
+      pintados: visible.filter((c) => c !== current).map((c) => c.id),
+      actual: current?.id || null,
+      antes: before,
+      nuevo: isNew,
+      reducido: prefersReducedMotion(),
+    })
+    if (freeMode) return
+    ultimoVisto = where
+    const scene = paisaje
+    const start = () => scene === paisaje && scene.empezar(() => audio.shine())
+    // Detrás de la portada nadie lo ve: se espera a que la levanten
+    if (!root.inert) start()
+    else {
+      const watch = new MutationObserver(() => {
+        if (root.inert) return
+        watch.disconnect()
+        start()
+      })
+      watch.observe(root, { attributes: true, attributeFilter: ['inert'] })
+      signal.addEventListener('abort', () => watch.disconnect())
+    }
   }
 
   function bindMapButtons() {
@@ -505,180 +501,6 @@ export async function bootSaga({ root = document.getElementById('app'), importer
       pin.onclick = () => launchChapter(pin.dataset.chapter)
     }
   }
-
-  function renderCampaign() {
-    const { cards, summary } = buildMapViewModel(session, availability, false)
-    const pending = cards.filter((c) => !c.completed)
-    const [current, next] = pending
-    const done = cards.filter((c) => c.completed)
-    const muted = audio.isMuted()
-    const place = ({ pin }) => `style="left:${pin.x}%;top:${pin.y}%"`
-
-    mapLayer.innerHTML = `
-      <div class="world-stage">
-        <div class="world-board">
-          ${mapBg ? `<img class="world-art" src="${mapBg}" alt="" draggable="false">` : ''}
-          <canvas class="world-paper" aria-hidden="true"></canvas>
-          <img class="world-martu" src="${cast.pose('martu', 'dibuja')}" alt="" draggable="false">
-          <div class="world-pins" role="group" aria-label="Capítulos del sábado">
-            ${done.map((ch) => `
-              <button type="button" class="map-pin is-done" data-chapter="${ch.id}" ${place(ch)}
-                aria-label="Volver a jugar el capítulo ${ch.number}: ${ch.title}, ${ch.result.stars} de 3 estrellas">
-                <span class="stop-index" aria-hidden="true">${ch.number}</span>
-                <span class="stop-name" aria-hidden="true"><small>${ch.statusLabel}</small></span>
-              </button>`).join('')}
-            ${next && next.id !== 'cap7' ? `<span class="proximo" aria-hidden="true" style="left:${next.pin.x}%;top:${ZONAS[next.id].y / 10}%">?</span>` : ''}
-            ${current ? `
-              <button type="button" class="map-pin is-ready is-recommended" data-chapter="${current.id}" ${place(current)}
-                aria-label="Capítulo ${current.number}: ${current.title} (${current.time})">
-                <span class="stop-index" aria-hidden="true">${current.number}</span>
-                <span class="stop-name"><small>${current.time}</small>${current.title}</span>
-              </button>` : ''}
-          </div>
-        </div>
-      </div>
-
-      <header class="map-top">
-        <span class="map-stat" aria-label="${summary.totalStars} de ${summary.maxStars} estrellas">★ ${summary.totalStars}</span>
-        <div class="map-meta">
-          ${done.length ? '<button id="map-restart" class="map-toggle" type="button">Reiniciar</button>' : ''}
-          <button id="map-mode" class="map-toggle" type="button">Ver todo</button>
-          <button id="map-mute" class="map-icon-btn" type="button" aria-label="${muted ? 'Activar sonido' : 'Silenciar sonido'}" aria-pressed="${String(muted)}" title="Sonido (M)">${SONIDO}</button>
-        </div>
-      </header>
-
-      <footer class="map-footer">
-        <div class="map-cta-group">
-          <button type="button" id="map-play-rec" class="saga-btn-primary">
-            ${current
-              ? `<svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2 18 10 5 18Z"/></svg>${done.length ? 'Seguir' : 'Empezar'}`
-              : 'Sacar la foto de la familia'}
-          </button>
-        </div>
-      </footer>`
-
-    bindMapButtons()
-    mapLayer.querySelector('#map-play-rec').onclick = () => (current ? launchChapter(current.id) : launchPostal())
-    const restart = mapLayer.querySelector('#map-restart')
-    if (restart) restart.onclick = showRestart
-
-    // Sólo hay función cuando aparece algo nuevo: al empezar de cero o al terminar un capítulo.
-    const where = current?.id || 'final'
-    const isNew = ultimoVisto ? ultimoVisto !== where : !done.length
-    const before = ultimoVisto === 'final' ? null : ultimoVisto
-    paisaje = montarDescubrir(mapLayer, {
-      pintados: cards.filter((c) => c.completed || (c === current && !isNew)).map((c) => c.id),
-      actual: current?.id || null,
-      antes: before,
-      nuevo: isNew,
-      reducido: prefersReducedMotion(),
-    })
-    ultimoVisto = where
-    const scene = paisaje
-    const start = () => scene === paisaje && scene.empezar(() => audio.shine())
-    // Detrás de la portada nadie lo ve: se espera a que la levanten
-    if (!root.inert) start()
-    else {
-      const watch = new MutationObserver(() => {
-        if (root.inert) return
-        watch.disconnect()
-        start()
-      })
-      watch.observe(root, { attributes: true, attributeFilter: ['inert'] })
-      signal.addEventListener('abort', () => watch.disconnect())
-    }
-  }
-
-  function renderFreeMap() {
-    const vm = buildMapViewModel(session, availability, true)
-    const quote = pickSpotlightQuote(quoteIndex)
-    const quotePerson = ELENCO[quote.id]
-    const rec = vm.cards.find((c) => c.id === vm.recommendedId) || vm.cards[4]
-    const muted = audio.isMuted()
-    const bgStyle = mapBg ? `style="background-image:url('${mapBg}')"` : ''
-
-    const focusId = mapLayer.contains(document.activeElement) ? document.activeElement.id : ''
-    mapLayer.innerHTML = `
-      <div class="world-ambient" ${bgStyle} aria-hidden="true"></div>
-      <div class="world-stage">
-        <div class="world-board">
-          ${mapBg ? `<img class="world-art" src="${mapBg}" alt="Mapa ilustrado de Garincito">` : ''}
-          <div class="world-fireflies" aria-hidden="true">
-            <span></span><span></span><span></span><span></span><span></span>
-          </div>
-          <img class="world-martu" src="${cast.pose('martu', 'dibuja')}" alt="">
-          <div class="world-pins" role="group" aria-label="Capítulos del sábado">
-            ${vm.cards
-              .map((ch) => {
-                const suggested = ch.id === rec.id && ch.playable && !ch.completed
-                const hint = ch.completed ? ch.statusLabel : !ch.modReady ? 'En breve' : !ch.playable ? 'Bloqueado' : ch.time
-                const stateCls = ch.completed ? 'is-done' : ch.playable ? 'is-ready' : 'is-pending'
-                return `
-                <button
-                  type="button"
-                  class="map-pin ${stateCls}${suggested ? ' is-recommended' : ''}"
-                  ${ch.modReady && !ch.playable ? 'disabled' : ''}
-                  data-chapter="${ch.id}"
-                  style="left:${ch.pin.x}%;top:${ch.pin.y}%"
-                  aria-label="Capítulo ${ch.number}: ${ch.title} (${ch.time}) — ${ch.statusLabel}"
-                >
-                  <span class="stop-index" aria-hidden="true">${ch.number}</span>
-                  <span class="stop-name"><small>${hint}</small>${ch.title}</span>
-                </button>`
-              })
-              .join('')}
-          </div>
-        </div>
-      </div>
-
-      <header class="map-top">
-        <div class="map-brand">
-          <div class="map-title">Sábado <span>en Garincito</span></div>
-          <div class="map-sub">Operación Asado</div>
-        </div>
-        <div class="map-meta">
-          <span class="map-stat" aria-label="${vm.summary.totalStars} de ${vm.summary.maxStars} estrellas">★ ${vm.summary.totalStars}/${vm.summary.maxStars}</span>
-          <span class="map-stat">${vm.summary.completedCount}/${vm.summary.totalChapters} listos</span>
-          <button id="map-mode" class="map-toggle" type="button">De a uno</button>
-          <button id="map-mute" class="map-icon-btn" type="button" aria-label="${muted ? 'Activar sonido' : 'Silenciar sonido'}" aria-pressed="${String(muted)}" title="Sonido (M)">
-            ${SONIDO}
-          </button>
-        </div>
-      </header>
-
-      <footer class="map-footer">
-        <button type="button" id="map-quote-btn" class="map-quote" title="Otra frase de la familia">
-          <img src="${cast.portrait(quote.id)}" alt="${quotePerson?.name || ''}">
-          <div><strong>${quotePerson?.name || ''}:</strong> <span>${quote.text}</span></div>
-        </button>
-        <div class="map-cta-group">
-          <button type="button" id="map-play-rec" class="saga-btn-primary">
-            <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M5 2 18 10 5 18Z"/></svg>${vm.summary.allCompleted ? 'Rejugar' : vm.summary.completedCount ? 'Seguir' : 'Empezar'} · Cap. ${rec.number}
-          </button>
-          <button type="button" id="map-postal" class="saga-btn-secondary">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2z"/><circle cx="12" cy="13" r="4"/></svg>Postal
-          </button>
-        </div>
-      </footer>`
-
-    if (focusId) mapLayer.querySelector('#' + focusId)?.focus({ preventScroll: true })
-    bindMapButtons()
-    mapLayer.querySelector('#map-quote-btn').onclick = () => {
-      audio.unlock()
-      audio.mapClick()
-      quoteIndex = (quoteIndex + 1) % SPOTLIGHT_QUOTES.length
-      const next = pickSpotlightQuote(quoteIndex)
-      const btn = mapLayer.querySelector('#map-quote-btn')
-      const img = btn.querySelector('img')
-      img.src = cast.portrait(next.id)
-      img.alt = ELENCO[next.id].name
-      btn.querySelector('strong').textContent = img.alt + ':'
-      btn.querySelector('span').textContent = next.text
-    }
-    mapLayer.querySelector('#map-play-rec').onclick = () => launchChapter(rec.id)
-    mapLayer.querySelector('#map-postal').onclick = () => launchPostal()
-  }
-
   function syncMute() {
     const mute = mapLayer.querySelector('#map-mute')
     mute.setAttribute('aria-label', audio.isMuted() ? 'Activar sonido' : 'Silenciar sonido')

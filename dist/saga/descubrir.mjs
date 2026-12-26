@@ -1,83 +1,57 @@
 /**
- * El mapa que se descubre: arranca como una hoja en blanco y Martu lo va pintando, un capítulo por vez.
- * Una hoja (canvas) tapa la ilustración y cada garabato la borra; una cámara sigue al capítulo que toca.
- * Lo que se calcula sin navegador (zonas, garabatos, encuadre) es puro y se prueba en Node.
+ * El mapa que se descubre: la casa arranca en blanco, como una maqueta sin pintar, y cada nivel le da color
+ * a su rincón. Una capa (canvas) hace de pintura que falta; lo que se calcula sin navegador se prueba en Node.
  */
 
-/** En milésimas de la ilustración: centro y radios de lo que se pinta, y dónde se para Martu. */
-export const ZONAS = Object.freeze({
-  cap1: { x: 207, y: 290, rx: 165, ry: 270, martu: [355, 520] },
-  cap2: { x: 497, y: 255, rx: 150, ry: 245, martu: [640, 500] },
-  cap3: { x: 805, y: 285, rx: 185, ry: 265, martu: [655, 505] },
-  cap4: { x: 190, y: 705, rx: 165, ry: 270, martu: [345, 850] },
-  cap5: { x: 503, y: 690, rx: 185, ry: 275, martu: [335, 855] },
-  cap6: { x: 820, y: 700, rx: 175, ry: 250, martu: [660, 900] },
-  // Lo último es la hoja entera: con los crayones de Martu queda todo pintado
-  cap7: { x: 500, y: 500, rx: 800, ry: 800, martu: [640, 530], foco: [655, 500] },
+/** En porcentaje de la ilustración: dónde va el número, dónde se para Martu y cuánto se pinta alrededor. */
+export const NODOS = Object.freeze({
+  cap1: Object.freeze({ x: 41.4, y: 66.4, radio: 16, martu: [46.3, 63.5] }), // la entrada, con el carbón
+  cap2: Object.freeze({ x: 74.8, y: 43, radio: 17, martu: [79.5, 48] }), // la parrilla
+  cap3: Object.freeze({ x: 65.8, y: 41, radio: 15, martu: [61, 47] }), // la mesa larga
+  cap4: Object.freeze({ x: 61.5, y: 54, radio: 17, martu: [50.8, 62] }), // la mesa blanca de las mellis
+  cap5: Object.freeze({ x: 64.5, y: 68.5, radio: 18, martu: [74.5, 68] }), // el pasto, con la pelota
+  cap6: Object.freeze({ x: 43, y: 48.5, radio: 21, martu: [47, 56] }), // la cocina
+  cap7: Object.freeze({ x: 63.5, y: 88, radio: 90, martu: [59, 86] }), // la mesita donde dibuja Martu: queda todo pintado
 })
 
 const HOJA = { ancho: 1280, alto: 720 }
-const TRAZO = 58
-const ACERCA = 1.55
-const DURA = 1500
+const DURA = 1300
 
-/** Azar fijo: el garabato sale igual cada vez. */
-function azar(semilla) {
-  let s = semilla
-  return () => ((s = (s * 16807) % 2147483647) / 2147483647)
+/** Mancha de color de un capítulo entre 0 y 1, en píxeles de la hoja: centro y radio. */
+export function mancha(id, t = 1) {
+  const { x, y, radio } = NODOS[id]
+  return { x: x * HOJA.ancho / 100, y: y * HOJA.alto / 100, r: radio * HOJA.ancho / 100 * t }
 }
 
-/** Zigzag de crayón que cubre la zona, en píxeles de la hoja. */
-export function garabato(id) {
-  const z = ZONAS[id]
-  const r = azar(id.charCodeAt(3) * 977)
-  const cx = z.x * HOJA.ancho / 1000, cy = z.y * HOJA.alto / 1000
-  const rx = z.rx * HOJA.ancho / 1000, ry = z.ry * HOJA.alto / 1000
-  const puntos = []
-  let lado = 1
-  for (let y = -ry; y <= ry; y += TRAZO * .36) {
-    const medio = rx * Math.sqrt(Math.max(0, 1 - (y / ry) ** 2)) ** .55
-    puntos.push([cx + lado * medio * (.9 + r() * .16), cy + y - lado * medio * .1 + (r() - .5) * 8])
-    lado = -lado
+/** La ilustración sin pintar: se ve la forma, casi sin color. */
+function sinPintar(dibujo) {
+  const hoja = document.createElement('canvas')
+  hoja.width = HOJA.ancho
+  hoja.height = HOJA.alto
+  const g = hoja.getContext('2d')
+  const capa = (modo, relleno) => {
+    g.globalCompositeOperation = modo
+    g.fillStyle = relleno || '#000'
+    if (relleno) g.fillRect(0, 0, HOJA.ancho, HOJA.alto)
+    else g.drawImage(dibujo, 0, 0, HOJA.ancho, HOJA.alto)
   }
-  return puntos
+  capa('source-over')
+  capa('saturation', '#888') // sin color
+  capa('destination-in') // sólo donde hay casa
+  capa('source-atop', '#fffcf6c2') // y clarita, como arcilla
+  return hoja
 }
 
-/** Corrimiento de la cámara para centrar un punto (0 a 1) sin mostrar nunca fuera de la ilustración. */
-export function encuadre({ ancho, alto, tabla, zoom, x, y }) {
-  const tope = (v, max) => Math.min(Math.max(v, -max), max) || 0
-  return {
-    x: tope((.5 - x) * tabla.ancho * zoom, Math.max(0, (tabla.ancho * zoom - ancho) / 2 - 1)),
-    y: tope((.5 - y) * tabla.alto * zoom, Math.max(0, (tabla.alto * zoom - alto) / 2 - 1)),
-  }
-}
-
-function hojaEnBlanco(g) {
-  g.globalCompositeOperation = 'source-over'
-  g.fillStyle = '#f5ead0'
-  g.fillRect(0, 0, HOJA.ancho, HOJA.alto)
-  const r = azar(4242)
-  for (let i = 0; i < 5200; i++) {
-    g.fillStyle = r() > .5 ? '#fffaf0a0' : '#d9c39a55'
-    g.fillRect(r() * HOJA.ancho, r() * HOJA.alto, 1 + r() * 3, 1 + r() * 1.5)
-  }
-}
-
-/** Borra la hoja siguiendo el garabato entre dos momentos (0 a 1). */
-function pasarCrayon(g, puntos, desde, hasta) {
-  const n = puntos.length - 1
-  const en = (t) => {
-    const i = Math.min(n - 1, Math.floor(t * n)), f = t * n - i
-    return [0, 1].map((k) => puntos[i][k] + (puntos[i + 1][k] - puntos[i][k]) * f)
-  }
+function pintar(g, id, t = 1) {
+  const { x, y, r } = mancha(id, t)
+  if (!r) return
+  const borde = g.createRadialGradient(x, y, 0, x, y, r)
+  borde.addColorStop(0, '#000')
+  borde.addColorStop(.72, '#000')
+  borde.addColorStop(1, '#0000')
   g.globalCompositeOperation = 'destination-out'
-  g.lineWidth = TRAZO
-  g.lineCap = g.lineJoin = 'round'
-  g.beginPath()
-  g.moveTo(...en(desde))
-  for (let i = Math.floor(desde * n) + 1; i < hasta * n; i++) g.lineTo(...puntos[i])
-  g.lineTo(...en(hasta))
-  g.stroke()
+  g.fillStyle = borde
+  g.fillRect(x - r, y - r, r * 2, r * 2)
 }
 
 /**
@@ -86,112 +60,70 @@ function pasarCrayon(g, puntos, desde, hasta) {
  * - nuevo: el actual se pinta ahora, viniendo desde `antes` (null si es el primero).
  */
 export function montarDescubrir(capa, { pintados, actual, antes = null, nuevo = false, reducido = false }) {
-  const marco = capa.querySelector('.world-stage')
-  const tabla = capa.querySelector('.world-board')
   const hoja = capa.querySelector('.world-paper')
+  const dibujo = capa.querySelector('.world-art')
   const martu = capa.querySelector('.world-martu')
+  if (!dibujo?.decode) return { empezar() {}, destroy() {} }
   const g = hoja?.getContext?.('2d')
-  if (!g) return { empezar() {}, destroy() {} }
-
-  const oir = new AbortController()
-  const { signal } = oir
-  const zoom = actual ? ACERCA : 1
-  let camara = { x: .5, y: .5 }
-  let cuadro = 0
-
-  function mirar(x, y) {
-    const medida = { ancho: marco.clientWidth, alto: marco.clientHeight, tabla: { ancho: tabla.offsetWidth, alto: tabla.offsetHeight }, zoom }
-    if (!medida.tabla.ancho) return
-    const c = encuadre({ ...medida, x, y })
-    // Se guarda lo que de verdad quedó en el centro, para que arrastrar no acumule recorrido fuera del borde
-    camara = { x: .5 - c.x / (medida.tabla.ancho * zoom), y: .5 - c.y / (medida.tabla.alto * zoom) }
-    tabla.style.transform = `translate(${c.x}px,${c.y}px) scale(${zoom})`
-    // Un cartel ya jugado que queda debajo de los botones se esconde: si no, se pisan
-    for (const pin of tabla.querySelectorAll('.is-done')) {
-      const alto = medida.alto / 2 + c.y + (parseFloat(pin.style.top) / 100 - .5) * medida.tabla.alto * zoom
-      pin.classList.toggle('tapado', Boolean(actual) && (alto < 80 || alto > medida.alto - 84))
-    }
-  }
-  const foco = (id) => {
-    if (!id) return [.5, .5]
-    const z = ZONAS[id]
-    return (z.foco || [z.x, z.y + 60]).map((v) => v / 1000)
-  }
-  const pararse = (id) => {
-    const [x, y] = ZONAS[id || 'cap7'].martu
-    martu.style.left = x / 10 + '%'
-    martu.style.top = y / 10 + '%'
-  }
-
-  hoja.width = HOJA.ancho
-  hoja.height = HOJA.alto
-  tabla.style.setProperty('--chico', 1 / zoom)
-  hojaEnBlanco(g)
-  for (const id of pintados) pasarCrayon(g, garabato(id), 0, 1)
   const animar = nuevo && !reducido
-  const partida = animar ? antes || actual : actual
-  mirar(...foco(partida))
-  pararse(partida)
-  if (nuevo && !animar && actual) pasarCrayon(g, garabato(actual), 0, 1)
-  if (animar) capa.classList.add('va-a-pintar')
+  let cuadro = 0, vivo = true, arcilla = null
+  const pararse = (id) => {
+    if (!martu) return // con «Ver todo» no está
+    const [x, y] = NODOS[id || 'cap7'].martu
+    martu.style.left = x + '%'
+    martu.style.top = y + '%'
+  }
 
-  // Arrastrar para volver a mirar lo ya pintado. Un toque corto sigue siendo un toque.
-  let agarre = null, arrastro = false
-  marco.addEventListener('pointerdown', (e) => {
-    arrastro = false
-    agarre = { id: e.pointerId, x: e.clientX, y: e.clientY, camara }
-  }, { signal })
-  marco.addEventListener('pointermove', (e) => {
-    if (agarre?.id !== e.pointerId) return
-    const dx = e.clientX - agarre.x, dy = e.clientY - agarre.y
-    if (!arrastro && Math.hypot(dx, dy) < 9) return
-    if (!arrastro) marco.setPointerCapture?.(e.pointerId)
-    arrastro = true
-    capa.classList.remove('viaja')
-    mirar(agarre.camara.x - dx / (tabla.offsetWidth * zoom), agarre.camara.y - dy / (tabla.offsetHeight * zoom))
-  }, { signal })
-  for (const fin of ['pointerup', 'pointercancel']) marco.addEventListener(fin, () => { agarre = null }, { signal })
-  marco.addEventListener('click', (e) => {
-    if (!arrastro) return
-    arrastro = false
-    e.stopPropagation()
-    e.preventDefault()
-  }, { signal, capture: true })
-  // Con Tab, la cámara va hasta el cartel elegido
-  tabla.addEventListener('focusin', (e) => {
-    if (agarre) return // con el dedo no: si el mapa se corre a mitad del toque, el toque se pierde
-    const pin = e.target.closest?.('[data-chapter]')
-    if (pin?.matches(':focus-visible')) mirar(...foco(pin.dataset.chapter))
-  }, { signal })
-  window.addEventListener('resize', () => mirar(camara.x, camara.y), { signal })
+  if (g) {
+    hoja.width = HOJA.ancho
+    hoja.height = HOJA.alto
+  }
+  pararse(animar ? antes || actual : actual)
+  if (animar) capa.classList.add('va-a-pintar')
+  /** Todo lo ya pintado, más el nivel nuevo por la mitad (t de 0 a 1). */
+  const cubrir = (t = animar ? 0 : 1) => {
+    if (!actual) return g.clearRect(0, 0, HOJA.ancho, HOJA.alto) // sábado completo
+    g.globalCompositeOperation = 'copy'
+    g.drawImage(arcilla, 0, 0)
+    for (const id of pintados) pintar(g, id)
+    pintar(g, actual, t)
+  }
+  // Hasta que carga la ilustración no hay nada que tapar: se ven sólo los números
+  const lista = dibujo.decode().then(() => {
+    if (!vivo) return
+    if (g) {
+      arcilla = sinPintar(dibujo)
+      cubrir()
+    }
+    capa.classList.add('hoja-lista')
+  }, () => capa.classList.add('hoja-lista'))
 
   return {
-    /** Martu camina hasta el capítulo nuevo y lo pinta. */
+    /** Martu va hasta el nivel nuevo y le da color. */
     empezar(alPintar) {
       if (!animar) return
       capa.classList.remove('va-a-pintar')
-      void tabla.offsetWidth // fija el punto de partida antes de animar; si no, el viaje sale del mapa entero
+      void martu.offsetWidth // fija el punto de partida antes de animar
       capa.classList.add('viaja')
-      mirar(...foco(actual))
       pararse(actual)
-      if (!actual) return
+      if (!actual || !g) return
       alPintar?.()
-      const puntos = garabato(actual)
-      const espera = antes ? 550 : 250
-      let inicio = 0, hecho = 0
-      const paso = (ahora) => {
-        inicio ||= ahora
-        const t = Math.min(1, Math.max(0, (ahora - inicio - espera) / DURA))
-        if (t > hecho) pasarCrayon(g, puntos, hecho, t)
-        hecho = t
-        if (t < 1) cuadro = requestAnimationFrame(paso)
-      }
-      cuadro = requestAnimationFrame(paso)
+      lista.then(() => {
+        let inicio = 0
+        const paso = (ahora) => {
+          if (!vivo) return
+          inicio ||= ahora
+          const t = Math.min(1, Math.max(0, (ahora - inicio - (antes ? 550 : 200)) / DURA))
+          cubrir(1 - (1 - t) ** 3)
+          if (t < 1) cuadro = requestAnimationFrame(paso)
+        }
+        cuadro = requestAnimationFrame(paso)
+      })
     },
     destroy() {
+      vivo = false
       cancelAnimationFrame(cuadro)
-      oir.abort()
-      capa.classList.remove('viaja', 'va-a-pintar')
+      capa.classList.remove('viaja', 'va-a-pintar', 'hoja-lista')
     },
   }
 }
