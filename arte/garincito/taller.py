@@ -203,15 +203,15 @@ def copiar(grupo, donde, giro=0., escala=1.):
 
 # ---------- paredes y pisos
 
-LADRILLO = '#b9694a'
+LADRILLO = '#ab6243'
 
 
-def pared(origen, direccion, largo, alto, huecos=(), color=LADRILLO, z0=0., pieza=(.235, .062, .1)):
+def pared(origen, direccion, largo, alto, huecos=(), color=LADRILLO, mezcla='#b98f6c', z0=0., pieza=(.235, .062, .1)):
     """Pared de ladrillos sueltos. huecos: (desde, hasta, z desde, z hasta) en metros sobre la pared."""
     o, d = Vector(origen), Vector(direccion).normalized()
     ang = math.atan2(d.y, d.x)
     mat = material('ladrillo' + color, color, .85, variar=.3, ruido=.28, escala=9, relieve=.9)
-    junta = material('junta', '#b98f6c', .95, ruido=.15, escala=20, relieve=.8)
+    junta = material('junta' + mezcla, mezcla, .95, ruido=.15, escala=20, relieve=.8)
     L, H, E = pieza
     g = .014
     mallas = []
@@ -268,15 +268,15 @@ def _recortar(pol, a, b, c):
     return r
 
 
-def laja(x0, x1, y0, y1, paso=.42, colores=('#5f6f78', '#70808a', '#57646f', '#7d8784', '#667a80')):
+def laja(x0, x1, y0, y1, paso=.34, colores=('#55656f', '#647681', '#4c5a66', '#6f7c80', '#5a6f78')):
     """Piso de piedra laja: placas irregulares con junta clara."""
     caja((x1 - x0, y1 - y0, .04), ((x0 + x1) / 2, (y0 + y1) / 2, -.028),
          material('junta-laja', '#a9a392', .95, ruido=.12, escala=14, relieve=.6), 0)
     pts = []
     for i in range(int((x1 - x0) / paso) + 3):
         for j in range(int((y1 - y0) / paso) + 3):
-            pts.append((x0 + (i - 1 + (j % 2) / 2 + random.uniform(-.36, .36)) * paso,
-                        y0 + (j - 1 + random.uniform(-.36, .36)) * paso))
+            pts.append((x0 + (i - 1 + (j % 2) / 2 + random.uniform(-.5, .5)) * paso,
+                        y0 + (j - 1 + random.uniform(-.5, .5)) * paso))
     mats = [material('laja' + c, c, .55, variar=.16, ruido=.22, escala=3.5, relieve=.5) for c in colores]
     for p in pts:
         pol = [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
@@ -313,21 +313,21 @@ def _hojas(cantidad, forma, largo, ancho):
     return malla('hojas', v, f, True)
 
 
-def arbusto(mats, radio=.5, cantidad=2600, hoja=.075):
+def arbusto(mats, radio=.5, cantidad=14000, hoja=.038, centro='#3d6a22'):
     """Mata redonda, para copiar. Devuelve el grupo en el origen."""
     def forma():
         d = Vector([random.gauss(0, 1) for _ in range(3)]).normalized()
         r = radio * (1 + .13 * math.sin(d.x * 7 + d.z * 5) + .1 * math.sin(d.y * 9))
         return d * r * random.uniform(.82, 1), d
     partes = [objeto('mata', _hojas(cantidad // len(mats), forma, hoja, hoja * .3), m) for m in mats]
-    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=radio * .86)
+    bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=radio * .7)
     n = bpy.context.object
-    n.data.materials.append(material('sombra-mata', '#1d3a14', .9))
+    n.data.materials.append(material('centro' + centro, centro, .9))
     return agrupar([*partes, n])
 
 
-def verdes():
-    return [material('hoja' + c, c, .45, variar=.12, transl=.3) for c in ('#6a9f35', '#92c04a', '#4f8a2c')]
+def verdes(colores=('#7aa83a', '#a3c955', '#5c942f')):
+    return [material('hoja' + c, c, .45, variar=.12, transl=.3) for c in colores]
 
 
 def helecho(donde, escala=1., hojas=26, mat=None):
@@ -390,10 +390,68 @@ def pasto(x0, x1, y0, y1, densidad=130, libre=lambda x, y: True, alto=.075):
 
 # ---------- cosas de Garincito
 
+def trama(nombre, color):
+    """Red plástica de las sillas: trama fina, apenas translúcida."""
+    m = material(nombre, color, .55, variar=.08, transl=.22)
+    n, l = m.node_tree.nodes, m.node_tree.links
+    c = n.new('ShaderNodeTexCoord')
+    suma = n.new('ShaderNodeMath')
+    for k, eje in enumerate(('Y', 'Z')):
+        o = n.new('ShaderNodeTexWave')
+        o.bands_direction = eje
+        o.inputs['Scale'].default_value = 45
+        l.new(c.outputs['Object'], o.inputs['Vector'])
+        l.new(o.outputs['Fac'], suma.inputs[k])
+    b = n.new('ShaderNodeBump')
+    b.inputs['Strength'].default_value, b.inputs['Distance'].default_value = .35, .003
+    l.new(suma.outputs[0], b.inputs['Height'])
+    l.new(b.outputs[0], n['Principled BSDF'].inputs['Normal'])
+    return m
+
+
+def esculpir(objetos, mat, detalle=.006):
+    """Funde varias formas en una sola, como modelada en yeso."""
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in objetos:
+        o.select_set(True)
+        if o.type == 'CURVE':
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.convert(target='MESH')
+    bpy.context.view_layer.objects.active = objetos[0]
+    bpy.ops.object.join()
+    o = bpy.context.object
+    bpy.ops.object.transform_apply(location=False, rotation=True, scale=True)
+    m = o.modifiers.new('fundir', 'REMESH')
+    m.mode, m.voxel_size, m.use_smooth_shade = 'VOXEL', detalle, True
+    t = o.modifiers.new('alisar', 'SMOOTH')
+    t.factor, t.iterations = .5, 5
+    o.data.materials.clear()
+    o.data.materials.append(mat)
+    return o
+
+
+def colgante(donde, escala=1., largo=.4, guias=16):
+    """Potus: maceta de barro con guías de hojas que caen."""
+    x, y, z = donde
+    maceta(donde, escala, planta=False)
+    hojas = []
+    for _ in range(guias):
+        a, l = random.uniform(0, 6.3), random.uniform(.35, 1) * largo
+        for k in range(int(l / .028)):
+            t = k * .028
+            q = (.05 + min(t, .1)) * escala
+            hojas.append((Vector((q * math.cos(a) + random.gauss(0, .01), q * math.sin(a) + random.gauss(0, .01),
+                                  (.24 + .07 * math.sin(min(t * 16, 3.1))) * escala - max(0, t - .1))),
+                          Vector((math.cos(a), math.sin(a), -.35))))
+    it = iter(hojas)
+    objeto('potus', _hojas(len(hojas), lambda: next(it), .075 * escala, .027 * escala),
+           material('potus', '#8cc152', .35, variar=.1, transl=.35), donde)
+
+
 def silla_verde():
     """Silla de caño negro y tela verde. Mira hacia +x; devuelve el grupo para copiar."""
     cano = material('cano', '#23211f', .35, metal=.5)
-    tela = material('tela-verde', '#27a08c', .6, variar=.07, ruido=.06, escala=30, relieve=.25)
+    tela = trama('tela-verde', '#238d8c')
     perfil = [(.25, .40), (.23, .425), (.0, .405), (-.17, .40), (-.225, .44), (-.29, .70), (-.36, .98)]
     A = .245
     partes = []
@@ -477,26 +535,45 @@ def carteles():
         d.polygon([(W * a, H * b) for a, b in ((.2, .3), (.34, .25), (.5, .3), (.66, .25), (.8, .3), (.86, .55), (.72, .8),
                                              (.5, .9), (.28, .8), (.14, .55))], '#f7f5ea')
 
-    def sol(d, W, H):
-        for k in range(16):
-            a = k * math.pi / 8
-            d.line((W / 2, H * .36, W / 2 + W * .3 * math.cos(a), H * .36 + W * .3 * math.sin(a)), '#c2541d', 14)
-        r = W * .17
-        d.ellipse((W / 2 - r, H * .36 - r, W / 2 + r, H * .36 + r), '#e8791f')
+    def aguila(d, W, H):
+        ala = ((0, .3), (.07, .2), (.17, .13), (.3, .1), (.4, .13), (.33, .17), (.38, .2), (.3, .22), (.33, .26), (.25, .27), (.27, .31),
+               (.18, .32), (.1, .4), (.05, .46), (0, .47))
+        for lado in (-1, 1):
+            d.polygon([(W * (.5 + lado * a), H * b) for a, b in ala], '#4a3a1c')
+        d.polygon([(W * (.5 + a), H * b) for a, b in ((-.05, .44), (.05, .44), (.09, .55), (0, .52), (-.09, .55))], '#4a3a1c')
+        d.ellipse((W * .46, H * .17, W * .54, H * .28), '#4a3a1c')
+        d.polygon([(W * .53, H * .2), (W * .59, H * .235), (W * .53, H * .25)], '#4a3a1c')
+
+    def medallon(d, W, H):
+        d.ellipse((W * .1, H * .1, W * .9, H * .78), '#2f6b34')
+        d.ellipse((W * .15, H * .145, W * .85, H * .735), outline='#e7d331', width=8)
+
+    def guarda(d, W, H):
+        d.ellipse((W * .12, H * .27, W * .88, H * .73), '#e2a92c')
+
+    def islas(d, W, H):
+        oeste = ((-60.6, 51.35), (-60.2, 51.42), (-59.9, 51.28), (-59.45, 51.4), (-59.7, 51.6), (-59.9, 51.75), (-60.2, 52), (-60.4, 51.98),
+                 (-60.6, 52.2), (-61, 52.05), (-60.7, 51.9), (-60.95, 51.8), (-60.5, 51.65))
+        este = ((-59.2, 51.4), (-58.8, 51.45), (-58.3, 51.33), (-57.8, 51.55), (-57.75, 51.7), (-58.3, 51.85), (-58.9, 51.88),
+                (-58.7, 52.1), (-59.1, 52.35), (-59.3, 52.2), (-59.6, 52.3), (-59.4, 52), (-59.15, 51.85), (-59.3, 51.65), (-59, 51.6))
+        for isla in (oeste, este):
+            d.polygon([(W * (.5 + (x + 59.4) * .24), H * (.4 + (y - 51.82) * .6)) for x, y in isla], '#5b9bd0')
 
     return {
         'asados': (cartel('asados', .5, .3, '#20306e', '#e9a72c', [('La vida es una sucesión de', .15, .24, '#f7f0d8'),
                                                                    ('ASADOS', .34, .52, '#f2b632')], filete), .5, .3),
         'ruta': (cartel('ruta', .36, .4, '#1f4a37', '#f7f5ea', [('GARINCITO', .13, .14, '#f7f5ea'), ('RUTA', .12, .42, '#1c1c1c'),
                                                                 ('66', .3, .63, '#1c1c1c')], ruta), .36, .4),
-        'sol': (cartel('sol', .32, .42, '#f0cf2e', '#6d4a12', [('SÁBADO', .15, .74, '#6d2f12'),
-                                                               ('de sol y brasas', .08, .87, '#6d2f12')], sol), .32, .42),
-        'brasas': (cartel('brasas', .34, .4, '#e7d331', '#2e6a35', [('BUENAS', .16, .28, '#2e6a35'), ('BRASAS', .16, .5, '#2e6a35'),
-                                                                    ('siempre', .12, .72, '#b0431f')]), .34, .4),
+        'aguila': (cartel('aguila', .32, .42, '#ecd22f', '#6d4a12', [('SÁBADO', .13, .68, '#4a3a1c'), ('en Garincito', .085, .82, '#4a3a1c')],
+                          aguila), .32, .42),
+        'brasas': (cartel('brasas', .34, .42, '#e7d331', '#2e6a35', [('Buenas', .15, .36, '#f3e25a'), ('Brasas', .15, .52, '#f3e25a'),
+                                                                    ('siempre', .1, .87, '#2e6a35')], medallon), .34, .42),
+        'fuego': (cartel('fuego', .2, .26, '#6d3a1c', '#e2a92c', [('PRENDÉ', .12, .16, '#f0c84a'), ('EL', .14, .43, '#6d3a1c'),
+                                                                 ('FUEGO', .1, .57, '#6d3a1c'), ('TEMPRANO', .1, .85, '#f0c84a')], guarda), .2, .26),
         'oro': (cartel('oro', .48, .16, '#efe6c4', '#8a7a3a', [('El primer choripán', .3, .34, '#4a4326'),
                                                                ('es del asador', .3, .68, '#4a4326')]), .48, .16),
+        'malvinas': (cartel('malvinas', .36, .24, '#efeee2', '#a9805a', [('ISLAS MALVINAS', .13, .82, '#3f6f9c')], islas), .36, .24),
         'pan': (cartel('pan', .3, .2, '#f3d63a', '#5b3a12', [('HAY PAN', .32, .34, '#5b3a12'), ('casero', .3, .68, '#b0431f')]), .3, .2),
-        'amigos': (cartel('amigos', .36, .2, '#f2e3d6', '#a8324a', [('MESA', .3, .3, '#a8324a'), ('DE AMIGOS', .3, .68, '#a8324a')]), .36, .2),
     }
 
 
