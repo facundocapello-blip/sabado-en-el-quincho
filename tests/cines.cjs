@@ -21,7 +21,7 @@ async function entera(id){
       return {ancho:v.videoWidth,alto:v.videoHeight,dur:v.duration,muda:v.muted,aviso:document.querySelector('.cine-aviso').checkVisibility(),
         boton:[b.width,b.height],dentro:b.left>=0&&b.top>=0&&b.right<=innerWidth&&b.bottom<=innerHeight,encima:document.elementFromPoint(b.x+b.width/2,b.y+b.height/2).className}})
     assert.deepEqual([v.ancho,v.alto,v.muda,v.aviso,v.dentro,v.encima],[960,540,false,false,true,'cine-saltear'],id)
-    assert.ok(v.dur>15&&v.dur<22,`${id} dura ${v.dur}`)
+    assert.ok(v.dur>14&&v.dur<20,`${id} dura ${v.dur}`)
     assert.ok(v.boton.every(n=>n>=44),`${id}: botón chico ${v.boton}`)
     // Termina sola, sin tocar nada, y abre su capítulo
     await page.waitForFunction(()=>!document.querySelector('.cine'),null,{timeout:40000})

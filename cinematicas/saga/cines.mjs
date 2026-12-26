@@ -1,7 +1,7 @@
 /**
  * Las cinemáticas que dibuja Martu: un video corto antes de cada capítulo.
  * Nunca traban la partida: si el video falta, no arranca o se corta, se entra directo al capítulo.
- * Duran de 16 a 21 s y se graban fuera del repo; acá va la versión liviana (960×540).
+ * Duran de 15 a 18 s y se graban fuera del repo; acá va la versión liviana (960×540).
  */
 const TITULOS = Object.freeze({
   cap1: 'Falta el carbón',
