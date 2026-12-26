@@ -5,8 +5,8 @@
  * De atrás para adelante. Centésimas del alto de la escena: x (0 = centro), y de abajo, alto y desfase del movimiento.
  */
 const FAMILIA = [
-  ['kichi', -31.5, -3.0, 79.2, -1.6],
-  ['lale', -55.5, -3.0, 68.7, -1],
+  ['kichi', -30.5, -3.0, 79.7, -1.6],
+  ['lale', -53.5, -3.0, 72.7, -1],
   ['cepi', -72.0, -3.0, 64.6, 0],
   ['facu', 43.0, -3.0, 75.7, -1.2],
   ['mery', 69.0, -3.0, 66.8, -0.2],

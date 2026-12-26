@@ -16,7 +16,7 @@ W, H = 2340, 1458
 U = 10.8                                                # píxeles por centésima del alto de la portada
 # de atrás para adelante: dibujo en la portada <- lámina recortada, x, y del pie y alto, en centésimas del alto de la portada
 FIGURAS = {
-    'kichi': ('kichi-1-4', -31.5, -34.5, 110), 'lale': ('lale-1-4', -55.5, -45, 110), 'cepi': ('cepi-1-2', -72, -47, 108),
+    'kichi': ('kichi-1-4', -30.5, -34, 110), 'lale': ('lale-1-4', -53.5, -41, 110), 'cepi': ('cepi-1-2', -72, -47, 108),
     'facu': ('facu-nuevo', 43, -43, 115), 'mery': ('mery-1-4', 69, -43, 106), 'luisa': ('luisa-1-4', 18.5, -43, 107),
     'zelois': ('zelois-1-4', -11.5, -43, 110), 'lois': ('lois', 34, -2, 36), 'martu': ('martu-1-3', 2, -28, 70),
     'ema': ('ema-1-1', -60, -36, 74), 'valen': ('valen-1-2', 62, -36, 74),
