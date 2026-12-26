@@ -368,6 +368,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
 
   function startOver() {
     session.reset()
+    cines.olvidar()
     ultimoVisto = null
   }
 
