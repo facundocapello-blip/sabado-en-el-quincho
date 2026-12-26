@@ -43,6 +43,7 @@ async function recorrer(browser,op){
   const foto=async n=>CAPTURAS&&(fs.mkdirSync(CAPTURAS,{recursive:true}),await page.screenshot({path:path.join(CAPTURAS,`${op.ancho}-${n}.png`)}))
   await page.goto('https://quincho.test/')
   await page.locator('.portada.lista').waitFor()
+  await page.locator('.world-paper').waitFor({state:'attached'})
   if(!op.reducido)assert.equal(await pintado(page),0,'detrás de la portada, la hoja está en blanco')
   await page.locator('.portada button').click()
   await page.locator('.portada').waitFor({state:'detached'})
