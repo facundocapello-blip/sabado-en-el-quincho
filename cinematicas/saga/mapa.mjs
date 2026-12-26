@@ -50,7 +50,7 @@ const MAP_STYLE = `
 .saga-map button:focus-visible{outline:3px solid var(--tinta);outline-offset:3px}
 .saga-map .map-top{left:auto;right:max(14px,var(--side));top:max(12px,env(safe-area-inset-top))}
 .saga-map .map-meta{flex-wrap:nowrap;gap:8px}
-.saga-map .map-meta button{background:#fff;color:var(--tinta);border:0;box-shadow:none}
+.saga-map .map-meta button{background:#fff;color:var(--tinta);border:0;box-shadow:none;font-size:14px}
 .saga-map .map-panel{
   position:absolute;z-index:7;left:max(24px,var(--side),env(safe-area-inset-left));top:50%;translate:0 -50%;
   width:min(26vw,350px);display:grid;justify-items:start;gap:clamp(6px,1.8vh,16px)
