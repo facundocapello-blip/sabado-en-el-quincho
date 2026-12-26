@@ -109,7 +109,8 @@ async function probar(page,cap){
   await boton('mapa').click()
   await page.locator(`[data-chapter=${cap}]`).waitFor({state:'visible',timeout:2000})
   await sonido('running')
-  assert.match(await page.locator('.map-meta').innerText(),/★ 0\/21\s+0\/7 listos/)
+  assert.equal(await page.locator('.map-pin.is-done').count(),0)
+  assert.doesNotMatch(await page.locator('.map-panel').innerText(),/★/)
 }
 
 ;(async()=>{
