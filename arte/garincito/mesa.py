@@ -16,6 +16,10 @@ OJO, FOCO, HORIZONTE = (0, -2.48, 1.56), 660, .24
 ANCHO, LARGO, ALTO = 1.5, 2.6, .76           # mantel
 CASA, FONDO, BORDE = -1.95, 2.6, 2.1          # pared de la casa (x), pared de la parrilla (y), fin del piso (x)
 
+empezar()
+cam = camara(OJO, (0, 10, OJO[2]), FOCO)
+cam.data.shift_y = -(.5 - HORIZONTE) * 720 / 1280
+
 
 def en_pantalla(x, y, z):
     d = y - OJO[1]
@@ -50,7 +54,7 @@ def arrugar(m):
     l.new(r.outputs[0], n['Principled BSDF'].inputs['Normal'])
 
 
-def mantel():
+def mantel(ANCHO=ANCHO, LARGO=LARGO):
     """Tela de verdad: cae sobre la tabla y hace sus propios pliegues."""
     W, H = 1200, 1200
     im = np.full((H, W, 3), (206, 204, 198), np.float32)      # cuadrito fino azul, como el de la casa
@@ -326,9 +330,9 @@ def parrilla():
     maceta((1.62, 2.3, .96), 1.1)
 
 
-def galeria():
+def galeria(y0=-1.6):
     """Cielo raso de tablas, vigas, ventilador, bandera, toldo enrollado y postes."""
-    y0, y1 = -1.6, FONDO + .2
+    y1 = FONDO + .2
     x1 = BORDE + .45
     giro = math.atan(.155)
     tabla = madera('tablas', '#c67a38', 1)
@@ -338,8 +342,8 @@ def galeria():
         caja((w - .006, y1 - y0, .025), (x, (y0 + y1) / 2, techo(x) + .02), tabla, .004, (0, giro, 0))
     viga = madera('viga', '#bb6f32', 0)
     largo = (x1 - CASA) / math.cos(giro)
-    for k in range(7):
-        y = -1.1 + k * .6
+    for k in range(int((FONDO - .1 - y0) / .6)):
+        y = FONDO - .1 - k * .6
         xm = (CASA + x1) / 2
         caja((largo, .075, .15), (xm, y, techo(xm) - .07), viga, .01, (0, giro, 0))
     oscura = madera('viga-oscura', '#4b2c18', 1)
@@ -413,10 +417,7 @@ def mesa_de_adelante():
     caja((2.5, .62, .05), (.02, -LARGO / 2 - .335, ALTO), m, .008)
 
 
-def dibujar_mesa():
-    empezar()
-    cam = camara(OJO, (0, 10, OJO[2]), FOCO)
-    cam.data.shift_y = -(.5 - HORIZONTE) * 720 / 1280
+if __name__ == '__main__':
     mantel()
     casa()
     parrilla()
@@ -439,7 +440,3 @@ def dibujar_mesa():
         print('lugar %.3f %.3f' % en_pantalla(x, y, ALTO))
     dibujar(sys.argv[1], int(sys.argv[3]) if len(sys.argv) > 3 else 160, int(sys.argv[2]) if len(sys.argv) > 2 else 150,
             'AgX - Medium High Contrast')
-
-
-if __name__ == '__main__':
-    dibujar_mesa()
