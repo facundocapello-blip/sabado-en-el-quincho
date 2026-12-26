@@ -27,9 +27,9 @@ const CSS = `
 .portada .valen{scale:-1 1}
 .portada .comida{filter:brightness(.92) sepia(.12) drop-shadow(0 calc(.5*var(--u)) calc(.5*var(--u)) #3a0c0899)}
 .portada .mesa{left:0;bottom:0;height:calc(40*var(--u));width:max(100cqw,calc(216.7*var(--u)));max-width:none;translate:-50% 0}
-.portada h1{left:0;top:calc(2*var(--u));width:calc(53*var(--u));aspect-ratio:846/410;margin:0;translate:-50% 0}
+.portada h1{left:0;top:calc(2*var(--u));width:calc(53*var(--u));aspect-ratio:796/388;margin:0;translate:-50% 0}
 .portada h1 img{inset:0;width:100%;height:auto}
-.portada h1 .prendido{inset:auto;left:-7.09%;top:-14.63%;width:114.18%;max-width:none}
+.portada h1 .prendido{inset:auto;left:-7.54%;top:-15.46%;width:115.08%;max-width:none}
 .portada.lista h1 .prendido{animation:portadaPrende 2.2s ease-out .4s both}
 .portada button{left:0;bottom:max(calc(5*var(--u)),env(safe-area-inset-bottom));translate:-50% 0;display:flex;align-items:center;gap:.42em;min-height:max(44px,calc(11.5*var(--u)));padding:0 1.15em;border:0;border-radius:calc(2*var(--u));background:#17463a;color:#fff3d6;box-shadow:inset 0 0 0 calc(.45*var(--u)) #f0c065,0 calc(1.4*var(--u)) calc(2*var(--u)) #2a0505b0;font:400 max(18px,calc(6*var(--u)))/1 Lilita,sans-serif;white-space:nowrap;cursor:pointer}
 .portada button svg{position:static;width:.8em;height:.8em}
@@ -48,7 +48,7 @@ export function portadaHTML() {
   return `<div class="cuadro">
     <img class="fondo" src="saga/portada/fondo.webp" alt="">
     <div class="escena">
-      <h1><img src="saga/portada/titulo-off.webp" alt="Sábado en el quincho"><img class="prendido" src="saga/portada/titulo-on.webp" alt=""></h1>
+      <h1><img src="saga/portada/titulo-off.webp" alt="Sábado en Garincito"><img class="prendido" src="saga/portada/titulo-on.webp" alt=""></h1>
       ${DETRAS.map(persona).join('')}
       <img class="mesa" src="saga/portada/mesa.webp" alt="">
       ${COMIDA.map(([ruta, ...p]) => `<img class="comida" src="saga/props/${ruta}.webp" alt="" ${lugar(...p)}>`).join('')}

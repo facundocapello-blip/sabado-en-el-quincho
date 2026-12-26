@@ -804,7 +804,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     body.append(
       el('div', 'c2-kicker', { text: 'CAPÍTULO 2 · 11:45 · PARRILLA EN VIVO' }),
       el('h2', '', { text: 'Aplauso para el asador' }),
-      el('p', '', { text: 'Lale prende la parrilla del quincho. ¡Ayudalo a sacar los 4 cortes a punto sobre la tabla!' }),
+      el('p', '', { text: 'Lale prende la parrilla de Garincito. ¡Ayudalo a sacar los 4 cortes a punto sobre la tabla!' }),
     )
     const list = el('ol')
     const touch = Boolean(win.matchMedia?.('(pointer: coarse)').matches)
