@@ -1,4 +1,12 @@
-/** Banco procedural compartido: no hay descargas ni sonido antes del primer gesto. */
+/** Duración exacta del bucle, en segundos. Los graba arte/musica/rock.py en ./musica/. */
+const TEMAS = {
+  mapa: 56.949153, cap1: 46.666667, cap2: 51.428571, cap3: 45.0, cap4: 44.8, cap5: 43.636364, cap6: 49.655172, cap7: 46.451613,
+}
+const TEMA_DE = { map: 'mapa', postal: 'mapa' }
+const PAD = .25 // contexto grabado antes y después del bucle: cubre el relleno del mp3
+const VOLUMEN = .5
+
+/** Banco compartido: efectos por síntesis y un tema por juego. Nada suena ni se descarga antes del primer gesto. */
 export function createAudio() {
   const host = typeof window === 'undefined' ? null : window
   const AudioCtx = host?.AudioContext || host?.webkitAudioContext
@@ -7,6 +15,8 @@ export function createAudio() {
   const jitter = (amount = .025) => 1 + (2 * Math.random() - 1) * amount
   let ctx, master, noiseBuf, timer
   let muted = false, paused = false, disposed = false, scene = '', bar = 0
+  const cargas = new Map()
+  let musica = null, sinMusica = false
 
   function clearVoices() {
     clearTimeout(timer)
@@ -23,7 +33,70 @@ export function createAudio() {
     }
   }
 
+  function cargarTema(nombre) {
+    if (!cargas.has(nombre)) {
+      // Un tema abierto ocupa ~18 MB: en memoria quedan sólo el del mapa y el que suena.
+      for (const otro of cargas.keys()) if (otro !== 'mapa') cargas.delete(otro)
+      const carga = host.fetch(new URL(`./musica/${nombre}.mp3`, import.meta.url))
+        .then((r) => {
+          if (!r.ok) throw new Error(`musica/${nombre}: ${r.status}`)
+          return r.arrayBuffer()
+        })
+        // Con callbacks: Safari viejo no devuelve promesa.
+        .then((datos) => new Promise((ok, mal) => ctx.decodeAudioData(datos, ok, mal)))
+      carga.catch(() => cargas.delete(nombre))
+      cargas.set(nombre, carga)
+    }
+    return cargas.get(nombre)
+  }
+
+  function updateMusica() {
+    const nombre = TEMA_DE[scene] || (Object.hasOwn(TEMAS, scene) ? scene : null)
+    if (musica && musica.nombre !== nombre) {
+      const { source, gain } = musica
+      musica = null
+      const t = ctx.currentTime
+      gain.gain.cancelScheduledValues(t)
+      gain.gain.setTargetAtTime(0, t, .12)
+      source.onended = () => { source.disconnect(); gain.disconnect() }
+      source.stop(t + .7)
+    }
+    if (!nombre || musica || !host?.fetch) return
+    const puede = () => !muted && !paused && !disposed && ctx?.state === 'running'
+    if (!puede()) return
+    cargarTema(nombre).then((buffer) => {
+      // Mientras cargaba pudo cambiar la escena, la pausa o el silencio.
+      const actual = TEMA_DE[scene] || scene
+      if (musica || actual !== nombre || !puede()) return
+      sinMusica = false
+      const source = ctx.createBufferSource()
+      const gain = ctx.createGain()
+      const t = ctx.currentTime
+      source.buffer = buffer
+      source.loop = true
+      source.loopStart = PAD
+      source.loopEnd = PAD + TEMAS[nombre]
+      gain.gain.setValueAtTime(0, t)
+      gain.gain.setTargetAtTime(VOLUMEN, t, .15)
+      source.connect(gain)
+      gain.connect(master)
+      source.start(t, PAD)
+      musica = { nombre, source, gain }
+    }).catch(() => { sinMusica = true })
+  }
+
+  /** La música baja un momento para dejar oír el festejo, el error o el ladrido. */
+  function agachar(dur) {
+    if (!musica) return
+    const { gain } = musica.gain
+    const t = ctx.currentTime
+    gain.cancelScheduledValues(t)
+    gain.setTargetAtTime(VOLUMEN * .35, t, .04)
+    gain.setTargetAtTime(VOLUMEN, t + dur, .3)
+  }
+
   function updateAmbience() {
+    updateMusica()
     clearTimeout(timer)
     timer = null
     if (!scene || muted || paused || disposed || ctx?.state !== 'running') return
@@ -122,12 +195,12 @@ export function createAudio() {
   function playBar() {
     const r = ready('quincho', 2)
     if (!r || !scene) return
-    // Guitarra espaciada sobre el rumor del patio. En partida, sólo el rumor.
+    // Rumor del patio. La guitarra suelta queda de respaldo si el tema no cargó.
     const { c, t } = r
     const chords = [[196, 293.66, 392, 493.88], [164.81, 246.94, 329.63, 392],
       [130.81, 196, 329.63, 392], [146.83, 220, 293.66, 369.99]]
     noise(c, t, 550, .72, 1, .021, .26)
-    if (scene !== 'game') {
+    if (sinMusica && TEMA_DE[scene]) {
       const chord = chords[bar++ % chords.length]
       chord.forEach((f, i) => {
         const at = t + [0, .24, .48, .84][i]
@@ -180,6 +253,7 @@ export function createAudio() {
   function loisBark() {
     const r = ready('lois', .45)
     if (!r) return
+    agachar(.25)
     for(const off of [0, .105]) {
       const t0=r.t+off
       noise(r.c, t0, 540, 1.5, .086, .11)
@@ -190,6 +264,7 @@ export function createAudio() {
   function lose(reason) {
     const r = ready('lose', .25)
     if (!r) return
+    agachar(.5)
     if(reason==='lois')loisBark()
     tone(r.c, r.t, 392, 349.23, .14, 'triangle', .16)
     tone(r.c, r.t+.12, 329.63, 246.94, .22, 'triangle', .17)
@@ -231,6 +306,7 @@ export function createAudio() {
   function fanfare(stars=3) {
     const r = ready('fanfare', .35)
     if (!r) return
+    agachar(.8)
     const n=Math.min(3, Math.max(1, Math.round(Number(stars)||1)))
     const chord=n===3?[523.25, 659.25, 783.99, 1046.5]:n===2?[523.25, 659.25, 783.99]:[440, 523.25]
     chord.forEach((f, i)=>tone(r.c, r.t+i*.075, f, f, .28, 'triangle', .14, .008))
@@ -324,7 +400,8 @@ export function createAudio() {
       ctx.onstatechange = null
       master?.disconnect()
       ctx.close().catch(() => {})
-      ctx = master = noiseBuf = null
+      ctx = master = noiseBuf = musica = null
+      cargas.clear()
     }
   }
 
