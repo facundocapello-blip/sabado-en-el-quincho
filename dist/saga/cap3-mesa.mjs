@@ -30,8 +30,8 @@ const CSS = `
 .w4 .dish kbd{position:absolute;top:3px;left:5px;font:900 max(12px,.76em) Nuni,sans-serif;opacity:.85}
 .w4 button.slot{background:none;box-shadow:none!important;position:absolute;transform:translate(-50%,-50%);width:calc(10.4% * var(--size,1));aspect-ratio:1;min-height:44px;min-width:44px;overflow:visible;z-index:2}
 .w4 button.slot.shared{width:calc(9.6% * var(--size,1))}
-.w4 button.slot:not(.done):before{content:"";position:absolute;left:50%;top:54%;width:84%;height:56%;border-radius:50%;transform:translate(-50%,-50%);border:2px dashed #fff4d277;background:radial-gradient(ellipse,#fff4d222,transparent 72%);pointer-events:none;transition:opacity .18s,border-color .18s,background .18s}
-.w4 button.slot.eligible:not(.done):before{border:2.5px solid #ffe77dcc;background:radial-gradient(ellipse,#ffe46b44 0 46%,transparent 76%);box-shadow:0 0 12px #ffd44366;animation:m3-ring 1.35s ease-in-out infinite}
+.w4 button.slot:not(.done):before{content:"";position:absolute;left:50%;top:54%;width:84%;height:56%;border-radius:50%;transform:translate(-50%,-50%);border:2px dashed #fff4d2cc;box-shadow:0 0 0 1.5px #2d180f4d;background:radial-gradient(ellipse,#fff4d222,transparent 72%);pointer-events:none;transition:opacity .18s,border-color .18s,background .18s}
+.w4 button.slot.eligible:not(.done):before{border:2.5px solid #ffe77dcc;background:radial-gradient(ellipse,#ffe46b44 0 46%,transparent 76%);box-shadow:0 0 0 1.5px #2d180f59,0 0 12px #ffd44366;animation:m3-ring 1.35s ease-in-out infinite}
 .w4 button.slot.shared.eligible:not(.done):before{border-color:#8effc3dd;background:radial-gradient(ellipse,#4ef29c3a 0 46%,transparent 76%)}
 .w4 button.slot.partial:not(.done):before{opacity:.45;width:54%;height:38%;left:72%;top:22%}
 .w4 .request{position:absolute;z-index:4;display:grid;place-content:center;white-space:nowrap;background:#fff4d2f2;color:#49281f;border:2px solid #49281f;border-radius:14px;padding:.3em .5em;font-size:clamp(12px,2.15vh,16px);box-shadow:0 3px 0 #63301e80,0 6px 12px #33150944;opacity:.76;transform:scale(.92);transition:opacity .16s,transform .16s}
@@ -152,7 +152,7 @@ function setupTable({ win, surface, hud, cast, el, image, button, on, prop, posi
   const ripples = []
   const hearts = []
   const lights = [
-    { x: .273, y: .08, p: .2 }, { x: .557, y: .105, p: 1.4 }, { x: .574, y: .105, p: 2.7 },
+    { x: .273, y: .114, p: .2 }, { x: .557, y: .105, p: 1.4 }, { x: .574, y: .105, p: 2.7 },
     { x: .53, y: .362, p: .9 }, { x: .565, y: .358, p: 2.1 }, { x: .6, y: .362, p: 3.4 },
   ]
   const motes = Array.from({ length: 10 }, (_, i) => ({
