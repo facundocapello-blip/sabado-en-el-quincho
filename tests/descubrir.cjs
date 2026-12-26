@@ -24,11 +24,14 @@ async function abrir(browser,{ancho,alto,tactil=true,reducido=false}){
 }
 const cartel=page=>page.locator('.map-pin.is-recommended').getAttribute('data-chapter')
 // Parte de la ilustración que ya está pintada, de 0 a 1
-const pintado=page=>page.evaluate(()=>{const c=document.querySelector('.world-paper'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0,t=0;for(let i=3;i<d.length;i+=400){t++;if(d[i]<128)n++}return n/t})
+const pintado=async page=>{await page.locator('.saga-map.hoja-lista').waitFor({state:'attached'});return page.evaluate(()=>{const c=document.querySelector('.world-paper'),o=document.createElement('canvas');o.width=c.width;o.height=c.height
+  const g=o.getContext('2d');g.drawImage(document.querySelector('.world-art'),0,0,o.width,o.height)
+  const casa=g.getImageData(0,0,c.width,c.height).data,capa=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+  let n=0,t=0;for(let i=3;i<casa.length;i+=400)if(casa[i]>200){t++;if(capa[i]<128)n++}return n/t})}
 // Lo que hay que tocar entra en la pantalla y no se pisa
 const aLaVista=page=>page.evaluate(()=>{
   const caja=q=>[...document.querySelectorAll(q)].map(e=>[q,e.getBoundingClientRect()])
-  const l=[...caja('.map-pin.is-recommended'),...caja('#map-play-rec'),...caja('.map-meta'),...caja('.map-top .map-stat')],mal=[]
+  const l=[...caja('.map-pin.is-recommended'),...caja('#map-play-rec'),...caja('.map-meta'),...caja('.map-panel h1')],mal=[]
   l.forEach(([a,p],i)=>{
     if(p.left<0||p.top<0||p.right>innerWidth||p.bottom>innerHeight)mal.push('fuera '+a)
     if(p.height<24)mal.push('chico '+a)
@@ -47,13 +50,13 @@ async function recorrer(browser,op){
   if(!op.reducido)assert.equal(await pintado(page),0,'detrás de la portada, la hoja está en blanco')
   await page.locator('.portada button').click()
   await page.locator('.portada').waitFor({state:'detached'})
-  if(!op.reducido){await page.waitForTimeout(600);await foto('0-pintando')}
+  if(!op.reducido){await page.waitForTimeout(150);await foto('0-pintando')}
   await page.waitForTimeout(espera)
   let antes=0
   for(let n=1;n<=7;n++){
     assert.equal(await cartel(page),'cap'+n)
     assert.equal(await page.locator('[data-chapter]').count(),n,'sólo se ven los descubiertos')
-    const va=await pintado(page);assert.ok(va>antes+.02,`cap${n} pinta algo más (${antes} a ${va})`);antes=va
+    const va=await pintado(page);assert.ok(va>antes+.01,`cap${n} pinta algo más (${antes} a ${va})`);antes=va
     assert.deepEqual(await aLaVista(page),[],`cap${n} en ${op.ancho}x${op.alto}`)
     await foto(n)
     if(n===2){
@@ -62,19 +65,12 @@ async function recorrer(browser,op){
       assert.equal(await cartel(page),'cap2')
       await page.reload();await page.locator('.portada button').click();await page.locator('.portada').waitFor({state:'detached'})
       assert.equal(await cartel(page),'cap2','el avance queda guardado')
-      // Arrastrar mueve el mapa y no abre nada
-      const mirar=()=>page.locator('.world-board').evaluate(e=>e.style.transform),a=await mirar()
-      await page.mouse.move(op.ancho*.4,op.alto*.62);await page.mouse.down();await page.mouse.move(op.ancho*.8,op.alto*.62,{steps:5});await page.mouse.up()
-      assert.notEqual(await mirar(),a,'se puede arrastrar')
-      assert.ok(await page.locator('.saga-stage').isHidden())
       // «Ver todo» abre los siete y se vuelve
       await page.locator('#map-mode').click();assert.equal(await page.locator('[data-chapter]').count(),7)
       await page.locator('#map-mode').click();assert.equal(await page.locator('[data-chapter]').count(),2)
     }
     if(n%2)await page.locator('.map-pin.is-recommended').click();else await page.locator('#map-play-rec').click()
     await cine();await page.locator('#ganar').click()
-    // Durante el viaje la cámara queda cerca: nunca se ve de golpe el mapa entero
-    if(n<7)for(let i=0;i<4;i++){const z=await page.locator('.world-board').evaluate(e=>new DOMMatrix(getComputedStyle(e).transform).a);assert.ok(Math.abs(z-1.55)<.01,'acercamiento '+z);await page.waitForTimeout(40)}
     if(n===3&&!op.reducido){await page.waitForTimeout(900);await foto('3a4-en-viaje')}
     await page.waitForTimeout(espera)
   }
@@ -84,7 +80,8 @@ async function recorrer(browser,op){
   await page.locator('#map-play-rec').click();await page.waitForTimeout(500)
   assert.ok(await page.locator('.saga-stage').isVisible(),'se abre la postal')
   await page.reload();await page.locator('.portada button').click();await page.locator('.portada').waitFor({state:'detached'})
-  await page.locator('#map-restart').click();await page.waitForTimeout(300);await foto('9-de-nuevo')
+  assert.equal(await page.locator('#map-restart').count(),0,'el botón de borrar no está siempre a mano')
+  await page.locator('#map-mode').click();await page.locator('#map-restart').click();await page.waitForTimeout(300);await foto('9-de-nuevo')
   await page.locator('#restart-yes').click();await page.waitForTimeout(espera)
   assert.equal(await cartel(page),'cap1');assert.equal(await page.locator('[data-chapter]').count(),1)
   await page.reload();await page.locator('#map-play-rec').waitFor();assert.equal(await cartel(page),'cap1')

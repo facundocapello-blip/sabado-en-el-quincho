@@ -274,7 +274,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   }
 
   // ---------- Construcción DOM ----------
-  const root = el('div', `c2${reduce ? ' c2--rm' : ''}`, { role: 'region', 'aria-label': 'Capítulo 2: Aplauso para el asador' })
+  const root = el('div', `c2${reduce ? ' c2--rm' : ''}`, { role: 'region', 'aria-label': 'Capítulo 2: Asado' })
   const style = el('style', '', { text: CSS })
   const ambient = el('div', 'c2-ambient', { 'aria-hidden': 'true' })
   const stage = el('div', 'c2-stage')
@@ -349,7 +349,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   // HUD superior
   const hud = el('div', 'c2-hud')
   const backBtn = el('button', 'c2-btn c2-icon', { type: 'button', 'data-act': 'back', 'aria-label': 'Volver al mapa del sábado', html: ICON_BACK })
-  const title = el('div', 'c2-title', { html: '<small>11:45</small>Aplauso para el asador' })
+  const title = el('div', 'c2-title', { html: '<small>11:45</small>Asado' })
   const clock = el('div', 'c2-clock', { 'aria-hidden': 'true', text: 'Listo' })
   const muteBtn = el('button', 'c2-btn c2-icon', { type: 'button', 'data-act': 'mute' })
 
@@ -803,7 +803,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const body = el('div')
     body.append(
       el('div', 'c2-kicker', { text: 'CAPÍTULO 2 · 11:45 · PARRILLA EN VIVO' }),
-      el('h2', '', { text: 'Aplauso para el asador' }),
+      el('h2', '', { text: 'Asado' }),
       el('p', '', { text: 'Lale prende la parrilla de Garincito. ¡Ayudalo a sacar los 4 cortes a punto sobre la tabla!' }),
     )
     const list = el('ol')
