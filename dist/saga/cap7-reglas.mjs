@@ -38,7 +38,7 @@ export const DIBUJOS = Object.freeze([
     ],
   },
   {
-    id: 'quincho', nombre: 'el quincho', pide: 'lale', frase: '¡Ahora el quincho, con la mesa y todo!',
+    id: 'quincho', nombre: 'Garincito', pide: 'lale', frase: '¡Ahora Garincito, con la mesa y todo!',
     trazos: [
       [[-0.92, -0.08], [0, -0.82], [0.92, -0.08], [-0.92, -0.08]],
       [[-0.68, -0.08], [-0.68, 0.84]],

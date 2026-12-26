@@ -1,10 +1,11 @@
-# AGENTS · Sábado en el quincho
+# AGENTS · Sábado en Garincito
 
 > **Continuidad entre IA (obligatorio):** seguir `C:\Users\fcapello\work\PROTOCOLO-IA.md` (copia en `docs/PROTOCOLO-IA.md`).
 > Antes de tocar código, leer este archivo y el bloque **«Continuidad»** de `ESTADO.md`.
 
 ## Producto y límites
 - **Juego:** web 3D en pantalla completa (PlayCanvas + GLB en `dist/`), para escritorio y celular horizontal.
+- **Nombre del lugar:** se llama **Garincito**, sin artículo («en Garincito», «la parrilla de Garincito»). Ningún texto ni dibujo que vea el jugador dice «quincho»; sí quedan así la dirección web, el repositorio y los nombres internos.
 - **Primera misión:** llevar la tabla de asado de la parrilla a la mesa por una de dos rutas (atajo o lado de la tele), con revancha inmediata donde Lois cambia de lado.
 - **Límites cerrados:** miniaturas estilizadas inspiradas en la familia (en distribución privada; cualquier foto de referencia queda fuera del repositorio y solo se versionan los modelos estilizados y sus scripts), una sola acción contextual (`#action` / tecla `E`), sin cuentas ni persistencia.
 - **Conservar lo que funciona:** la etiqueta `entrega-1` (`cd93606`) es el punto de vuelta verificado de la V1.

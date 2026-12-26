@@ -105,10 +105,10 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
   const wrap = document.createElement('div')
   wrap.className = 'cap5-root'
   wrap.innerHTML = `
-<canvas id="mundo" aria-label="El quincho en 3D. Llevá la tabla de la parrilla a la mesa."></canvas>
+<canvas id="mundo" aria-label="Garincito en 3D. Llevá la tabla de la parrilla a la mesa."></canvas>
 <div class="cap5-luz" aria-hidden="true"></div>
 <main id="hud" hidden>
-  <h1>Sábado <span>en el quincho</span></h1>
+  <h1>Sábado <span>en Garincito</span></h1>
   <div id="task" role="status"><img class="task-avatar" alt="Facu"><span id="objective"></span><span id="clock" aria-hidden="true"></span></div>
   <div id="top-controls">
     <button id="back-map" aria-label="Volver al Mapa del Sábado" title="Volver al Mapa"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
@@ -405,8 +405,8 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
         const bothDone = completedRoutes.has('atajo') && completedRoutes.has('tele')
         const winDesc = bothDone
           ? route === 'atajo'
-            ? '¡Llegaste por el atajo y ya completaste los dos caminos del quincho!'
-            : '¡Llegaste por la tele y ya completaste los dos caminos del quincho!'
+            ? '¡Llegaste por el atajo y ya completaste los dos caminos de Garincito!'
+            : '¡Llegaste por la tele y ya completaste los dos caminos de Garincito!'
           : route === 'atajo'
             ? '¡Atajo listo! ¿Te animás a pasar por la tele en la revancha?'
             : '¡Llegaste por la tele! Te falta el atajo, cuando Lois lo deje.'
@@ -577,7 +577,7 @@ export function mountChapter({ container, audio: sharedAudio, cast: sharedCast, 
     } catch (error) {
       if (destroyed) return
       console.error(error)
-      boot.textContent = error.message.includes('WebGL') ? error.message : 'No cargó el quincho. Volvé a abrir el juego.'
+      boot.textContent = error.message.includes('WebGL') ? error.message : 'No cargó Garincito. Volvé a abrir el juego.'
     }
   })()
 
