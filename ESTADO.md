@@ -2,6 +2,7 @@
 
 ## Continuidad
 
+- **26/12 · Claude Code (Opus 5.6):** Cap. 5 más nítido en pantallas de alta densidad (`dist/calidad.mjs`: tope de 1,7 a 2,5 píxeles por punto y baja de calidad automática si el equipo no llega a unos 50 cuadros por segundo), publicado en las cuatro copias con el OK de Facundo. Vuelta atrás: `git revert` de este cambio. Prueba: `node --test tests/calidad.mjs`
 - **26/12 · Claude Code (Opus 5.6):** el lugar se llama **Garincito** (pedido de Facundo): cambian el título, los textos, la postal y el cartel con lamparitas de la portada (`arte/portada.py`). La dirección web, el repositorio y los nombres internos quedan igual. Vuelta atrás: `git revert` de este cambio
 - **24/12 · Claude Code (Opus 5.6):** portada «La mesa larga» (`dist/saga/portada.mjs`, arte en `arte/portada.py`), elegida por Facundo entre tres y publicada en las cuatro copias con su OK. Se carga desde `dist/index.html`, sin tocar el mapa; `?mapa` la saltea (lo usan las pruebas). Vuelta atrás de la principal: etiqueta `estable-20261224j`. Prueba: `node tests/portada.cjs`
 - **24/12 · Claude Code (Opus 5.6):** Cap. 7 «Los crayones de Martu» (`dist/saga/cap7-dibujo.mjs`), publicado en las cuatro copias con el OK de Facundo. Vuelta atrás: etiqueta `estable-20261224i`. Las copias con cinemáticas entran al capítulo sin escena previa hasta que exista la suya. Prueba: `node tests/crayones.cjs [escritorio|movil|chico]`
