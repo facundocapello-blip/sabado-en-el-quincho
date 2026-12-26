@@ -603,7 +603,7 @@ test('postal: el modelo de un sábado completo trae estrellas, siete medallas y 
   assert.equal(m.starsText, '13/21')
   assert.equal(m.medals.length, 7)
   assert.deepEqual(m.medals.map((x) => x.number), [1, 2, 3, 4, 5, 6, 7])
-  assert.deepEqual(m.medals[1], { id: 'cap2', number: 2, time: '11:45', title: 'Aplauso para el asador', completed: true, stars: 2, medal: 'Aplauso para el asador' })
+  assert.deepEqual(m.medals[1], { id: 'cap2', number: 2, time: '11:45', title: 'Asado', completed: true, stars: 2, medal: 'Aplauso para el asador' })
   assert.deepEqual(m.quotes.map((q) => q.text), ['«¿Comiste, Luisa?»', '«¡Hay que compartir!»'])
   assert.equal(m.quotes[0].who, 'Ze Lois')
   assert.equal(m.fileName, 'sabado-en-garincito-postal.png')
@@ -618,7 +618,7 @@ test('postal: sacada antes de tiempo muestra los capítulos que faltan sin inven
   assert.equal(m.starsText, '3/21')
   assert.equal(m.headline, 'Vamos 1 de 7')
   assert.deepEqual(m.medals.filter((x) => x.completed).map((x) => x.id), ['cap6'])
-  assert.deepEqual(m.medals[0], { id: 'cap1', number: 1, time: '10:30', title: '¡Falta el carbón!', completed: false, stars: 0, medal: 'Falta jugar' })
+  assert.deepEqual(m.medals[0], { id: 'cap1', number: 1, time: '10:30', title: 'Compras', completed: false, stars: 0, medal: 'Falta jugar' })
 })
 
 test('postal: las 21 estrellas tienen su propio titular y una sesión vacía no rompe', async () => {

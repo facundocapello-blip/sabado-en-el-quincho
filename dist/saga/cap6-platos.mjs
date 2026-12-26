@@ -275,7 +275,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   const pairReady = (prop) => spriteReady(PROPS[prop].dirty) && spriteReady(PROPS[prop].clean)
 
   // ---------- Construcción DOM ----------
-  const root = el('div', `c6${reduce ? ' c6--rm' : ''}`, { role: 'region', 'aria-label': 'Capítulo 6: ¿Quién lava los platos?' })
+  const root = el('div', `c6${reduce ? ' c6--rm' : ''}`, { role: 'region', 'aria-label': 'Capítulo 6: ¿Quién lava?' })
   const stage = el('div', 'c6-stage')
   const board = el('div', 'c6-board')
   const canvas = el('canvas', 'c6-canvas', { 'aria-hidden': 'true' })
@@ -317,7 +317,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   const backBtn = el('button', 'c6-btn c6-icon', { type: 'button', 'data-act': 'back', 'aria-label': 'Volver al mapa del sábado', html: ICON_BACK })
   const clock = el('div', 'c6-clock', { 'aria-hidden': 'true' })
   const muteBtn = el('button', 'c6-btn c6-icon', { type: 'button', 'data-act': 'mute' })
-  const title = el('div', 'c6-title', { html: '<small>15:30</small>¿Quién lava los platos?' })
+  const title = el('div', 'c6-title', { html: '<small>15:30</small>¿Quién lava?' })
 
   const overlay = el('div', 'c6-overlay')
   const live = el('div', 'c6-sr', { 'aria-live': 'polite' })
@@ -772,7 +772,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     const start = button('start', '¡A la bacha!', true, startPlay)
     showCard(cast.pose('cepi', 'talk'), [
       el('div', 'c6-kicker', { text: 'CAPÍTULO 6 · 15:30 · SOBREMESA' }),
-      el('h2', '', { text: '¿Quién lava los platos?' }),
+      el('h2', '', { text: '¿Quién lava?' }),
       el('p', '', { text: 'Todos miran para otro lado. Cepi ya agarró la esponja: ¡dale una mano!' }),
       list,
       actionRow(start),
