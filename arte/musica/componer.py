@@ -1,4 +1,4 @@
-"""Compone y graba los temas de la saga. Todo es propio: no usa servicios ni melodías ajenas.
+"""Versión criolla de los temas de la saga (la del juego es rock.py). Todo es propio: no usa servicios ni melodías ajenas.
 
 Requiere: pip install mido numpy · fluidsynth · ffmpeg · FluidR3_GM.sf2 (licencia MIT).
 Uso: python3 arte/musica/componer.py [mapa cap1 ...]   →  dist/musica/<tema>.mp3
@@ -47,6 +47,7 @@ class Tema:
         self.escala = sorted({NOTAS[x] for x in escala.split()})
         self.canales, self.notas, self.armonia, self.rng = {}, [], [], random.Random(nombre)
         self.compas = 0
+        self.bateria = 0  # kit General MIDI
 
     def canal(self, clave, programa, vol=90, pan=64):
         c = len(self.canales)
@@ -123,6 +124,7 @@ class Tema:
                    (0, 0, mido.Message('control_change', channel=ch, control=7, value=vol)),
                    (0, 0, mido.Message('control_change', channel=ch, control=10, value=pan))]
         ev.append((0, 0, mido.Message('control_change', channel=9, control=7, value=88)))
+        ev.append((0, 0, mido.Message('program_change', channel=9, program=self.bateria)))
         for vuelta in range(3):
             for clave, t, d, p, v in self.notas:
                 ch = 9 if clave == 'perc' else self.canales[clave][0]
@@ -385,9 +387,9 @@ def cap7():
 TEMAS = {f.__name__: f for f in (mapa, cap1, cap2, cap3, cap4, cap5, cap6, cap7)}
 
 
-def main():
+def main(temas=TEMAS):
     with ThreadPoolExecutor(3) as ex:
-        for nombre, dur in ex.map(lambda n: TEMAS[n]().grabar(), sys.argv[1:] or TEMAS):
+        for nombre, dur in ex.map(lambda n: temas[n]().grabar(), sys.argv[1:] or temas):
             print(f'{nombre}: {dur:.6f}')
 
 

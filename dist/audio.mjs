@@ -1,6 +1,6 @@
-/** Duración exacta del bucle, en segundos. Los graba arte/musica/componer.py en ./musica/. */
+/** Duración exacta del bucle, en segundos. Los graba arte/musica/rock.py en ./musica/. */
 const TEMAS = {
-  mapa: 48, cap1: 46.08, cap2: 48, cap3: 50.086957, cap4: 42.666667, cap5: 52.363636, cap6: 45.176471, cap7: 55.384615,
+  mapa: 56.949153, cap1: 46.666667, cap2: 51.428571, cap3: 45.0, cap4: 44.8, cap5: 43.636364, cap6: 49.655172, cap7: 46.451613,
 }
 const TEMA_DE = { map: 'mapa', postal: 'mapa' }
 const PAD = .25 // contexto grabado antes y después del bucle: cubre el relleno del mp3

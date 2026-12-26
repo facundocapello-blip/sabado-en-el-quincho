@@ -29,9 +29,9 @@ const {abrir}=require('./partida.cjs')
   await page.waitForTimeout(500)
   assert.deepEqual(pedidos,[],'no descarga música antes del primer gesto')
   await page.click('.portada button')
-  await espera(48);console.log('portada: con «Jugar» arranca el tema del mapa')
+  await espera(56.95);console.log('portada: con «Jugar» arranca el tema del mapa')
   await page.waitForFunction(()=>!document.querySelector('.portada'))
-  const DUR={cap1:46.08,cap2:48,cap3:50.09,cap4:42.67,cap5:52.36,cap6:45.18,cap7:55.38}
+  const DUR={cap1:46.67,cap2:51.43,cap3:45.00,cap4:44.80,cap5:43.64,cap6:49.66,cap7:46.45}
   for(const [id,dur] of Object.entries(DUR)){
     if(!await page.locator(`[data-chapter="${id}"]`).count())continue
     await page.click(`[data-chapter="${id}"]`)
@@ -43,7 +43,7 @@ const {abrir}=require('./partida.cjs')
       await page.click('#back-map')
     }else await page.keyboard.press('Escape')
     await page.waitForFunction(()=>document.querySelector('.saga-stage').hidden)
-    await espera(48);console.log(`${id}: suena su tema y al salir vuelve el del mapa`)
+    await espera(56.95);console.log(`${id}: suena su tema y al salir vuelve el del mapa`)
   }
   // El archivo alcanza para el bucle más el contexto de los dos lados
   assert.ok(await page.evaluate(()=>window.__temas.every(t=>t.total>=t.dur+.45)))
@@ -53,7 +53,7 @@ const {abrir}=require('./partida.cjs')
   await page.click('[data-chapter="cap3"]');await page.waitForTimeout(700)
   assert.equal(pedidos.length,n,'en silencio no descarga')
   await page.click('.saga-stage [aria-label="Activar sonido"]')
-  await espera(50.09);console.log('silencio: no descarga, y al activar el sonido suena el tema del juego')
+  await espera(45.00);console.log('silencio: no descarga, y al activar el sonido suena el tema del juego')
   assert.deepEqual(errores.filter(e=>!e.includes('GPU stall')),[])
   await browser.close()
   console.log('OK')
