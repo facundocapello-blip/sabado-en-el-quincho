@@ -207,9 +207,9 @@ export async function loadChapterModule(modulePath, importer = (p) => import(p))
 
 /**
  * Estado de sesión en memoria de la campaña «Operación Asado».
- * Sin cuentas ni localStorage obligatorio.
+ * Sin cuentas ni localStorage obligatorio: `guardado` ({ leer, guardar }) es opcional.
  */
-export function createSession() {
+export function createSession(guardado = null) {
   const results = new Map()
   const flags = {}
   let currentId = CHAPTERS[0].id
@@ -232,6 +232,7 @@ export function createSession() {
       : { ...clean, plays: 1 }
     results.set(chapterId, best)
     Object.assign(flags, best.flags)
+    guardar()
 
     const idx = CHAPTERS.findIndex((c) => c.id === chapterId)
     if (idx >= 0 && idx + 1 < CHAPTERS.length) {
@@ -285,6 +286,23 @@ export function createSession() {
     results.clear()
     for (const k of Object.keys(flags)) delete flags[k]
     currentId = CHAPTERS[0].id
+    guardar()
+  }
+
+  function guardar() {
+    guardado?.guardar(Object.fromEntries(results))
+  }
+
+  // Lo guardado se revisa igual que un resultado nuevo: puede estar viejo o roto
+  const previo = guardado?.leer()
+  if (previo && typeof previo === 'object') {
+    for (const ch of CHAPTERS) {
+      const r = previo[ch.id]
+      if (!r || typeof r !== 'object') continue
+      results.set(ch.id, { ...normalizeResult(r), plays: Number(r.plays) || 1 })
+      Object.assign(flags, results.get(ch.id).flags)
+      currentId = CHAPTERS[Math.min(CHAPTERS.indexOf(ch) + 1, CHAPTERS.length - 1)].id
+    }
   }
 
   return {

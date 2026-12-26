@@ -199,9 +199,6 @@ async function principal(){
       await pausa(page,500)
       await letra(page,`${tamano} mapa en campaña`)
       await foto(page,`${tamano}-mapa-2-campana`)
-      await page.locator('#map-postal').tap()
-      await tarjeta(page,`${tamano} mapa postal en campaña`,true)
-      await foto(page,`${tamano}-mapa-2-postal-cerrada`)
       await context.close()
       // las dos tarjetas del mapa solo salen si falta un módulo
       for(const [ausente,boton,nombre] of [['/saga/cap1-compras.mjs','[data-chapter=cap1]','en breve'],['/saga/postal.mjs','#map-postal','postal sin foto']]){

@@ -2,6 +2,7 @@
 
 ## Continuidad
 
+- **26/12 · Claude Code (Opus 5.6):** el mapa se descubre de a un capítulo (`dist/saga/descubrir.mjs`): arranca como una hoja en blanco y Martu pinta el lugar que sigue. «Ver todo» abre los siete, igual que entrar con `?mapa`; el avance queda guardado en el teléfono y «Reiniciar» lo borra. Prueba: `node tests/descubrir.cjs`
 - **26/12 · Claude Code (Opus 5.6):** música propia, rock electrónico alegre, para el mapa y los siete capítulos (`dist/musica/`, se graba con `arte/musica/rock.py`; versión criolla anterior en `arte/musica/componer.py`), publicada en las cuatro copias con el OK de Facundo. Vuelta atrás: `git revert` de este cambio (antes: `b5ba07b`). Prueba: `node tests/musica.cjs`
 - **26/12 · Claude Code (Opus 5.6):** Cap. 5 más nítido en pantallas de alta densidad (`dist/calidad.mjs`: tope de 1,7 a 2,5 píxeles por punto y baja de calidad automática si el equipo no llega a unos 50 cuadros por segundo), publicado en las cuatro copias con el OK de Facundo. Vuelta atrás: `git revert` de este cambio. Prueba: `node --test tests/calidad.mjs`
 - **26/12 · Claude Code (Opus 5.6):** el lugar se llama **Garincito** (pedido de Facundo): cambian el título, los textos, la postal y el cartel con lamparitas de la portada (`arte/portada.py`). La dirección web, el repositorio y los nombres internos quedan igual. Vuelta atrás: `git revert` de este cambio
