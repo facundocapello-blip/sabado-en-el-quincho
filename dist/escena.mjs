@@ -1,7 +1,7 @@
 import * as pc from './vendor/playcanvas.min.mjs'
 import {furniture,blocked,KICK_HIT} from './reglas.mjs'
 import {tenir} from './cpu.mjs'
-import {nitidez,vigia,NIVELES} from './nitidez.mjs'
+import {niveles,vigia} from './calidad.mjs'
 
 const clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v))
 const lerp=(a,b,t)=>a+(b-a)*t
@@ -87,7 +87,9 @@ function spriteBatch(app,map,max,blend,right,up){
 }
 
 export async function stage(canvas,update){
-  const app=new pc.Application(canvas,{graphicsDeviceOptions:{alpha:false,antialias:false}}) // el suavizado va en la escena, ver nitidez.mjs
+  const app=new pc.Application(canvas,{graphicsDeviceOptions:{alpha:false,antialias:true}})
+  const calidades=niveles(window.devicePixelRatio)
+  app.graphicsDevice.maxPixelRatio=calidades[0].escala
   const root=app.root
   const reduced=matchMedia('(prefers-reduced-motion: reduce)')
   function group(x,y,z,parent=root){
@@ -104,10 +106,9 @@ export async function stage(canvas,update){
   camera.lookAt(look)
   const camRight=camera.right.clone(),camUp=camera.up.clone()
   const cam={x:0,z:0,y:.62,zoom:reduced.matches?0:-.35,push:0,punch:0,shakeT:0}
-  let wideOrtho=6.95,playOrtho=5.5,nivel=0
-  const fsr=nitidez(app,camera)
+  let wideOrtho=6.95,playOrtho=5.5
   function resize(){
-    fsr.medir(innerWidth,innerHeight,nivel)
+    app.resizeCanvas(innerWidth,innerHeight)
     const tall=innerHeight/innerWidth
     wideOrtho=Math.max(6.95,10.7*tall)
     playOrtho=reduced.matches?wideOrtho:Math.max(5.35,9.7*tall)
@@ -630,10 +631,10 @@ export async function stage(canvas,update){
     for(const e of [kichiRing,dogRing,goal]){e.enabled=true;e.setLocalScale(.001,1,.001)}
   }
 
-  // ---------- Calidad adaptativa: baja la resolución de la escena, y al final la sombra ----------
-  const mirar=vigia(n=>{
-    nivel=n
-    sun.light.shadowResolution=NIVELES[n].sombra
+  // ---------- Calidad adaptativa: primero resolución, después sombra ----------
+  const mirar=vigia(calidades.length,n=>{
+    app.graphicsDevice.maxPixelRatio=calidades[n].escala
+    sun.light.shadowResolution=calidades[n].sombra
     resize()
   })
   const watch=dt=>{if(!document.hidden)mirar(dt)}
@@ -643,7 +644,7 @@ export async function stage(canvas,update){
     if(destroyed)return
     destroyed=true
     app.off('update',update);app.off('update',watch)
-    try{fsr.destroy();app.destroy()}catch{}
+    try{app.destroy()}catch{}
   }
   app.on('update',update);app.on('update',watch);app.start()
   return {paint,resize,project,cos,sin,destroy}
