@@ -633,7 +633,7 @@ test('postal: el modelo de un sábado completo trae estrellas, siete medallas y 
   assert.deepEqual(m.medals[1], { id: 'cap2', number: 2, time: '11:45', title: 'Aplauso para el asador', completed: true, stars: 2, medal: 'Aplauso para el asador' })
   assert.deepEqual(m.quotes.map((q) => q.text), ['«¿Comiste, Luisa?»', '«¡Hay que compartir!»'])
   assert.equal(m.quotes[0].who, 'Ze Lois')
-  assert.equal(m.fileName, 'sabado-en-el-quincho-postal.png')
+  assert.equal(m.fileName, 'sabado-en-garincito-postal.png')
   assert.equal(m.headline, '¡Qué sábado, familia!')
 })
 
@@ -735,7 +735,7 @@ test('postal vista: descarga el PNG con el nombre pactado y libera la URL', asyn
   g.settleImages()
   await g.flushAsync()
   const link = g.dom.created.clicks[0]
-  assert.equal(link.download, 'sabado-en-el-quincho-postal.png')
+  assert.equal(link.download, 'sabado-en-garincito-postal.png')
   assert.match(link.href, /^blob:/)
   assert.equal(g.urls.blob.type, 'image/png')
   assert.equal(g.dom.byCls('pf-status').textContent, 'Postal guardada en tus descargas')

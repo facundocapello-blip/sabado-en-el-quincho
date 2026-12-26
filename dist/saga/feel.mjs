@@ -1,5 +1,5 @@
 /**
- * Game feel compartido de «Sábado en el quincho · Operación Asado».
+ * Game feel compartido de «Sábado en Garincito · Operación Asado».
  *
  * Una sola capa de respuesta (temblor, pausa de impacto, destello, vibración,
  * squash) para que toda la saga quede proporcional. Nada de acá decide la

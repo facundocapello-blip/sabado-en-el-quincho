@@ -36,7 +36,7 @@ const SPOTLIGHT_QUOTES = Object.freeze([
   { id: 'cepi', text: '«Tranquilos, yo paso a comprar el carbón y resuelvo todo.»' },
   { id: 'ema', text: '«¡Hay que compartir! ¿Y mi beso?»' },
   { id: 'martu', text: '«¡Yo dibujo a todos para la foto!»' },
-  { id: 'facu', text: '«¡Paso libre que sale la tabla del quincho!»' },
+  { id: 'facu', text: '«¡Paso libre que sale la tabla de Garincito!»' },
 ])
 
 const PENDING_VIGNETTES = Object.freeze({
@@ -196,7 +196,7 @@ export async function probeAvailableModules(importer = (p) => import(p)) {
 }
 
 /**
- * Monta el shell AAA de «Sábado en el quincho · Operación Asado».
+ * Monta el shell AAA de «Sábado en Garincito · Operación Asado».
  */
 export async function bootSaga({ root = document.getElementById('app'), importer } = {}) {
   const session = createSession()
@@ -554,7 +554,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
       <div class="world-ambient" ${bgStyle} aria-hidden="true"></div>
       <div class="world-stage">
         <div class="world-board">
-          ${mapBg ? `<img class="world-art" src="${mapBg}" alt="Mapa ilustrado del quincho">` : ''}
+          ${mapBg ? `<img class="world-art" src="${mapBg}" alt="Mapa ilustrado de Garincito">` : ''}
           <div class="world-fireflies" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>
           </div>
@@ -585,7 +585,7 @@ export async function bootSaga({ root = document.getElementById('app'), importer
 
       <header class="map-top">
         <div class="map-brand">
-          <div class="map-title">Sábado <span>en el quincho</span></div>
+          <div class="map-title">Sábado <span>en Garincito</span></div>
           <div class="map-sub">Operación Asado</div>
         </div>
         <div class="map-meta">

@@ -1,5 +1,5 @@
 /**
- * 16:30 · Postal Final de «Sábado en el quincho · Operación Asado».
+ * 16:30 · Postal Final de «Sábado en Garincito · Operación Asado».
  *
  * La postal que se ve es el mismo <canvas> de 1280×720 que se descarga: fondo
  * del atardecer, la familia en pose de foto, las siete medallas, los dibujos de Martu y dos frases del
@@ -66,7 +66,7 @@ export function buildPostalModel(summary, castIds = []) {
     cast,
     quotes: QUOTES.map((q) => ({ ...q })),
     dibujos: played.get('cap7')?.flags?.dibujosMartu || [],
-    fileName: 'sabado-en-el-quincho-postal.png',
+    fileName: 'sabado-en-garincito-postal.png',
   }
 }
 
@@ -141,7 +141,7 @@ function drawTitle(g, model) {
   g.textBaseline = 'alphabetic'
   g.font = '400 68px Lilita,sans-serif'
   const w = outlined(g, 'Sábado ', 50, 100, 13, CREAM)
-  outlined(g, 'en el quincho', 50 + w, 100, 13, GOLD)
+  outlined(g, 'en Garincito', 50 + w, 100, 13, GOLD)
 
   g.font = '400 31px Lilita,sans-serif'
   const pill = g.measureText(model.headline).width + 44
@@ -499,7 +499,7 @@ export function mountPostal({ container, audio, cast, summary, onReplay, onBack 
   const card = el('div', 'pf-card')
   const photo = el('canvas', 'pf-photo', {
     role: 'img',
-    'aria-label': `Postal de Sábado en el quincho. ${model.headline}. ${model.totalStars} de ${model.maxStars} estrellas, ${doneCount} de ${model.medals.length} medallas: ${model.medals
+    'aria-label': `Postal de Sábado en Garincito. ${model.headline}. ${model.totalStars} de ${model.maxStars} estrellas, ${doneCount} de ${model.medals.length} medallas: ${model.medals
       .map((m) => `capítulo ${m.number}, ${m.medal}`)
       .join('; ')}. ${model.quotes.map((q) => `${q.who}: ${q.text}`).join(' ')}`,
   })

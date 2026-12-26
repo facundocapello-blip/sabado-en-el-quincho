@@ -1,6 +1,6 @@
 /**
  * Catálogo oficial del elenco familiar (11 personajes) de
- * «Sábado en el quincho · Operación Asado».
+ * «Sábado en Garincito · Operación Asado».
  *
  * - Los 11 tienen retrato y cuatro poses (.webp) con el mismo estilo; los que se mueven usan anima.mjs.
  * - Un id desconocido recibe un avatar SVG con su inicial.
@@ -64,7 +64,7 @@ export const ELENCO = Object.freeze({
     id: 'mami',
     name: 'Mami (Luisa)',
     shortName: 'Luisa',
-    role: 'Mamá · Alma del quincho',
+    role: 'Mamá · Alma de Garincito',
     color: '#e57a93',
     badge: 'Un pedacito tiernito',
     traits: Object.freeze(['cariñosa', 'cómplice de las mellis', 'organiza la mesa']),
@@ -89,7 +89,7 @@ export const ELENCO = Object.freeze({
     role: 'Hermano · Corredor de la tabla',
     color: '#2e3138',
     badge: 'Tabla en mano',
-    traits: Object.freeze(['rápido', 'esquiva a Lois', 'conecta el quincho']),
+    traits: Object.freeze(['rápido', 'esquiva a Lois', 'conecta Garincito']),
     lines: Object.freeze({
       signature: '¡Paso libre que sale la tabla!',
       serve: Object.freeze([
