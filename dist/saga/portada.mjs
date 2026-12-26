@@ -1,16 +1,21 @@
 /**
- * Portada «La mesa larga»: toda la familia en la mesa, de noche, con el título de lamparitas.
+ * Portada: toda la familia de cerca, como en una foto, en la galería de Garincito, con el título de lamparitas.
  * Tapa el mapa mientras carga; «Jugar» la levanta. Con `?mapa` en la dirección se entra directo al mapa.
- * Medidas en centésimas del alto de la escena: x (0 = centro), y del pie y alto.
+ * El fondo sale de arte/garincito/portada.py; las figuras y esta lista, de arte/portada.py: si cambia, van juntas.
+ * De atrás para adelante. Centésimas del alto de la escena: x (0 = centro), y de abajo, alto y desfase del movimiento.
  */
-const DETRAS = [
-  ['cepi', -77, 3, 66], ['lale', -59, 3, 68, -1], ['kichi', -41, 14, 54, -2], ['zelois', -21, 4, 66, -0.5],
-  ['luisa', 24, 4, 65, -1.4], ['mery', 41.5, 4, 64, -0.2], ['facu', 76, 4, 66, -1.8], ['martu', 2, 24, 42], ['lois', 58, 32, 30, -1],
-]
-const ADELANTE = [['ema', -72, -7, 47], ['valen', 73, -7, 47, -1]]
-const COMIDA = [
-  ['cap3/panera', -39, 25.5, 17], ['cap3/vaso_mesa', -25, 27, 12], ['cap3/ensaladera', -10, 25, 17], ['cap2/provoleta_cooked', 12, 25, 12.5],
-  ['cap1/frasco_chimichurri', 1.5, 28, 10], ['cap1/botella_fernet', 25, 27, 19], ['cap2/vacio_cooked', 43, 24.5, 14], ['cap3/vaso_mesa', 57, 27, 12],
+const FAMILIA = [
+  ['kichi', -30.5, -3.0, 79.7, -1.6],
+  ['lale', -53.5, -3.0, 72.7, -1],
+  ['cepi', -72.0, -3.0, 64.6, 0],
+  ['facu', 43.0, -3.0, 75.7, -1.2],
+  ['mery', 69.0, -3.0, 66.8, -0.2],
+  ['luisa', 18.5, -3.0, 67.8, -1.4],
+  ['zelois', -11.5, -3.0, 70.7, -0.5],
+  ['lois', 34.0, -2.2, 36.9, -1],
+  ['martu', 2.0, -3.0, 45.7, 0],
+  ['ema', -60.0, -3.0, 41.7, -0.6],
+  ['valen', 62.0, -3.0, 41.7, -2],
 ]
 
 const CSS = `
@@ -19,25 +24,25 @@ const CSS = `
 .portada.se-va{opacity:0;pointer-events:none}
 .portada .cuadro{inset:0;opacity:0;transition:opacity .5s ease-out}
 .portada.lista .cuadro{opacity:1}
-.portada .fondo{width:100%;height:100%;object-fit:cover;object-position:50% 70%}
+.portada .relleno{inset:-4%;width:108%;height:108%;object-fit:cover;filter:blur(18px) brightness(.55)}
+.portada .fondo{left:0;bottom:0;width:calc(216.67*var(--u));height:calc(135*var(--u));max-width:none;translate:-50% 0}
 .portada .escena{--u:min(1cqh,.5618cqw);left:50%;bottom:0;width:0;height:calc(100*var(--u))}
-.portada :is(.persona,.comida){left:calc(var(--x)*var(--u));bottom:calc(var(--y)*var(--u));height:calc(var(--h)*var(--u));width:auto;max-width:none;translate:-50% 0;transform-origin:50% 100%}
+.portada .persona{left:calc(var(--x)*var(--u));bottom:calc(var(--y)*var(--u));height:calc(var(--h)*var(--u));width:auto;max-width:none;translate:-50% 0;transform-origin:50% 100%}
 .portada .persona{animation:portadaVive 3.4s ease-in-out var(--d) infinite alternate}
 .portada .martu{animation:portadaSalta 1.15s cubic-bezier(.3,.1,.5,1) infinite alternate}
-.portada .valen{scale:-1 1}
-.portada .comida{filter:brightness(.92) sepia(.12) drop-shadow(0 calc(.5*var(--u)) calc(.5*var(--u)) #3a0c0899)}
-.portada .mesa{left:0;bottom:0;height:calc(40*var(--u));width:max(100cqw,calc(216.7*var(--u)));max-width:none;translate:-50% 0}
-.portada h1{left:0;top:calc(2*var(--u));width:calc(53*var(--u));aspect-ratio:796/388;margin:0;translate:-50% 0}
+.portada h1{left:0;top:calc(1.6*var(--u));width:calc(46*var(--u));aspect-ratio:796/388;margin:0;translate:-50% 0}
 .portada h1 img{inset:0;width:100%;height:auto}
 .portada h1 .prendido{inset:auto;left:-7.54%;top:-15.46%;width:115.08%;max-width:none}
 .portada.lista h1 .prendido{animation:portadaPrende 2.2s ease-out .4s both}
 .portada button{left:0;bottom:max(calc(5*var(--u)),env(safe-area-inset-bottom));translate:-50% 0;display:flex;align-items:center;gap:.42em;min-height:max(44px,calc(11.5*var(--u)));padding:0 1.15em;border:0;border-radius:calc(2*var(--u));background:#17463a;color:#fff3d6;box-shadow:inset 0 0 0 calc(.45*var(--u)) #f0c065,0 calc(1.4*var(--u)) calc(2*var(--u)) #2a0505b0;font:400 max(18px,calc(6*var(--u)))/1 Lilita,sans-serif;white-space:nowrap;cursor:pointer}
 .portada button svg{position:static;width:.8em;height:.8em}
+.portada button:focus{outline:none}
 .portada.con-teclado button:focus-visible{outline:3px solid #fff;outline-offset:4px}
 .portada button:active{transform:translateY(3px)}
 @keyframes portadaVive{to{transform:scale(1.006,1.018) rotate(.6deg)}}
 @keyframes portadaSalta{from{transform:translateY(5%)}to{transform:translateY(-5%)}}
 @keyframes portadaPrende{0%{clip-path:inset(0 100% 0 0)}70%{clip-path:inset(0);opacity:1}76%{opacity:.35}82%{opacity:1}88%{opacity:.6}100%{clip-path:inset(0);opacity:1}}
+@container (min-aspect-ratio:2.18/1){.portada .fondo{mask-image:linear-gradient(90deg,#0000,#000 5% 95%,#0000)}}
 @media(prefers-reduced-motion:reduce){.portada,.portada *{animation:none!important;transition:none!important}}
 `
 
@@ -46,13 +51,11 @@ const persona = ([id, ...p]) => `<img class="persona ${id}" src="saga/portada/${
 
 export function portadaHTML() {
   return `<div class="cuadro">
-    <img class="fondo" src="saga/portada/fondo.webp" alt="">
+    <img class="relleno" src="saga/portada/fondo.webp" alt="">
     <div class="escena">
+      <img class="fondo" src="saga/portada/fondo.webp" alt="">
       <h1><img src="saga/portada/titulo-off.webp" alt="Sábado en Garincito"><img class="prendido" src="saga/portada/titulo-on.webp" alt=""></h1>
-      ${DETRAS.map(persona).join('')}
-      <img class="mesa" src="saga/portada/mesa.webp" alt="">
-      ${COMIDA.map(([ruta, ...p]) => `<img class="comida" src="saga/props/${ruta}.webp" alt="" ${lugar(...p)}>`).join('')}
-      ${ADELANTE.map(persona).join('')}
+      ${FAMILIA.map(persona).join('')}
     </div>
   </div>
   <div class="escena"><button type="button"><svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path d="M4 1.5 18 10 4 18.500Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg><span style="position:static">Jugar</span></button></div>`
