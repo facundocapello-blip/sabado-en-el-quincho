@@ -1,6 +1,7 @@
 """Portada: toda la familia de cerca, como en una foto, en la galería de Garincito.
 Uso: python3 arte/portada.py RECORTES ESCENA [titulo]
 RECORTES: figuras recortadas (PNG con transparencia) de las planchas de quincho-arte/v2, más lois.png (personajes/lois/asoma)
+, cepi-sin-plato.png (cepi-1-2 sin el plato)
 y facu-nuevo.png (la cara de personajes/facu/retrato sobre el cuerpo de facu-festeja-5).
 ESCENA: lo que deja arte/garincito/portada.py. Con «titulo» rehace también el cartel de lamparitas.
 Necesita numpy, opencv, pillow, scikit-image y fonttools[woff]. Deja todo en dist/saga/portada/ y escribe las filas de FAMILIA.
@@ -16,8 +17,8 @@ W, H = 2340, 1458
 U = 10.8                                                # píxeles por centésima del alto de la portada
 # de atrás para adelante: dibujo en la portada <- lámina recortada, x, y del pie y alto, en centésimas del alto de la portada
 FIGURAS = {
-    'kichi': ('kichi-1-4', -30.5, -34, 110), 'lale': ('lale-1-4', -53.5, -41, 110), 'cepi': ('cepi-1-2', -72, -47, 108),
-    'facu': ('facu-nuevo', 43, -43, 115), 'mery': ('mery-1-4', 69, -43, 106), 'luisa': ('luisa-1-4', 18.5, -43, 107),
+    'kichi': ('kichi-1-4', -30.5, -34, 110), 'lale': ('lale-1-4', -53.5, -41, 110), 'cepi': ('cepi-sin-plato', -70, -47, 108),
+    'facu': ('facu-nuevo', 43, -43, 110.5), 'mery': ('mery-1-4', 69, -43, 106), 'luisa': ('luisa-1-4', 18.5, -43, 107),
     'zelois': ('zelois-1-4', -11.5, -43, 110), 'lois': ('lois', 34, -2, 36), 'martu': ('martu-1-3', 2, -28, 70),
     'ema': ('ema-1-1', -60, -36, 74), 'valen': ('valen-1-2', 62, -36, 74),
 }
