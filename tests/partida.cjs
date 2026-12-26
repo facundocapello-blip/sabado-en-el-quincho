@@ -2,7 +2,7 @@
 // node tests/partida.cjs [escritorio|movil|reducido|cpu]   (PLAYWRIGHT=ruta si no está instalado acá; CHROME=ruta del navegador si no es Chrome)
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const DIST=path.join(__dirname,'..','dist')
-const TIPOS={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.glb':'model/gltf-binary','.woff2':'font/woff2'}
+const TIPOS={'.mjs':'text/javascript','.css':'text/css','.html':'text/html','.webp':'image/webp','.glb':'model/gltf-binary','.woff2':'font/woff2','.mp4':'video/mp4'}
 
 async function abrir({ancho=1280,alto=720,tactil=false,cpu=false,reducido=false}={}){
   const {chromium}=require(process.env.PLAYWRIGHT||'playwright')
@@ -12,7 +12,7 @@ async function abrir({ancho=1280,alto=720,tactil=false,cpu=false,reducido=false}
   const errores=[]
   page.on('pageerror',e=>errores.push(e.message))
   page.on('console',m=>{if(['warning','error'].includes(m.type()))errores.push(m.text().slice(0,400))})
-  page.on('requestfailed',r=>errores.push('red '+r.url()))
+  page.on('requestfailed',r=>{if(!r.url().endsWith('.mp4'))errores.push('red '+r.url())}) // saltear una cinemática corta su descarga
   await page.route('https://quincho.test/**',route=>{
     const ruta=new URL(route.request().url()).pathname,archivo=path.join(DIST,ruta==='/'?'index.html':ruta)
     if(!fs.existsSync(archivo)){errores.push('404 '+ruta);return route.fulfill({status:404,body:''})}
