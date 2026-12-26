@@ -54,7 +54,7 @@ def arrugar(m):
     l.new(r.outputs[0], n['Principled BSDF'].inputs['Normal'])
 
 
-def mantel():
+def mantel(ANCHO=ANCHO, LARGO=LARGO):
     """Tela de verdad: cae sobre la tabla y hace sus propios pliegues."""
     W, H = 1200, 1200
     im = np.full((H, W, 3), (206, 204, 198), np.float32)      # cuadrito fino azul, como el de la casa
@@ -330,9 +330,9 @@ def parrilla():
     maceta((1.62, 2.3, .96), 1.1)
 
 
-def galeria():
+def galeria(y0=-1.6):
     """Cielo raso de tablas, vigas, ventilador, bandera, toldo enrollado y postes."""
-    y0, y1 = -1.6, FONDO + .2
+    y1 = FONDO + .2
     x1 = BORDE + .45
     giro = math.atan(.155)
     tabla = madera('tablas', '#c67a38', 1)
@@ -342,8 +342,8 @@ def galeria():
         caja((w - .006, y1 - y0, .025), (x, (y0 + y1) / 2, techo(x) + .02), tabla, .004, (0, giro, 0))
     viga = madera('viga', '#bb6f32', 0)
     largo = (x1 - CASA) / math.cos(giro)
-    for k in range(7):
-        y = -1.1 + k * .6
+    for k in range(int((FONDO - .1 - y0) / .6)):
+        y = FONDO - .1 - k * .6
         xm = (CASA + x1) / 2
         caja((largo, .075, .15), (xm, y, techo(xm) - .07), viga, .01, (0, giro, 0))
     oscura = madera('viga-oscura', '#4b2c18', 1)
@@ -417,25 +417,26 @@ def mesa_de_adelante():
     caja((2.5, .62, .05), (.02, -LARGO / 2 - .335, ALTO), m, .008)
 
 
-mantel()
-casa()
-parrilla()
-galeria()
-alrededor()
-mesa_de_adelante()
-silla = silla_verde()
-silla.location = (0, 0, -50)
-for y in (-.7, .12, .92):
-    copiar(silla, (-ANCHO / 2 - .32, y, 0), random.uniform(-.1, .1), 1.05)
-    if y > 0:                                   # adelante a la derecha se para Ze Lois
-        copiar(silla, (ANCHO / 2 + .34, y, 0), math.pi + random.uniform(-.1, .1), 1.05)
-luz(sol=(.95, -.2, .72), fuerza=11, color='#ffe0a8', cielo='#e4e9ec', ambiente=2.1)
-relleno = bpy.data.lights.new('relleno', 'AREA')
-relleno.energy, relleno.size, relleno.color = 210, 2.6, (1, .87, .68)
-r = bpy.data.objects.new('relleno', relleno)
-r.location, r.rotation_euler = (.3, -2.9, 2.5), (math.radians(68), 0, 0)
-bpy.context.collection.objects.link(r)
-for x, y in ((-.47, .8), (-.47, -.25), (-.47, -.95), (.47, .8), (.47, -.25), (.47, -.95), (0, -.25), (0, -.95)):
-    print('lugar %.3f %.3f' % en_pantalla(x, y, ALTO))
-dibujar(sys.argv[1], int(sys.argv[3]) if len(sys.argv) > 3 else 160, int(sys.argv[2]) if len(sys.argv) > 2 else 150,
-        'AgX - Medium High Contrast')
+if __name__ == '__main__':
+    mantel()
+    casa()
+    parrilla()
+    galeria()
+    alrededor()
+    mesa_de_adelante()
+    silla = silla_verde()
+    silla.location = (0, 0, -50)
+    for y in (-.7, .12, .92):
+        copiar(silla, (-ANCHO / 2 - .32, y, 0), random.uniform(-.1, .1), 1.05)
+        if y > 0:                                   # adelante a la derecha se para Ze Lois
+            copiar(silla, (ANCHO / 2 + .34, y, 0), math.pi + random.uniform(-.1, .1), 1.05)
+    luz(sol=(.95, -.2, .72), fuerza=11, color='#ffe0a8', cielo='#e4e9ec', ambiente=2.1)
+    relleno = bpy.data.lights.new('relleno', 'AREA')
+    relleno.energy, relleno.size, relleno.color = 210, 2.6, (1, .87, .68)
+    r = bpy.data.objects.new('relleno', relleno)
+    r.location, r.rotation_euler = (.3, -2.9, 2.5), (math.radians(68), 0, 0)
+    bpy.context.collection.objects.link(r)
+    for x, y in ((-.47, .8), (-.47, -.25), (-.47, -.95), (.47, .8), (.47, -.25), (.47, -.95), (0, -.25), (0, -.95)):
+        print('lugar %.3f %.3f' % en_pantalla(x, y, ALTO))
+    dibujar(sys.argv[1], int(sys.argv[3]) if len(sys.argv) > 3 else 160, int(sys.argv[2]) if len(sys.argv) > 2 else 150,
+            'AgX - Medium High Contrast')
