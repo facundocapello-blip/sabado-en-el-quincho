@@ -31,9 +31,9 @@ const {abrir}=require('./partida.cjs')
   await page.click('.portada button')
   await espera(56.95);console.log('portada: con «Jugar» arranca el tema del mapa')
   await page.waitForFunction(()=>!document.querySelector('.portada'))
+  if(!await page.locator('[data-chapter="cap7"]').count())await page.click('#map-mode') // con el mapa que se descubre: «Ver todo»
   const DUR={cap1:46.67,cap2:51.43,cap3:45.00,cap4:44.80,cap5:43.64,cap6:49.66,cap7:46.45}
   for(const [id,dur] of Object.entries(DUR)){
-    if(!await page.locator(`[data-chapter="${id}"]`).count())continue
     await page.click(`[data-chapter="${id}"]`)
     await page.waitForFunction(()=>!document.querySelector('.saga-stage').hidden)
     // La cinemática trae su música: mientras tanto calla la del juego
