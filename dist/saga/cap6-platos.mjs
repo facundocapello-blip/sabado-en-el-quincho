@@ -2,18 +2,20 @@
  * Cap. 6 · 15:30 · «¿Quién lava los platos?» — vista AAA.
  *
  * Escenario 16:9 clavado al píxel sobre `cap6-bacha.webp`: se frota de verdad
- * en la bacha izquierda, se enjuaga bajo el chorro en la derecha y cada pieza
+ * en la espuma de la izquierda, se enjuaga bajo el chorro en la derecha y cada pieza
  * vuela limpia al escurridor. La mugre que se ve es la misma grilla que puntúa
  * en ./cap6-reglas.mjs, usada como máscara entre el sprite sucio y el limpio.
  *
- * Los props viven en `props/cap6/*.webp`. Mientras una lámina no esté en disco,
- * su pieza se muestra como ficha crema con borde chocolate; al agregarla
- * aparece sola, sin tocar este archivo.
+ * La vajilla, las manos y la espuma viven en `props/cap6/bacha/*.webp` y salen de
+ * la misma escena 3D que el fondo (arte/garincito/bacha_cosas.py): por eso cada
+ * dibujo trae su lugar exacto en ./cap6-dibujos.mjs. Si una lámina no carga, su
+ * pieza se muestra como ficha crema con borde chocolate.
  *
  * Contrato: mountChapter({ container, audio, cast, context, onResult, onFinish, onExit }) → { destroy() }
  */
 import {
   LAVADO,
+  LINES,
   PIEZAS,
   createLavado,
   step,
@@ -27,56 +29,37 @@ import {
   toFinishPayload,
 } from './cap6-reglas.mjs'
 import { prefersReducedMotion } from './contrato.mjs'
+import { DIBUJOS } from './cap6-dibujos.mjs'
 import { getBackdrop } from './fondos.mjs'
+import { VENTANA, cuadroGente } from './cap6-gente.mjs'
 import { createPausa } from './pausa.mjs'
 
 const FONT_LILITA = new URL('../vendor/lilita-one-latin-400-normal.woff2', import.meta.url).href
 const FONT_NUNI = new URL('../vendor/nunito-latin-900-normal.woff2', import.meta.url).href
 const BACKDROP_URL = new URL(`../${getBackdrop('cap6')}`, import.meta.url).href
-const propUrl = (name) => new URL(`./props/cap6/${name}.webp`, import.meta.url).href
+const propUrl = (name) => new URL(`./props/cap6/bacha/${name}.webp`, import.meta.url).href
 
 const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'
 const ICON_SOUND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.8 6a8.6 8.6 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
 const ICON_MUTED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
 
-// Anclas normalizadas sobre el lienzo 16:9 exacto de cap6-bacha.webp. Las bachas
-// están centradas en ny 0.74; la pieza es más alta que la bacha, así que su centro
-// sube un poco para que la base quede hundida en la espuma y no sobre la mesada.
-const LEFT = Object.freeze({ nx: 0.38, ny: 0.715 })
-const RIGHT = Object.freeze({ nx: 0.62, ny: 0.715 })
-// El ancla pactada de la canilla es (0.49, 0.53); la boca del pico, de donde
-// sale el agua en la lámina, está apenas a la izquierda.
-const SPOUT = Object.freeze({ nx: 0.461, ny: 0.537 })
-const PILE = Object.freeze([
-  Object.freeze({ nx: 0.205, ny: 0.8, rot: 0.1 }),
-  Object.freeze({ nx: 0.115, ny: 0.83, rot: -0.12 }),
-  Object.freeze({ nx: 0.17, ny: 0.7, rot: -0.06 }),
-  Object.freeze({ nx: 0.075, ny: 0.71, rot: 0.08 }),
-])
-const RACK = Object.freeze([
-  Object.freeze({ nx: 0.783, ny: 0.61, rot: -0.08 }),
-  Object.freeze({ nx: 0.87, ny: 0.595, rot: 0.05 }),
-  Object.freeze({ nx: 0.957, ny: 0.61, rot: 0.1 }),
-  Object.freeze({ nx: 0.835, ny: 0.735, rot: 0.04 }),
-  Object.freeze({ nx: 0.91, ny: 0.735, rot: -0.04 }),
-])
+// Anclas normalizadas sobre el lienzo 16:9 exacto de cap6-bacha.webp.
+const LEFT = Object.freeze({ nx: 0.38, ny: 0.715 }) // donde se frota
+const RIGHT = Object.freeze({ nx: 0.6125, ny: 0.735 }) // debajo del pico, sobre el canasto
+const SPOUT = Object.freeze({ nx: 0.6125, ny: 0.447 }) // boca de la canilla
+// En qué orden se tapan entre sí las piezas apoyadas, de atrás para adelante
+const PILA = Object.freeze(['tabla', 'fuente', 'vaso', 'plato-graso', 'plato-chimi'])
+const SECAS = Object.freeze(['tabla', 'plato-chimi', 'plato-graso', 'fuente', 'vaso'])
 
-const PROPS = Object.freeze({
-  plato: Object.freeze({ dirty: 'plato_sucio', clean: 'plato_limpio', icon: '🍽️', label: 'Plato' }),
-  fuente: Object.freeze({ dirty: 'fuente_sucia', clean: 'fuente_limpia', icon: '🥗', label: 'Fuente' }),
-  vaso: Object.freeze({ dirty: 'vaso_sucio', clean: 'vaso_limpio', icon: '🥃', label: 'Vaso' }),
-  tabla: Object.freeze({ dirty: 'tabla_sucia', clean: 'tabla_limpia', icon: '🥩', label: 'Tabla' }),
+const PIEZA = Object.freeze({
+  'plato-chimi': Object.freeze({ arte: 'plato_chimi', icon: '🍽️', label: 'Plato' }),
+  'plato-graso': Object.freeze({ arte: 'plato_graso', icon: '🍽️', label: 'Plato' }),
+  fuente: Object.freeze({ arte: 'fuente', icon: '🥗', label: 'Fuente' }),
+  vaso: Object.freeze({ arte: 'vaso', icon: '🥃', label: 'Vaso' }),
+  tabla: Object.freeze({ arte: 'tabla', icon: '🥩', label: 'Tabla' }),
 })
-const SPONGE = 'esponja_espuma'
-
-// Manchas blandas sobre la pieza sucia. `always` distingue a los dos platos, que comparten lámina.
-const STAINS = Object.freeze({
-  'plato-chimi': Object.freeze({ colors: ['74,112,38', '122,146,52', '150,48,28'], count: 26, size: 0.085, always: true }),
-  'plato-graso': Object.freeze({ colors: ['206,138,44', '168,96,30'], count: 11, size: 0.2, always: true }),
-  fuente: Object.freeze({ colors: ['104,138,52', '190,70,40', '176,188,96'], count: 18, size: 0.12, always: false }),
-  vaso: Object.freeze({ colors: ['58,28,18', '96,52,30'], count: 12, size: 0.17, always: false }),
-  tabla: Object.freeze({ colors: ['112,30,18', '146,66,28', '64,30,16'], count: 22, size: 0.14, always: false }),
-})
+const CARAS = Object.freeze(['sucio', 'limpio', 'espuma'])
+const GENTE = Object.freeze(['lale', 'facu', 'zelois'])
 
 const CSS = `
 @font-face{font-family:Lilita;src:url(${FONT_LILITA})}
@@ -88,7 +71,7 @@ const CSS = `
 .c6-stage{position:absolute;inset:0;will-change:transform}
 .c6-board{position:absolute;overflow:hidden;box-shadow:0 0 60px #1a0d06aa}
 .c6-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.c6-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(34,18,8,.56) 0%,rgba(34,18,8,0) 21%,rgba(28,14,6,0) 82%,rgba(28,14,6,.4) 100%)}
+.c6-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(34,18,8,.42) 0%,rgba(34,18,8,0) 17%)}
 .c6-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3}
 
 .c6-hud{position:absolute;z-index:10;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
@@ -106,20 +89,13 @@ const CSS = `
 .c6-clock{flex:none;min-width:4.6em;height:42px;border-radius:99px;background:#2a1711e8;border:2.5px solid #ffd44388;color:#fff4d2;display:inline-flex;align-items:center;justify-content:center;padding:0 .85em;font-size:.88em;box-shadow:0 4px 10px #0006;font-variant-numeric:tabular-nums}
 .c6-clock.is-low{background:#a62f1bf2;border-color:#ffe37c;animation:c6pulse .55s ease-in-out infinite alternate}
 
-.c6-cast-card{position:absolute;z-index:6;display:flex;align-items:center;gap:8px;padding:4px 11px 4px 4px;border-radius:99px;background:rgba(32,19,14,.84);border:2.5px solid #ffd44388;box-shadow:0 6px 16px rgba(0,0,0,.45);pointer-events:none;transform-origin:0 50%;transition:transform .24s cubic-bezier(.22,1.3,.36,1),opacity .2s,border-color .2s;max-width:min(290px,30vw)}
-.c6-cast-card.is-right{flex-direction:row-reverse;padding:4px 4px 4px 11px;text-align:right;transform-origin:100% 50%}
-.c6-cast-card.is-quiet{display:none}
-.c6-cast-card.is-speaking{opacity:1;border-color:#ffd443;animation:c6speak .21s ease-out;z-index:7}
-@keyframes c6speak{from{opacity:.4;transform:translateY(-5px)}to{opacity:1;transform:none}}
-.c6-cast-card.is-alert{border-color:#ff724c;background:rgba(122,30,16,.92)}
-.c6-avatar{width:clamp(40px,6.8vh,54px);height:clamp(40px,6.8vh,54px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#f5dfb0 100%);border:2.5px solid #fff4d2;overflow:hidden;flex:none;display:grid;place-items:center;box-shadow:0 3px 8px #0006}
-.c6-avatar img{width:92%;height:92%;object-fit:contain;display:block}
-.c6-cast-copy{min-width:0;line-height:1.15}
-.c6-cast-name{display:block;font:400 max(12px,.76em)/1 Lilita,sans-serif;color:#ffd443;letter-spacing:.02em}
-.c6-cast-line{display:block;font-size:max(12px,.76em);overflow-wrap:break-word}
-.c6-cepi,.c6-lale{left:max(12px,env(safe-area-inset-left))}
-.c6-facu,.c6-zelois{right:max(12px,env(safe-area-inset-right))}
-.c6-cast-card{top:72px}
+.c6-dicho{position:absolute;z-index:6;left:52%;top:16.5%;max-width:30%;padding:.5em .85em .55em;border-radius:16px;background:#fffaf0;color:#49281f;box-shadow:0 .22em 0 #49281f26,0 6px 16px #0004;pointer-events:none;text-wrap:balance;transform-origin:0 60%;animation:c6dicho .22s cubic-bezier(.3,1.3,.5,1)}
+.c6-dicho::before{content:'';position:absolute;left:-.72em;top:52%;border:.42em solid transparent;border-right:.62em solid #fffaf0;border-left-width:.12em;transform:translateY(-50%)}
+.c6-dicho.is-cepi{transform-origin:20% 100%}
+.c6-dicho.is-cepi::before{left:1.5em;top:auto;bottom:-.62em;border:.46em solid transparent;border-top:.66em solid #fffaf0;border-bottom-width:0;transform:none}
+.c6-dicho-quien{display:block;font:400 max(12px,.78em)/1.1 Lilita,sans-serif;color:#a2461f;letter-spacing:.02em;margin-bottom:.16em}
+.c6-dicho-texto{display:block;font-size:max(12.5px,.86em);line-height:1.2}
+@keyframes c6dicho{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:none}}
 
 .c6-zone{position:absolute;z-index:4;background:transparent!important;border:0;box-shadow:none!important;border-radius:26px;padding:0;cursor:pointer}
 .c6-zone:active{transform:none}
@@ -136,7 +112,7 @@ const CSS = `
 
 .c6-pops{position:absolute;inset:0;z-index:9;pointer-events:none}
 .c6-pop,.c6-banner{
-  position:absolute;left:50%;top:31%;transform:translate(-50%,-50%);
+  position:absolute;left:38%;top:49.5%;transform:translate(-50%,-50%);
   width:max-content;max-width:min(36vw,480px);text-align:center;text-wrap:balance;
   font:400 clamp(18px,4.2vh,34px)/1.05 Lilita,sans-serif;color:#ffe382;
   background:#321c13ed;border:2px solid #fff4d2;border-radius:16px;
@@ -152,6 +128,7 @@ const CSS = `
 .c6-card>img{height:clamp(92px,30vh,210px);width:auto;max-width:26vw;object-fit:contain;filter:drop-shadow(0 8px 12px #0003)}
 .c6-card h2{font:400 clamp(22px,5vh,38px)/1.05 Lilita,sans-serif;margin:0 0 .18em;color:#803e26}
 .c6-card p{margin:.24em 0;font-size:.9em}
+.c6-card .c6-frase{color:#803e26;font-size:1em}
 .c6-card ol{margin:.28em 0;padding-left:1.25em;font-size:.88em}
 .c6-card li{margin:.16em 0}
 .c6-kicker{font:400 max(12px,.78em) Lilita,sans-serif;color:#2f6f58;letter-spacing:.04em}
@@ -177,11 +154,7 @@ const CSS = `
 @media (max-height:460px){
   .c6-hud{gap:7px;padding-top:max(6px,env(safe-area-inset-top))}
   .c6-clock{height:38px;font-size:max(12px,.82em)}
-  .c6-cast-card{top:63px}
-  .c6-cast-card{padding:2px 9px 2px 2px;gap:6px;max-width:min(236px,29vw)}
-  .c6-cast-card.is-right{padding:2px 2px 2px 9px}
-  .c6-avatar{width:34px;height:34px}
-  .c6-cast-name,.c6-cast-line{font-size:12px}
+  .c6-dicho{padding:.4em .7em .45em;border-radius:12px}
   .c6-meter{gap:2px}
   .c6-meter-label{font-size:13px}
   .c6-meter-bar{height:12px;border-width:2px}
@@ -193,8 +166,8 @@ const CSS = `
   .c6 *{animation:none!important;transition:none!important}
 }
 .c6--rm .c6-pop,.c6--rm .c6-banner{animation-name:c6fade}
-.c6--rm .c6-card,.c6--rm .c6-stars .on,.c6--rm .c6-clock.is-low,.c6--rm .c6-rinse-tag{animation:none}
-.c6--rm .c6-cast-card,.c6--rm .c6-btn,.c6--rm .c6-meter-fill{transition:none}
+.c6--rm .c6-dicho,.c6--rm .c6-card,.c6--rm .c6-stars .on,.c6--rm .c6-clock.is-low,.c6--rm .c6-rinse-tag{animation:none}
+.c6--rm .c6-btn,.c6--rm .c6-meter-fill{transition:none}
 `
 
 const TAU = Math.PI * 2
@@ -207,10 +180,12 @@ const easeInOut = (t) => {
 }
 
 const NAMES = { cepi: 'Cepi', facu: 'Facu', lale: 'Lale', zelois: 'Ze Lois' }
-const ENTER_TIME = 0.42
-const FLY_TIME = 0.6
+// Lo que tarda la mano izquierda en cada viaje: nada vuela solo por la cocina
+const FLY_TIME = 0.42 // deja la pieza limpia en el escurridor
+const GRAB_TIME = 0.15 // va hasta la próxima sucia
+const BRING_TIME = 0.34 // y la trae a la espuma
 const SPLASH_EVERY = 0.105
-const SMALL = 0.44 // escala de las piezas apoyadas en la mesada
+const MANO = 0.86 // las manos, apenas más chicas que en la lámina: que no tapen la pieza
 
 export function mountChapter({ container, audio, cast, onResult, onFinish, onExit } = {}) {
   if (!container) throw new TypeError('cap6-platos: falta container')
@@ -266,13 +241,10 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     entry.img.src = propUrl(name)
     sprites.set(name, entry)
   }
-  for (const p of Object.values(PROPS)) {
-    loadProp(p.dirty)
-    loadProp(p.clean)
-  }
-  loadProp(SPONGE)
+  for (const { arte } of Object.values(PIEZA)) for (const cara of [...CARAS, 'pila', 'seco']) loadProp(`${arte}_${cara}`)
+  for (const name of ['mano_agarra', 'mano_esponja', 'espuma_borde', ...GENTE.map((id) => `gente_${id}`)]) loadProp(name)
   const spriteReady = (name) => sprites.get(name).status === 'ready'
-  const pairReady = (prop) => spriteReady(PROPS[prop].dirty) && spriteReady(PROPS[prop].clean)
+  const pieceReady = (id) => CARAS.every((cara) => spriteReady(`${PIEZA[id].arte}_${cara}`))
 
   // ---------- Construcción DOM ----------
   const root = el('div', `c6${reduce ? ' c6--rm' : ''}`, { role: 'region', 'aria-label': 'Capítulo 6: ¿Quién lava?' })
@@ -281,22 +253,11 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   const canvas = el('canvas', 'c6-canvas', { 'aria-hidden': 'true' })
   const ctx = canvas.getContext('2d')
 
-  function makeCastCard(id, right, defaultLine) {
-    const card = el('div', `c6-cast-card c6-${id}${right ? ' is-right' : ''} is-quiet`, { 'aria-hidden': 'true' })
-    const av = el('div', 'c6-avatar')
-    av.append(makeImg(cast.portrait(id)))
-    const copy = el('div', 'c6-cast-copy')
-    const lineEl = el('span', 'c6-cast-line', { text: defaultLine })
-    copy.append(el('span', 'c6-cast-name', { text: NAMES[id] }), lineEl)
-    card.append(av, copy)
-    return { card, lineEl, defaultLine, until: 0 }
-  }
-  const cards = {
-    cepi: makeCastCard('cepi', false, 'Manos a la bacha'),
-    lale: makeCastCard('lale', false, 'Repasador en mano'),
-    facu: makeCastCard('facu', true, 'Trayendo los platos'),
-    zelois: makeCastCard('zelois', true, 'De sobremesa'),
-  }
+  const dicho = el('div', 'c6-dicho', { 'aria-hidden': 'true' })
+  const dichoQuien = el('span', 'c6-dicho-quien')
+  const dichoTexto = el('span', 'c6-dicho-texto')
+  dicho.append(dichoQuien, dichoTexto)
+  dicho.hidden = true
 
   const scrubZone = el('button', 'c6-zone c6-scrub', { type: 'button', 'data-act': 'scrub', 'aria-label': 'Frotar con la esponja: arrastrá, o apretá Espacio' })
   const rinseZone = el('button', 'c6-zone', { type: 'button', 'data-act': 'rinse', 'aria-label': 'Enjuagar bajo la canilla: tocá, o apretá Enter' })
@@ -322,12 +283,12 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   const overlay = el('div', 'c6-overlay')
   const live = el('div', 'c6-sr', { 'aria-live': 'polite' })
 
-  board.append(makeImg(BACKDROP_URL, '', 'c6-bg'), el('div', 'c6-vignette'), canvas, scrubZone, rinseZone, meter, pileTag, rinseTag, pops)
-  stage.append(board, ...Object.values(cards).map((c) => c.card))
+  board.append(makeImg(BACKDROP_URL, '', 'c6-bg'), el('div', 'c6-vignette'), canvas, scrubZone, rinseZone, meter, pileTag, rinseTag, dicho, pops)
+  stage.append(board)
   root.append(el('style', '', { text: CSS }), el('div', 'c6-ambient', { 'aria-hidden': 'true' }), stage, hud, overlay, live)
   const pausa = createPausa({
     root, audio, signal, claseBoton: 'c6-btn c6-icon', retrato: cast.portrait('cepi'),
-    ayuda: 'Frotá toda la pieza hasta que haga espuma y enjuagala en la otra bacha.',
+    ayuda: 'Frotá toda la pieza hasta que haga espuma y enjuagala abajo de la canilla.',
     enPartida: () => mode === 'play',
     enTarjeta: () => mode === 'intro' || mode === 'done',
     alCambiar() {
@@ -360,6 +321,9 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   const popList = []
   const pointer = { id: null, x: 0, y: 0, lx: 0, ly: 0, travel: 0, inside: false }
   const sponge = { x: 0, y: 0, burstAt: -9, bx: 0, by: 0 }
+  const hand = { x: 0, y: 0 } // la izquierda, la que sostiene la pieza
+  const visita = { who: '', at: -9, until: 0 } // quién está asomado a la ventana
+  let dichoHasta = 0
 
   // Azar solo cosmético, con semilla propia para que las capturas sean repetibles
   let rngS = 1337
@@ -382,7 +346,8 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     if (w) Object.assign(node.style, { width: `${Math.round(w)}px`, height: `${Math.round(h)}px` })
   }
   const P = (a) => ({ x: a.nx * L.bw, y: a.ny * L.bh })
-  const spongeRest = () => ({ x: L.bw * 0.465, y: L.bh * 0.66 })
+  const spongeRest = () => ({ x: L.bw * 0.5, y: L.bh * 0.83 })
+  const handRest = () => ({ x: L.bw * 0.27, y: L.bh * 1.02 })
   function layout() {
     resetPointer()
     const r = container.getBoundingClientRect()
@@ -391,19 +356,19 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     dpr = Math.min(2, win.devicePixelRatio || 1)
     const bw = Math.round(Math.min(W, (H * 16) / 9))
     const bh = Math.round(Math.min(H, (W * 9) / 16))
-    L = { bw, bh, boxW: bw * 0.22, boxH: bh * 0.29 }
+    L = { bw, bh, boxW: bw * 0.163, boxH: bh * 0.29 }
     place(board, (W - bw) / 2, (H - bh) / 2, bw, bh)
     canvas.width = Math.round(bw * dpr)
     canvas.height = Math.round(bh * dpr)
     layers.clear()
 
     place(scrubZone, bw * 0.255, bh * 0.555, bw * 0.24, bh * 0.34)
-    // El cartel «Tocá para enjuagar» también tiene que responder al dedo.
     place(rinseZone, bw * 0.505, bh * 0.58, bw * 0.24, bh * 0.41)
-    place(meter, bw * 0.26, bh * 0.9, bw * 0.24, bh * 0.085)
-    place(pileTag, bw * 0.14, bh * 0.94)
-    place(rinseTag, bw * 0.62, bh * 0.935)
+    place(meter, bw * 0.667, bh * 0.89, bw * 0.2, bh * 0.085)
+    place(pileTag, bw * 0.1, bh * 0.94)
+    place(rinseTag, bw * 0.615, bh * 0.69)
     Object.assign(sponge, spongeRest())
+    Object.assign(hand, handRest())
   }
   layout()
 
@@ -467,93 +432,50 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     g.fillRect(x - r, y - r, r * 2, r * 2)
   }
 
-  /** Ensucia solo los píxeles ya dibujados (source-atop), repartido sobre el cuerpo de la pieza. */
-  function drawStains(g, w, h, stain, film) {
-    g.save()
-    g.globalCompositeOperation = 'source-atop'
-    if (film) {
-      g.fillStyle = 'rgba(104,66,28,.3)'
-      g.fillRect(0, 0, w, h)
-    }
-    for (let i = 0; i < stain.count; i++) {
-      // Espiral áurea: reparte las manchas parejo y siempre igual
-      const a = i * 2.39996
-      const d = Math.sqrt((i + 0.5) / stain.count) * 0.4
-      const r = Math.min(w, h) * stain.size * (0.65 + ((i * 37) % 10) * 0.075)
-      softDot(g, w * (0.5 + Math.cos(a) * d), h * (0.5 + Math.sin(a) * d), r, stain.colors[i % stain.colors.length], 0.85)
-    }
-    g.restore()
-  }
-
-  function drawFoam(g, w, h) {
-    g.save()
-    g.globalCompositeOperation = 'source-atop'
-    g.fillStyle = 'rgba(151,222,244,.34)'
-    g.fillRect(0, 0, w, h)
-    for (let i = 0; i < 60; i++) {
-      const x = rand() * w, y = rand() * h
-      const r = Math.min(w, h) * (.028 + rand() * .078)
-      softDot(g, x, y, r, '239,251,255', .72)
-      if (i % 2) g.drawImage(bubbles[i % 3], x - r, y - r, r * 2, r * 2)
-    }
-    g.restore()
-  }
-
-  /** Capas limpia / sucia / espuma más el lienzo donde se combinan con la máscara de mugre. */
+  /** Las tres caras de la pieza que se lava, en lienzos del mismo tamaño, más el lienzo donde se combinan. */
   function pieceLayers(piece) {
     if (layers.has(piece.id)) return layers.get(piece.id)
-    const art = PROPS[piece.prop]
-    const ready = pairReady(piece.prop)
-    let w = Math.min(L.boxW, L.boxH)
-    let h = w
-    // Ambos WebP del plato de 224 px llegan cortados por la derecha.
-    // Completar los 15 px del borde con el labio opuesto, sin estirar el dibujo.
-    const trim = (im) => piece.prop === 'plato' && im.naturalWidth === 224 ? 15 : 0
+    const { arte, icon, label } = PIEZA[piece.id]
+    const ready = pieceReady(piece.id)
+    // Recuadro que abarca a las tres, en píxeles y relativo al ancla
+    let x0 = -L.boxH / 2, y0 = -L.boxH / 2, x1 = L.boxH / 2, y1 = L.boxH / 2
     if (ready) {
-      const im = sprites.get(art.dirty).img
-      const sourceW = im.naturalWidth + trim(im)
-      const k = Math.min(L.boxW / sourceW, L.boxH / im.naturalHeight)
-      w = sourceW * k
-      h = im.naturalHeight * k
+      const m = CARAS.map((cara) => DIBUJOS[`${arte}_${cara}`])
+      x0 = Math.min(...m.map((d) => d[0])) * L.bw
+      y0 = Math.min(...m.map((d) => d[1])) * L.bh
+      x1 = Math.max(...m.map((d) => d[0] + d[2])) * L.bw
+      y1 = Math.max(...m.map((d) => d[1] + d[3])) * L.bh
     }
-    const pw = w * dpr
-    const ph = h * dpr
-    const make = (paint) => {
-      const c = makeCanvas(pw, ph)
-      paint(c.getContext('2d'))
+    const w = x1 - x0
+    const h = y1 - y0
+    const face = (cara) => {
+      const c = makeCanvas(w * dpr, h * dpr)
+      const g = c.getContext('2d')
+      if (!ready) {
+        drawFicha(g, c.width, icon, label)
+        if (cara !== 'limpio') {
+          g.globalCompositeOperation = 'source-atop'
+          g.fillStyle = cara === 'sucio' ? 'rgba(104,66,28,.4)' : 'rgba(226,244,250,.6)'
+          g.fillRect(0, 0, c.width, c.height)
+        }
+        return c
+      }
+      const d = DIBUJOS[`${arte}_${cara}`]
+      g.imageSmoothingQuality = 'high'
+      g.drawImage(sprites.get(`${arte}_${cara}`).img, (d[0] * L.bw - x0) * dpr, (d[1] * L.bh - y0) * dpr, d[2] * L.bw * dpr, d[3] * L.bh * dpr)
       return c
     }
-    const base = (g, name) => {
-      if (!ready) return drawFicha(g, pw, art.icon, art.label)
-      const im = sprites.get(name).img
-      const missing = trim(im)
-      const scale = pw / (im.naturalWidth + missing)
-      if (missing) {
-        g.save()
-        g.translate(pw, 0)
-        g.scale(-1, 1)
-        g.drawImage(im, 0, 0, missing + 2, im.naturalHeight, 0, 0, (missing + 2) * scale, ph)
-        g.restore()
-      }
-      g.drawImage(im, 0, 0, im.naturalWidth * scale, ph)
-    }
-    const stain = STAINS[piece.id]
     const set = {
       w,
       h,
+      ox: (x0 + x1) / 2,
+      oy: (y0 + y1) / 2,
       rev: -1,
-      clean: make((g) => base(g, art.clean)),
-      dirty: make((g) => {
-        base(g, art.dirty)
-        if (!ready || stain.always) drawStains(g, pw, ph, stain, !ready)
-        // En la ficha el ícono y el nombre se leen a través de la mugre
-        if (!ready) drawFichaFace(g, pw, art.icon, art.label, 0.62)
-      }),
-      foam: make((g) => {
-        base(g, art.clean)
-        drawFoam(g, pw, ph)
-      }),
-      mix: makeCanvas(pw, ph),
+      clean: face('limpio'),
+      dirty: face('sucio'),
+      foam: face('espuma'),
+      mix: makeCanvas(w * dpr, h * dpr),
+      wet: makeCanvas(w * dpr, h * dpr),
       mask: makeCanvas(LAVADO.gridSize, LAVADO.gridSize),
     }
     layers.set(piece.id, set)
@@ -635,7 +557,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
         vy: Math.sin(a) * speed,
         life,
         max: life,
-        r: { bubble: 6 + rand() * 17, drop: 2 + rand() * 3, star: 5 + rand() * 7 }[kind] * unit,
+        r: { bubble: 4 + rand() * 9, drop: 2 + rand() * 3, star: 5 + rand() * 7 }[kind] * unit,
         spin: rand() * TAU,
         skin: Math.floor(rand() * 3),
       })
@@ -644,27 +566,40 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
 
   function say(who, text) {
     live.textContent = `${NAMES[who]}: ${text}`
-    // Sólo un interlocutor por lado, incluso al encadenar piezas rápido.
-    const sameSide = ['cepi', 'lale'].includes(who) ? ['cepi', 'lale'] : ['facu', 'zelois']
-    for (const id of sameSide) if (id !== who) hush(cards[id])
-    const c = cards[who]
-    c.lineEl.textContent = `«${text}»`
-    c.until = now + 2.4 + text.length * 0.032
-    c.card.classList.remove('is-quiet')
-    c.card.classList.add('is-speaking')
-    c.card.classList.toggle('is-alert', /mugre/.test(text))
+    // Si alguien se acaba de asomar, Cepi no le pisa la frase; si ya hablaba hace rato, el otro cierra la boca
+    if (who === 'cepi' && visita.who && now < visita.until) {
+      if (now - visita.at < 1) return
+      visita.until = now
+    }
+    dichoQuien.textContent = NAMES[who]
+    dichoTexto.textContent = text
+    dicho.classList.toggle('is-cepi', who === 'cepi')
+    dichoHasta = now + 2.4 + text.length * 0.032
+    dicho.hidden = true
+    void dicho.offsetWidth // vuelve a entrar aunque ya hubiera un globo
+    dicho.hidden = false
+    // Cepi es quien lava: sus manos ya están en la escena. Los demás se asoman a la ventana.
+    if (who !== 'cepi') Object.assign(visita, { who, at: now, until: dichoHasta })
   }
-  function hush(c) {
-    c.until = 0
-    c.lineEl.textContent = c.defaultLine
-    c.card.classList.remove('is-speaking', 'is-alert')
-    c.card.classList.add('is-quiet')
+  function hush() {
+    dichoHasta = 0
+    dicho.hidden = true
   }
 
   // ---------- Eventos de las reglas ----------
   function view(id) {
-    if (!views.has(id)) views.set(id, { inAt: -9, rinseAt: -9, rinseFrom: null, cleanAt: -9, landed: false, nudgeAt: -9, touched: false, dragX: 0 })
+    if (!views.has(id)) views.set(id, { inAt: -9, rinseAt: -9, rinseFrom: null, cleanAt: -9, hand: null, lleva: '', touchAt: -9, landed: false, nudgeAt: -9, touched: false, dragX: 0 })
     return views.get(id)
+  }
+  /** Segundos de viaje de la mano para esta pieza; si el jugador ya la está frotando, se apura. */
+  const viaje = (v) => now - v.inAt + (v.touched ? (now - v.touchAt) * 7 : 0)
+  const ida = (v) => (v.lleva ? FLY_TIME : 0) + GRAB_TIME
+  /** Cuánto falta para que una pieza limpia llegue al escurridor: 0 recién enjuagada, 1 apoyada. */
+  function llegada(piece) {
+    if (reduce) return 1
+    const active = currentPiece(game)
+    const a = active && view(active.id)
+    return clamp((a?.lleva === piece.id ? viaje(a) : now - view(piece.id).cleanAt) / FLY_TIME, 0, 1)
   }
   function scrubSound(removed) {
     if (now < nextSplash) return
@@ -683,6 +618,8 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
           break
         case 'piece-in':
           v.inAt = now
+          v.hand = { x: hand.x, y: hand.y }
+          v.lleva = game.pieces[game.pieces.findIndex((p) => p.id === e.id) - 1]?.id || ''
           if (e.boss) {
             banner('¡La tabla del asado!')
             addTrauma(0.3)
@@ -691,10 +628,10 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
           break
         case 'scrub':
         case 'burst': {
-          v.touched = true
+          if (!v.touched) Object.assign(v, { touched: true, touchAt: now })
           const set = pieceLayers(game.pieces.find((p) => p.id === e.id))
-          const x = left.x + (clamp(e.x, -1, 1) * set.w) / 2
-          const y = left.y + (clamp(e.y, -1, 1) * set.h) / 2
+          const x = left.x + set.ox + (clamp(e.x, -1, 1) * set.w) / 2
+          const y = left.y + set.oy + (clamp(e.y, -1, 1) * set.h) / 2
           if (e.type === 'burst') Object.assign(sponge, { burstAt: now, bx: x, by: y })
           if (rand() < e.removed * .13) spawn('bubble', x, y, e.type === 'burst' ? 4 : 1, L.bw * 0.07)
           scrubSound(e.removed)
@@ -702,8 +639,8 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
         }
         case 'ready':
           pop('¡Espumado!', 'good')
-          live.textContent = 'Pieza espumada: ahora al chorro, en la bacha derecha'
-          spawn('bubble', left.x, left.y, 16, L.boxW * 0.8)
+          live.textContent = 'Pieza espumada: ahora al chorro, a la derecha'
+          spawn('bubble', left.x, left.y, 9, L.boxW * 0.8)
           addTrauma(0.1)
           sfx('ui', true)
           break
@@ -722,7 +659,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
           v.cleanAt = now
           hitStop(e.boss ? 0.05 : 0.04)
           addTrauma(e.boss ? 0.42 : 0.2)
-          spawn('star', right.x, right.y, e.boss ? 34 : 14, L.boxW * 0.6)
+          spawn('drop', right.x, right.y, e.boss ? 18 : 10, L.boxW * 0.8)
           pop(e.boss ? '¡Brilla la tabla!' : '¡Impecable!', 'good')
           if (e.boss) sfx('fanfare', 3)
           break
@@ -766,11 +703,11 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     const touch = Boolean(win.matchMedia?.('(pointer: coarse)').matches)
     list.append(
       el('li', '', { text: touch ? 'Frotá la pieza con el dedo.' : 'Frotá con el mouse o apretá Espacio.' }),
-      el('li', '', { text: touch ? 'Con espuma, arrastrala a la derecha o tocá la otra bacha.' : 'Cuando haga espuma, enjuagá a la derecha o con Enter.' }),
+      el('li', '', { text: touch ? 'Con espuma, arrastrala a la canilla o tocá el canasto.' : 'Cuando haga espuma, arrastrala a la canilla o apretá Enter.' }),
       el('li', '', { text: 'Cinco piezas en 40 segundos. ¡Guardá fuerza para la tabla!' }),
     )
     const start = button('start', '¡A la bacha!', true, startPlay)
-    showCard(cast.pose('cepi', 'talk'), [
+    showCard(propUrl('cepi_lava'), [
       el('div', 'c6-kicker', { text: 'CAPÍTULO 6 · 15:30 · SOBREMESA' }),
       el('h2', '', { text: '¿Quién lava?' }),
       el('p', '', { text: 'Todos miran para otro lado. Cepi ya agarró la esponja: ¡dale una mano!' }),
@@ -804,10 +741,11 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       sfx('ui', true)
       onFinish?.(toFinishPayload(res))
     })
-    showCard(cast.pose('cepi', res.stars >= 2 ? 'celebrate' : 'talk'), [
+    showCard(propUrl(res.stars >= 2 ? 'cepi_festeja' : 'cepi_lava'), [
       el('div', 'c6-kicker', { text: cocinaImpecable ? '¡BACHA VACÍA!' : 'SE TERMINÓ EL TIEMPO' }),
       el('h2', '', { text: res.medal }),
       stars,
+      ...(cocinaImpecable ? [el('p', 'c6-frase', { text: `«${LINES.cepiFin}»` })] : []),
       el('p', '', { text: note }),
       chips,
       actionRow(seguir, button('again', 'Otra vuelta', false, startPlay)),
@@ -831,7 +769,10 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     resetPointer()
     nextSplash = 0
     for (const p of popList.splice(0)) p.node.remove()
-    Object.values(cards).forEach(hush)
+    hush()
+    Object.assign(visita, { who: '', at: -9, until: 0 })
+    Object.assign(sponge, spongeRest(), { burstAt: -9 })
+    Object.assign(hand, handRest())
     overlay.hidden = true
     overlay.replaceChildren()
     flush()
@@ -881,7 +822,8 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     const piece = currentPiece(game)
     if (!piece || piece.state === 'enjuague') return
     const set = pieceLayers(piece)
-    const c = P(LEFT)
+    const p = P(LEFT)
+    const c = { x: p.x + set.ox, y: p.y + set.oy }
     const local = (x, y) => [((x - c.x) * 2) / set.w, ((y - c.y) * 2) / set.h]
     scrub(game, ...local(pointer.lx, pointer.ly), ...local(pointer.x, pointer.y))
     pointer.travel += Math.hypot(pointer.x - pointer.lx, pointer.y - pointer.ly)
@@ -977,7 +919,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       clock.classList.toggle('is-low', mode === 'play' && rem <= 8)
     } else clock.textContent = `${LAVADO.duration} s`
 
-    for (const c of Object.values(cards)) if (c.until && now >= c.until) hush(c)
+    if (dichoHasta && now >= dichoHasta) hush()
 
     if (trauma > 0 && !reduce) {
       const mag = trauma * trauma * 10
@@ -986,11 +928,17 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
   }
 
   // ---------- Dibujo ----------
-  function shadow(x, y, w, h, alpha) {
-    ctx.fillStyle = `rgba(52,26,10,${alpha})`
-    ctx.beginPath()
-    ctx.ellipse(x, y, w, h, 0, 0, TAU)
-    ctx.fill()
+  /** Dibuja una lámina suelta en el lugar que ocupa en la escena; `at` corre su ancla a otro punto. */
+  function drawProp(name, at = null, k = 1) {
+    if (!spriteReady(name)) return
+    const [x, y, w, h] = DIBUJOS[name]
+    const o = at || { x: 0, y: 0 }
+    ctx.drawImage(sprites.get(name).img, o.x + x * L.bw * k, o.y + y * L.bh * k, w * L.bw * k, h * L.bh * k)
+  }
+  /** Centro en pantalla de una pieza apoyada (en la pila o en el escurridor). */
+  function spot(id, donde) {
+    const [x, y, w, h] = DIBUJOS[`${PIEZA[id].arte}_${donde}`]
+    return { x: (x + w / 2) * L.bw, y: (y + h / 2) * L.bh }
   }
   function drawAt(layer, set, x, y, sx, sy, rot, alpha = 1) {
     ctx.save()
@@ -998,7 +946,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     ctx.rotate(rot)
     ctx.scale(sx, sy)
     ctx.globalAlpha = alpha
-    ctx.drawImage(layer, -set.w / 2, -set.h / 2, set.w, set.h)
+    ctx.drawImage(layer, set.ox - set.w / 2, set.oy - set.h / 2, set.w, set.h)
     ctx.restore()
   }
   /** Destello de cuatro puntas, luz aditiva. */
@@ -1018,192 +966,275 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     ctx.restore()
   }
 
+  /** Se asoman desde el jardín: entran caminando por el costado y el marco de la ventana los tapa. */
+  function drawVisita() {
+    if (!visita.who || now > visita.until + 1.6) return
+    const name = `gente_${visita.who}`
+    if (!spriteReady(name)) return
+    const age = now - visita.at
+    const ida = reduce ? 1 : easeOut(age / 0.45)
+    const vuelta = reduce ? 0 : easeInOut((now - visita.until - 0.9) / 0.6)
+    const camina = Math.max(1 - ida, vuelta)
+    const { img } = sprites.get(name)
+    const { cuadro, cuadros } = cuadroGente(visita.who, age, now < visita.until)
+    const fw = img.naturalWidth / cuadros
+    const v = { x: VENTANA.x * L.bw, y: VENTANA.y * L.bh, w: VENTANA.w * L.bw, h: VENTANA.h * L.bh }
+    const k = (v.w * VENTANA.ancho) / fw
+    const paso = camina > 0 && camina < 1 ? Math.abs(Math.sin(age * 13)) * v.h * 0.03 : 0
+    const respira = reduce ? 0 : Math.sin(now * 2.1) * v.h * 0.004
+    ctx.save()
+    ctx.beginPath()
+    ctx.rect(v.x, v.y, v.w, v.h)
+    ctx.clip()
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(img, cuadro * fw, 0, fw, img.naturalHeight, v.x + (v.w - fw * k) / 2 - camina * v.w * 0.95, v.y + v.h - img.naturalHeight * k + VENTANA.baja * v.h - paso + respira, fw * k, img.naturalHeight * k)
+    // La sombra del dintel, como en el resto de la ventana
+    const sh = ctx.createLinearGradient(0, v.y, 0, v.y + v.h * 0.22)
+    sh.addColorStop(0, 'rgba(24,32,18,.34)')
+    sh.addColorStop(1, 'rgba(24,32,18,0)')
+    ctx.fillStyle = sh
+    ctx.fillRect(v.x, v.y, v.w, v.h * 0.22)
+    ctx.restore()
+  }
+
   function drawPile() {
-    const pending = game.pieces.filter((p) => p.state === 'pila')
-    for (let i = pending.length - 1; i >= 0; i--) {
-      const set = pieceLayers(pending[i])
-      const a = P(PILE[i])
-      shadow(a.x, a.y + set.h * SMALL * 0.46, set.w * SMALL * 0.46, set.h * SMALL * 0.13, 0.4)
-      drawAt(set.dirty, set, a.x, a.y, SMALL, SMALL, PILE[i].rot)
+    const active = currentPiece(game)
+    for (const id of PILA) {
+      const piece = game.pieces.find((p) => p.id === id)
+      const v = view(id)
+      // La que toca sigue apoyada hasta que la mano la agarra
+      const esperando = piece.state === 'pila' || (piece === active && piece.state === 'bacha' && !reduce && viaje(v) < ida(v))
+      if (!esperando) continue
+      if (spriteReady(`${PIEZA[id].arte}_pila`)) drawProp(`${PIEZA[id].arte}_pila`)
+      else {
+        const set = pieceLayers(piece)
+        const a = spot(id, 'pila')
+        drawAt(set.dirty, set, a.x, a.y, 0.5, 0.5, 0)
+      }
     }
   }
 
   function drawRack() {
-    game.pieces.forEach((piece, i) => {
-      if (piece.state !== 'limpio') return
-      const v = view(piece.id)
-      const set = pieceLayers(piece)
-      const to = P(RACK[i])
-      const rackScale = i < 3 ? .36 : .4
-      const u = reduce ? 1 : clamp((now - v.cleanAt) / FLY_TIME, 0, 1)
-      if (u < 1) {
-        // Anticipación (se agacha), arco parabólico y estela dorada
-        const from = P(RIGHT)
-        const dip = u < 0.16 ? Math.sin((u / 0.16) * Math.PI) * 0.12 : 0
-        const k = easeInOut((u - 0.12) / 0.88)
-        const x = lerp(from.x, to.x, k)
-        const y = lerp(from.y, to.y, k) - Math.sin(k * Math.PI) * L.bh * 0.24
-        const sc = lerp(1, rackScale, k)
-        if (rand() < 0.55) spawn('star', x, y, 1, 10)
-        drawAt(set.clean, set, x, y, sc * (1 + dip), sc * (1 - dip), lerp(0, RACK[i].rot, k) - Math.sin(k * Math.PI) * .14)
-        return
-      }
+    for (const id of SECAS) {
+      const piece = game.pieces.find((p) => p.id === id)
+      if (piece.state !== 'limpio') continue
+      const v = view(id)
+      if (llegada(piece) < 1) continue
       if (!v.landed) {
         v.landed = true
-        spawn('star', to.x, to.y, piece.boss ? 18 : 7, 30)
+        v.landAt = now
+        const to = spot(id, 'seco')
+        spawn('star', to.x, to.y, piece.boss ? 12 : 4, 30)
         sfx(typeof audio?.shine === 'function' ? 'shine' : 'pick')
       }
-      const age = now - v.cleanAt - FLY_TIME
-      const squash = age < 0.26 && !reduce ? Math.sin((age / 0.26) * Math.PI) * 0.16 : 0
-      const h = set.h * rackScale
-      shadow(to.x, to.y + h * 0.47, set.w * rackScale * 0.46, h * 0.12, 0.36)
-      drawAt(set.clean, set, to.x, to.y + h * squash * 0.5, rackScale * (1 + squash), rackScale * (1 - squash), RACK[i].rot)
-      const phase = (now * 0.5 + i * 0.37) % 1
-      const glint = reduce ? 0.6 : Math.sin(clamp(phase / 0.35, 0, 1) * Math.PI)
-      if (glint > 0.02) sparkle(to.x + set.w * 0.12, to.y - set.h * 0.13, set.w * 0.11 * glint, set.w * 0.016, phase * 0.8, `rgba(255,240,180,${0.9 * glint})`)
-    })
-  }
-
-  /** Colchón de espuma delante de la pieza: la asienta dentro de la bacha. */
-  function drawSuds(cx, cy, w) {
-    for (let i = 0; i < 15; i++) {
-      const t = i / 14 - 0.5
-      const r = L.bw * (0.017 + ((i * 7) % 5) * 0.0032)
-      const x = cx + t * w
-      const y = cy + Math.cos(t * Math.PI) * L.bh * 0.012 + Math.sin(i * 2.4 + (reduce ? 0 : now * 1.4)) * 1.6
-      softDot(ctx, x, y, r, '248,252,255', 0.92)
-      if (i % 4 === 1) ctx.drawImage(bubbles[i % 3], x - r * 0.8, y - r * 1.5, r * 1.6, r * 1.6)
+      // Rebote cortito al caer en el escurridor
+      const age = now - v.landAt
+      const salto = reduce || age > 0.24 ? 0 : -Math.sin((age / 0.24) * Math.PI) * L.bh * 0.012
+      if (spriteReady(`${PIEZA[id].arte}_seco`)) drawProp(`${PIEZA[id].arte}_seco`, { x: 0, y: salto })
+      else {
+        const set = pieceLayers(piece)
+        const a = spot(id, 'seco')
+        drawAt(set.clean, set, a.x, a.y, 0.5, 0.5, 0)
+      }
     }
   }
 
-  function drawStream(power, hit) {
+  /** La mano lleva la pieza limpia de la canilla al escurridor. Devuelve si todavía la tiene. */
+  function drawCarry() {
+    const piece = game.pieces.find((p) => p.state === 'limpio' && llegada(p) < 1)
+    if (!piece) return false
+    const set = pieceLayers(piece)
+    const from = P(RIGHT)
+    const to = spot(piece.id, 'seco')
+    const k = easeInOut(llegada(piece))
+    const sc = lerp(1, 0.74, k)
+    const x = lerp(from.x, to.x - set.ox * 0.74, k)
+    const y = lerp(from.y, to.y - set.oy * 0.74, k) - Math.sin(k * Math.PI) * L.bh * 0.07
+    drawAt(set.clean, set, x, y, sc, sc, Math.sin(k * Math.PI) * 0.08)
+    moveHand(gripOf(x, y, set, sc))
+    return true
+  }
+
+  /** Agua de la canilla: casi transparente, con los bordes que toman el gris del acero. */
+  function drawStream(power, bottom) {
     const a = P(SPOUT)
     const unit = L.bw / 1280
+    const w = 7.5 * unit * power
+    const flow = reduce ? 0 : now
     ctx.save()
-    ctx.lineCap = 'round'
-    const strand = (off, width, style) => {
-      ctx.strokeStyle = style
-      ctx.lineWidth = Math.max(0.5, width * unit * power)
-      ctx.beginPath()
-      ctx.moveTo(a.x + off * 0.4 * unit, a.y)
-      ctx.bezierCurveTo(a.x + (10 + off) * unit, a.y + 58 * unit, hit.x - 64 * unit, hit.y - 66 * unit, hit.x + off * 1.6 * unit, hit.y)
-      ctx.stroke()
-    }
-    const flow = reduce ? 0 : Math.sin(now * 38) * 1.5
-    strand(0, 25, 'rgba(19,99,143,.63)')
-    strand(0, 20, 'rgba(96,202,240,.88)')
-    strand(0, 14, 'rgba(214,242,255,.72)')
-    strand(-3 + flow, 4, 'rgba(255,255,255,.95)')
-    strand(4 - flow, 2.5, 'rgba(255,255,255,.8)')
+    const g = ctx.createLinearGradient(a.x - w, 0, a.x + w, 0)
+    g.addColorStop(0, 'rgba(128,154,166,.72)')
+    g.addColorStop(0.24, 'rgba(228,242,248,.6)')
+    g.addColorStop(0.5, 'rgba(255,255,255,.86)')
+    g.addColorStop(0.72, 'rgba(206,226,235,.5)')
+    g.addColorStop(1, 'rgba(120,148,162,.7)')
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.moveTo(a.x - w, a.y)
+    const n = 9
+    for (let i = 1; i <= n; i++) ctx.lineTo(a.x - w * (1 - 0.2 * (i / n)) + Math.sin(flow * 40 - i * 1.7) * 0.7 * unit, lerp(a.y, bottom, i / n))
+    for (let i = n; i >= 0; i--) ctx.lineTo(a.x + w * (1 - 0.2 * (i / n)) + Math.sin(flow * 37 - i * 2.1) * 0.7 * unit, lerp(a.y, bottom, i / n))
+    ctx.closePath()
+    ctx.fill()
     ctx.restore()
+  }
+
+  /** Enjuague: la espuma se va de arriba hacia abajo y el agua corre por la cara de la pieza. */
+  function composeWet(set, wash) {
+    const { width: w, height: h } = set.wet
+    const g = set.wet.getContext('2d')
+    g.setTransform(1, 0, 0, 1, 0, 0)
+    g.globalCompositeOperation = 'source-over'
+    g.clearRect(0, 0, w, h)
+    g.drawImage(set.foam, 0, 0)
+    const y = lerp(-0.25, 1.05, wash) * h
+    const wipe = g.createLinearGradient(0, y, 0, y + h * 0.25)
+    wipe.addColorStop(0, 'rgba(0,0,0,1)')
+    wipe.addColorStop(1, 'rgba(0,0,0,0)')
+    g.globalCompositeOperation = 'destination-out'
+    g.fillStyle = wipe
+    g.fillRect(0, 0, w, h)
+    // Lo enjuagado queda abajo, y encima los hilos de agua, sólo sobre la pieza
+    g.globalCompositeOperation = 'destination-over'
+    g.drawImage(set.clean, 0, 0)
+    g.globalCompositeOperation = 'source-atop'
+    g.lineCap = 'round'
+    const flow = reduce ? 0 : now
+    const mid = w / 2 - set.ox * dpr // el chorro cae en el ancla, no en el medio del recuadro
+    for (let i = 0; i < 9; i++) {
+      const t = i / 4 - 1 + Math.sin(i * 5.3) * 0.11
+      const spread = t * w * 0.34
+      g.strokeStyle = i % 2 ? 'rgba(255,255,255,.42)' : 'rgba(150,178,192,.2)'
+      g.lineWidth = Math.max(1, w * (0.007 + ((i * 5) % 4) * 0.007))
+      g.beginPath()
+      g.moveTo(mid + t * w * 0.03, 0)
+      g.bezierCurveTo(mid + spread * 0.7, h * 0.12, mid + spread + Math.sin(flow * 9 + i) * w * 0.012, h * 0.4, mid + spread * 1.05 + Math.sin(flow * 11 + i * 2) * w * 0.02, h * clamp(wash * 3 - Math.abs(t) * 0.2, 0, 1.05))
+      g.stroke()
+    }
   }
 
   function drawRinsing(piece, v, set) {
     const right = P(RIGHT)
     const u = clamp((now - v.rinseAt) / LAVADO.rinseTime, 0, 1)
-    const move = reduce ? 1 : easeOut(u / 0.34)
+    const move = reduce ? 1 : easeInOut(u / 0.28)
     const x = lerp(v.rinseFrom.x, right.x, move)
-    const y = lerp(v.rinseFrom.y, right.y, move) - Math.sin(move * Math.PI) * L.bh * 0.09
-    const wash = clamp((u - .2) / .68, 0, 1)
-    const wobble = reduce || wash <= 0 ? 0 : Math.sin(now * 46) * 0.012
-    drawAt(set.clean, set, x, y, 1, 1, wobble)
-    drawAt(set.foam, set, x, y, 1, 1, wobble, 1 - wash)
+    const y = lerp(v.rinseFrom.y, right.y, move) - Math.sin(move * Math.PI) * L.bh * 0.05
+    const wash = clamp((u - 0.24) / 0.66, 0, 1)
+    const top = y + set.oy - set.h / 2
+    const power = clamp((u - 0.12) * 12, 0, 1)
+    if (power > 0) drawStream(power, wash > 0 ? top + set.h * 0.05 : L.bh * 0.76)
+    composeWet(set, wash)
+    const sway = reduce || wash <= 0 ? 0 : Math.sin(now * 9) * 0.02
+    drawAt(set.wet, set, x, y, 1, 1, sway)
     if (wash > 0) {
-      const hit = { x, y: y - set.h * .2 }
-      ctx.save()
-      ctx.globalCompositeOperation = 'lighter'
-      softDot(ctx, x, y, set.w * 0.8, '255,210,90', 0.28 * wash, 0.3)
-      ctx.restore()
-      drawStream(clamp(wash * 6, 0, 1) * clamp((1 - u) * 12, 0, 1), hit)
-      if (rand() < 0.7) spawn('drop', hit.x, hit.y, 2, set.w * 0.3)
-      if (rand() < 0.2) spawn('star', x, y, 1, set.w * 0.7)
+      // El golpe del agua en el borde de la pieza
+      for (let i = 0; i < 5; i++) softDot(ctx, right.x + Math.sin(now * 31 + i * 2.3) * L.bw * 0.009, top + set.h * 0.04 + Math.cos(now * 27 + i) * 2, L.bw * 0.0075, '250,253,255', 0.5, 0.15)
+      if (rand() < 0.8) spawn('drop', right.x, top + set.h * 0.05, 1, set.w * 0.12)
+      if (rand() < 0.5) spawn('drop', x, y + set.oy + set.h * 0.46, 1, set.w * 0.5)
     }
-    drawSuds(right.x, right.y + set.h * 0.42, set.w * 0.8)
+    moveHand(gripOf(x, y, set))
+  }
+
+  /** Dónde agarra la mano izquierda: el borde izquierdo de la pieza, un poco abajo del medio. */
+  const gripOf = (x, y, set, k = 1) => ({ x: x + (set.ox - set.w / 2) * k + L.bw * 0.016, y: y + (set.oy + set.h * 0.13) * k })
+  function moveHand(to) {
+    hand.x = to.x
+    hand.y = to.y
+  }
+  function drawHand() {
+    drawProp('mano_agarra', hand, MANO)
   }
 
   function drawActive() {
     const piece = currentPiece(game)
-    if (!piece || piece.state === 'pila') return
-    const v = view(piece.id)
-    const set = pieceLayers(piece)
-    composeMix(piece, set)
-    if (piece.state === 'enjuague') {
-      drawRinsing(piece, v, set)
+    if (!piece || piece.state === 'pila') {
+      // Terminó: las manos se van por abajo
+      const k = reduce ? 1 : 0.12
+      if (!drawCarry()) moveHand({ x: hand.x, y: lerp(hand.y, L.bh * 1.25, k) })
+      sponge.y = lerp(sponge.y, L.bh * 1.3, k)
+      drawProp('espuma_borde', suds())
+      drawHand()
+      drawProp('mano_esponja', sponge, MANO)
       return
     }
-
-    // Entra en arco desde la pila, con squash al caer en la bacha
-    const left = P(LEFT)
-    const from = P(PILE[0])
-    const age = now - v.inAt
-    const inU = reduce || v.touched ? 1 : clamp(age / ENTER_TIME, 0, 1)
-    const k = easeInOut(inU)
-    const landing = (age - ENTER_TIME) / 0.24
-    const squash = !reduce && landing > 0 && landing < 1 ? Math.sin(landing * Math.PI) * 0.12 : 0
-    const x = lerp(from.x, left.x, k) + v.dragX
-    const y = lerp(from.y, left.y, k) - Math.sin(inU * Math.PI) * L.bh * 0.2
-    const ready = piece.state === 'espumado'
-    const sc = lerp(SMALL, 1, k) * (ready && !reduce ? 1 + Math.sin(now * 8) * 0.018 : 1)
-    const nudge = now - v.nudgeAt < 0.3 && !reduce ? Math.sin((now - v.nudgeAt) * 60) * 0.06 : 0
-    for (const layer of [set.foam, set.mix]) drawAt(layer, set, x, y, sc * (1 + squash), sc * (1 - squash), nudge)
-    if (inU < 1) return
-    drawSuds(left.x, left.y + set.h * 0.42, set.w * 0.8)
-    if (ready) drawTarget(P(RIGHT))
-    drawSponge(v, set, ready)
-  }
-
-  /** Anillos de telégrafo en la bacha derecha cuando la pieza ya se puede enjuagar. */
-  function drawTarget(c) {
-    ctx.save()
-    ctx.strokeStyle = '#ffd443'
-    ctx.lineWidth = L.bw * 0.005
-    for (let i = 0; i < 2; i++) {
-      const u = reduce ? 0.4 + i * 0.3 : (now * 0.9 + i * 0.5) % 1
-      ctx.globalAlpha = (1 - u) * 0.9
-      ctx.beginPath()
-      ctx.ellipse(c.x, c.y, L.bw * (0.03 + u * 0.075), L.bh * (0.035 + u * 0.085), 0, 0, TAU)
-      ctx.stroke()
+    const v = view(piece.id)
+    const set = pieceLayers(piece)
+    if (piece.state === 'enjuague') {
+      drawRinsing(piece, v, set)
+      drawProp('espuma_borde', suds())
+      drawHand()
+      drawSponge(v, set, false, true)
+      return
     }
-    ctx.restore()
+    composeMix(piece, set)
+
+    // La mano va hasta la pila, agarra la pieza y la trae a la espuma
+    const left = P(LEFT)
+    const from = spot(piece.id, 'pila')
+    const age = viaje(v)
+    const sale = ida(v)
+    const inU = reduce ? 1 : clamp((age - sale) / BRING_TIME, 0, 1)
+    const k = easeInOut(inU)
+    const landing = (age - sale - BRING_TIME) / 0.24
+    const sink = !reduce && !v.touched && landing > 0 && landing < 1 ? Math.sin(landing * Math.PI) * L.bh * 0.014 : 0
+    const ready = piece.state === 'espumado'
+    // Mientras se frota, la pieza cede apenas con la esponja
+    const push = pointer.id !== null && !ready && !reduce ? clamp((pointer.x - left.x) / L.bw, -0.1, 0.1) : 0
+    const nudge = now - v.nudgeAt < 0.3 && !reduce ? Math.sin((now - v.nudgeAt) * 60) * 0.05 : 0
+    const x = lerp(from.x, left.x, k) + v.dragX
+    const y = lerp(from.y, left.y, k) - Math.sin(inU * Math.PI) * L.bh * 0.1 + sink - Math.min(1, v.dragX / (L.bw * 0.08)) * L.bh * 0.02
+    const sc = lerp(0.8, 1, k)
+    const rot = nudge + push * 0.35 + lerp(-0.12, 0, k)
+    const grip = gripOf(x, y, set, sc)
+    if (!reduce && age < sale) {
+      const a = easeInOut(1 - (sale - age) / GRAB_TIME)
+      const suelta = drawCarry()
+      if (suelta) v.hand = { x: hand.x, y: hand.y }
+      const desde = v.hand || handRest()
+      if (!suelta) moveHand({ x: lerp(desde.x, grip.x, a), y: lerp(desde.y, grip.y, a) })
+    } else {
+      for (const layer of [set.foam, set.mix]) drawAt(layer, set, x, y, sc, sc, rot)
+      moveHand(grip)
+    }
+    drawProp('espuma_borde', suds())
+    drawHand()
+    drawSponge(v, set, ready, false)
   }
 
-  function drawSponge(v, set, ready) {
-    const size = L.bw * (pointer.id !== null ? .077 : .092)
+  /** La espuma de adelante sube y baja apenas, como agua que se mueve. */
+  const suds = () => ({ x: L.bw * 0.38, y: L.bh * (0.858 + (reduce ? 0 : Math.sin(now * 1.7) * 0.0022)) })
+
+  /** La mano derecha con la esponja: sigue al dedo, y si no hay nada que frotar espera al costado. */
+  function drawSponge(v, set, ready, rinsing) {
     let target = spongeRest()
-    let rot = -0.16
     const burst = now - sponge.burstAt
-    if (ready) {
-      target = { x: L.bw * .454, y: L.bh * .632 }
+    if (ready || rinsing) {
+      // Se corre y deja libre el camino a la canilla
+      target = { x: L.bw * 0.4, y: L.bh * 0.93 }
     } else if (burst < 0.24) {
       const w = reduce ? 0 : Math.sin(burst * 70) * set.w * 0.12
       target = { x: sponge.bx + w, y: sponge.by + w * 0.35 }
     } else if (pointer.id !== null || pointer.inside) {
       target = {
         x: clamp(pointer.x, .263 * L.bw, .492 * L.bw),
-        y: clamp(pointer.y, .575 * L.bh, .835 * L.bh),
+        y: clamp(pointer.y, .575 * L.bh, .86 * L.bh),
       }
-    } else if (!v.touched && !ready && !reduce) {
-      // Invitación: la esponja muestra el gesto hasta que el jugador frota
+    } else if (!v.touched && viaje(v) > ida(v) + BRING_TIME && !reduce) {
+      // Invitación: la mano muestra el gesto hasta que el jugador frota
       const left = P(LEFT)
-      target = { x: left.x + Math.sin(now * 3.4) * set.w * 0.3, y: left.y + Math.sin(now * 1.7) * set.h * 0.16 }
+      target = { x: left.x + L.bw * 0.02 + Math.sin(now * 3.4) * set.w * 0.26, y: left.y + Math.sin(now * 1.7) * set.h * 0.16 }
     }
-    const follow = pointer.id !== null || reduce ? 1 : .36
-    const dx = target.x - sponge.x
-    sponge.x += dx * follow
+    const follow = pointer.id !== null && !ready && !rinsing || reduce ? 0.8 : 0.24
+    sponge.x += (target.x - sponge.x) * follow
     sponge.y += (target.y - sponge.y) * follow
-    if (!reduce) rot += clamp(dx / L.bw, -0.1, 0.1) * 2.3
-    ctx.save()
-    ctx.translate(sponge.x, sponge.y)
-    shadow(size * 0.04, size * 0.34, size * 0.42, size * 0.14, 0.32)
-    ctx.rotate(rot)
-    if (spriteReady(SPONGE)) {
-      const { img } = sprites.get(SPONGE)
-      const k = size / Math.max(img.naturalWidth, img.naturalHeight)
-      ctx.drawImage(img, (-img.naturalWidth * k) / 2, (-img.naturalHeight * k) / 2, img.naturalWidth * k, img.naturalHeight * k)
-    } else {
-      ctx.translate(-size * 0.42, -size * 0.42)
-      drawFicha(ctx, size * 0.84, '🧽', '')
+    if (spriteReady('mano_esponja')) {
+      drawProp('mano_esponja', { x: sponge.x, y: sponge.y + L.bh * 0.022 }, MANO)
+      return
     }
+    const size = L.bw * 0.08
+    ctx.save()
+    ctx.translate(sponge.x - size / 2, sponge.y - size / 2)
+    drawFicha(ctx, size, '🧽', '')
     ctx.restore()
   }
 
@@ -1219,7 +1250,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
         ctx.drawImage(bubbles[p.skin], p.x - r, p.y - r, r * 2, r * 2)
         ctx.globalAlpha = 1
       } else {
-        ctx.fillStyle = `rgba(222,245,255,${k * 0.9})`
+        ctx.fillStyle = `rgba(236,246,250,${k * 0.8})`
         ctx.beginPath()
         ctx.arc(p.x, p.y, p.r, 0, TAU)
         ctx.fill()
@@ -1231,6 +1262,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.clearRect(0, 0, L.bw, L.bh)
     if (game) {
+      drawVisita()
       drawPile()
       drawRack()
       drawActive()
@@ -1257,7 +1289,7 @@ export function mountChapter({ container, audio, cast, onResult, onFinish, onExi
       flush()
     } else if (mode === 'ending' && now - endAt >= 1.6) showSummary(game.result)
     // Burbujas que suben solas de la bacha para que la escena respire
-    if (!reduce && rand() < dt * 1.6) spawn('bubble', L.bw * (rand() < 0.5 ? LEFT.nx : RIGHT.nx), L.bh * 0.76, 1, L.bw * 0.16)
+    if (!reduce && rand() < dt * 0.9) spawn('bubble', L.bw * LEFT.nx, L.bh * 0.8, 1, L.bw * 0.16)
 
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i]
