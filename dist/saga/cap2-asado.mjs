@@ -38,20 +38,21 @@ const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7
 const ICON_SOUND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.8 6a8.6 8.6 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
 const ICON_MUTED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
 
-// Coordenadas normalizadas sobre el lienzo 16:9 exacto de cap2-parrilla.webp
+// Coordenadas normalizadas sobre el lienzo 16:9 exacto de cap2-parrilla.webp.
+// Los cortes se dibujaron en 3D parados en estos lugares (LUGARES en arte/garincito/cortes.py): si se mueven, se vuelven a dibujar.
 const GRILL_SLOTS = Object.freeze([
-  Object.freeze({ nx: 0.368, ny: 0.715, scale: 1.0, rot: -0.08 }),  // Chorizo
-  Object.freeze({ nx: 0.462, ny: 0.692, scale: 1.08, rot: 0.04 }),  // Vacío
-  Object.freeze({ nx: 0.556, ny: 0.715, scale: 1.08, rot: -0.04 }), // Tira de asado
-  Object.freeze({ nx: 0.648, ny: 0.692, scale: 0.96, rot: 0.05 }),  // Provoleta
+  Object.freeze({ nx: 0.352, ny: 0.752, scale: 1, rot: 0 }), // Chorizo
+  Object.freeze({ nx: 0.448, ny: 0.678, scale: 1, rot: 0 }), // Vacío
+  Object.freeze({ nx: 0.546, ny: 0.752, scale: 1, rot: 0 }), // Tira de asado
+  Object.freeze({ nx: 0.638, ny: 0.678, scale: 1, rot: 0 }), // Provoleta
 ])
 
 // Posiciones de servido sobre la tabla de madera real a la izquierda de cap2-parrilla.webp
 const BOARD_SLOTS = Object.freeze([
-  Object.freeze({ nx: 0.085, ny: 0.768, rot: -0.14 }),
-  Object.freeze({ nx: 0.140, ny: 0.752, rot: 0.08 }),
-  Object.freeze({ nx: 0.098, ny: 0.735, rot: -0.06 }),
-  Object.freeze({ nx: 0.148, ny: 0.785, rot: 0.12 }),
+  Object.freeze({ nx: 0.072, ny: 0.730, rot: -0.04 }),
+  Object.freeze({ nx: 0.150, ny: 0.727, rot: 0.03 }),
+  Object.freeze({ nx: 0.054, ny: 0.778, rot: 0.03 }),
+  Object.freeze({ nx: 0.137, ny: 0.776, rot: -0.03 }),
 ])
 
 const CSS = `
@@ -194,7 +195,7 @@ const easeOutBack = (t) => {
 }
 
 const NAMES = { zelois: 'Ze Lois', cepi: 'Cepi', lale: 'Lale', lois: 'Lois' }
-const MESADA = 0.815 // borde de la mesada en el fondo, en fracción del alto
+const MESADA = 0.828 // borde de la mesada en el fondo, en fracción del alto
 const LOIS_CORTE = 0.833 // dónde termina el cuerpo en «asoma»: de ahí para abajo solo cuelgan las patas
 const LOIS_SALE = 0.7 // segundos que tarda en irse
 
@@ -221,11 +222,9 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   // ---------- Precarga de props Pixar 3D ----------
   const propImgs = {}
   const propNames = [
-    'chorizo_raw', 'chorizo_cooked',
-    'vacio_raw', 'vacio_cooked',
-    'tira_raw', 'tira_cooked',
-    'provoleta_raw', 'provoleta_cooked',
-    'abanico', 'pinzas',
+    // 0 crudo · 1 dorándose · 2 a punto · 3 quemado: siempre la misma pieza
+    ...['chorizo', 'vacio', 'tira', 'provoleta'].flatMap((id) => [0, 1, 2, 3, 'tabla'].map((n) => `${id}_${n}`)),
+    'abanico', 'pinzas', 'brasas',
   ]
   if (typeof win.Image === 'function') {
     for (const name of propNames) {
@@ -412,12 +411,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     rngS = (rngS * 1664525 + 1013904223) >>> 0
     return rngS / 4294967296
   }
-  const emberPoints = Array.from({ length: 38 }, () => ({
-    nx: 0.31 + rand() * 0.38,
-    ny: 0.822 + rand() * 0.075,
-    r: 0.6 + rand() * 1.1,
-    ph: rand() * 6.28,
-  }))
 
   function announce(text) {
     live.textContent = text
@@ -451,7 +444,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const gy = bh * 0.625
     const gw = bw * 0.43
     const gh = bh * 0.20
-    const cutSize = clamp(bw * 0.118, 66, 154)
+    const cutSize = Math.max(66, bw * 0.118)
     const hitW = Math.max(58, Math.round(cutSize * 0.94))
     const hitH = Math.max(56, Math.round(cutSize * 0.86))
 
@@ -495,7 +488,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     // Etiqueta sobre la tabla de madera izquierda (arriba de la tabla, nunca toca la tarjeta de Ze Lois)
     Object.assign(boardBadge.style, {
       left: `${Math.round(bw * 0.105)}px`,
-      top: `${Math.round(bh * 0.655)}px`,
+      top: `${Math.round(bh * 0.618)}px`,
     })
 
     // Hitboxes de los 4 cortes anclados exactamente a los hierros reales
@@ -553,16 +546,18 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     popList.push({ node: n, until: now + 1.28 })
   }
   function spawn(kind, x, y, count) {
-    const n = reduce ? Math.max(1, Math.ceil(count * 0.25)) : count
+    // El humo y las estrellas rinden con poco: muchos juntos hacen mancha
+    const pide = kind === 'steam' ? count * 0.5 : kind === 'star' ? count * 0.42 : count
+    const n = Math.max(1, Math.ceil(reduce ? count * 0.25 : pide))
     for (let i = 0; i < n && particles.length < 240; i++) {
       const spread = kind === 'spark' ? 1.5 : kind === 'star' ? 3.14 : 0.65
       const a = -Math.PI / 2 + (rand() - 0.5) * spread
       const sp = kind === 'spark' ? 110 + rand() * 220 : kind === 'star' ? 90 + rand() * 170 : kind === 'steam' ? 22 + rand() * 28 : 18 + rand() * 32
-      const life = kind === 'spark' ? 0.38 + rand() * 0.45 : kind === 'star' ? 0.55 + rand() * 0.35 : 0.9 + rand() * 0.85
+      const life = kind === 'spark' ? 0.38 + rand() * 0.45 : kind === 'star' ? 0.55 + rand() * 0.35 : 1.1 + rand() * 1.1
       particles.push({
         kind,
-        x: x + (rand() - 0.5) * 26,
-        y: y + (rand() - 0.5) * 10,
+        x: x + (kind === 'star' ? Math.cos(a) * L.cutSize * 0.45 : (rand() - 0.5) * (kind === 'spark' ? 26 : L.cutSize * 0.7)),
+        y: y + (kind === 'star' ? Math.sin(a) * L.cutSize * 0.3 : (rand() - 0.5) * 10),
         vx: Math.cos(a) * sp,
         vy: Math.sin(a) * sp,
         life,
@@ -681,7 +676,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           v.flipAt = now
           v.topP = e.p
           v.readyAt = -9
-          tongFx = { x: p.x, y: p.y, at: now, kind: 'flip' }
+          tongFx = { x: p.x, y: p.y, at: now, kind: 'flip', id: e.id }
           if (e.grade === 'perfecto') {
             triggerHitStop(0.045)
             addTrauma(0.28)
@@ -712,7 +707,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
             slotIdx: targetIdx,
             perfect: e.perfect,
           }
-          tongFx = { x: p.x, y: p.y, at: now, kind: 'serve' }
+          tongFx = { x: p.x, y: p.y, at: now, kind: 'serve', id: e.id }
           boardBadge.textContent = `Tabla · ${servedCount}/4`
           if (e.perfect) {
             triggerHitStop(0.055)
@@ -1047,8 +1042,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       const lw = parseFloat(loisBtn.style.width) || 120
       const izq = game.lois.side === 'left'
       const targetX = izq
-        ? L.bw * 0.22 - lw * 0.25
-        : Math.min(L.bw * 0.78 - lw * 0.75, L.W - L.bx - 165 - lw - 10)
+        ? L.bw * 0.158 - lw * 0.5
+        : L.bw * 0.862 - lw * 0.5
       // Sube de atrás de la mesada: primero los ojos, y al final apoya las patas
       const sube = clamp(t * 3.2, 0, 1)
       const x = targetX + (izq ? -1 : 1) * lw * 0.3 * (1 - easeOutCubic(sube))
@@ -1066,7 +1061,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         loisSay.style.transform = 'none'
       } else {
         loisSay.style.left = 'auto'
-        loisSay.style.right = '4px'
+        loisSay.style.right = `${Math.round(lw * 1.1)}px` // a un costado, para no taparle la cara a Lale
         loisSay.style.transform = 'none'
       }
     } else if (loisExiting) {
@@ -1109,53 +1104,68 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
 
-    // Halo cálido de brasas sobre los carbones reales de cap2-parrilla.webp
-    const pulse = reduce ? 0.92 : 0.85 + 0.15 * Math.sin(now * 5.2)
-    const glowA = (0.14 + 0.62 * heatN) * pulse
-    const g = ctx.createRadialGradient(bw * 0.5, bh * 0.85, bw * 0.04, bw * 0.5, bh * 0.82, bw * 0.30)
-    g.addColorStop(0, `rgba(255,195,82,${glowA})`)
-    g.addColorStop(0.45, `rgba(255,105,32,${glowA * 0.62})`)
+    // Resplandor que sube de las brasas y se apaga antes de llegar a los bordes
+    const pulse = reduce ? 0.92 : 0.9 + 0.1 * Math.sin(now * 3.1) * Math.sin(now * 1.7 + 1)
+    const glowA = (0.05 + 0.3 * heatN) * pulse
+    ctx.save()
+    ctx.translate(bw * 0.5, bh * 0.83)
+    ctx.scale(1, 0.38)
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, bw * 0.3)
+    g.addColorStop(0, `rgba(255,120,36,${glowA})`)
+    g.addColorStop(0.5, `rgba(255,84,22,${glowA * 0.42})`)
     g.addColorStop(1, 'rgba(255,60,15,0)')
     ctx.fillStyle = g
-    ctx.fillRect(bw * 0.18, bh * 0.54, bw * 0.64, bh * 0.42)
+    ctx.beginPath()
+    ctx.arc(0, 0, bw * 0.3, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
 
-    // Puntos incandescentes respirando en el lecho real de carbón
-    for (const e of emberPoints) {
-      const flick = reduce ? 0.85 : 0.6 + 0.4 * Math.sin(now * 4.5 + e.ph)
-      const k = clamp(heatN * 1.35 * flick, 0, 1)
-      if (k < 0.15) continue
-      const ex = bw * e.nx
-      const ey = bh * e.ny
-      const rad = e.r * (bw * 0.011) * (0.7 + 0.55 * k)
-      const eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, rad)
-      eg.addColorStop(0, `rgba(255,240,165,${k * 0.85})`)
-      eg.addColorStop(0.5, `rgba(255,120,35,${k * 0.55})`)
-      eg.addColorStop(1, 'rgba(255,60,10,0)')
-      ctx.fillStyle = eg
-      ctx.beginPath()
-      ctx.arc(ex, ey, rad, 0, Math.PI * 2)
-      ctx.fill()
+    // Se avivan las mismas brasas del fondo (`brasas.webp`), por franjas que respiran cada una a su tiempo
+    const im = propImgs.brasas
+    if (im?.complete && im.naturalWidth) {
+      const n = 12
+      const [x0, y0, w, h] = [bw * 0.26, bh * 0.62, bw * 0.48, bh * 0.3]
+      for (let i = 0; i < n; i++) {
+        const late = reduce ? 0.85 : 0.72 + 0.28 * Math.sin(now * (1.9 + (i % 4) * 0.37) + i * 2.1)
+        const a = clamp(heatN * 1.25 * late, 0, 1)
+        // cada franja pisa a la vecina, así no se nota el corte
+        for (const [corre, fuerza] of [[0, 0.5], [0.5, 0.5]]) {
+          const sx = ((i + corre) / n) * im.naturalWidth
+          const sw = Math.min(im.naturalWidth / n, im.naturalWidth - sx)
+          if (sw < 1) continue
+          ctx.globalAlpha = a * fuerza
+          ctx.drawImage(im, sx, 0, sw, im.naturalHeight, x0 + (sx / im.naturalWidth) * w, y0, (sw / im.naturalWidth) * w, h)
+        }
+      }
+      ctx.globalAlpha = 1
     }
 
-    // Llamitas suaves translúcidas cuando el fuego está vivo/alto en Fase 1
+    // Llamas: lenguas hechas de gotas de luz que suben, se afinan y se deshacen
     if (game?.phase === 'fuego' && heatN > 0.48) {
-      const fCount = 6
-      for (let i = 0; i < fCount; i++) {
-        const fx = bw * (0.36 + (i / (fCount - 1)) * 0.28)
-        const base = bh * 0.835
-        const fh = bh * (0.04 + (heatN - 0.45) * 0.20) * (reduce ? 0.85 : 0.78 + 0.28 * Math.sin(now * 10 + i * 1.9))
-        const fw = bw * 0.032
-        const fg = ctx.createLinearGradient(fx, base, fx, base - fh)
-        fg.addColorStop(0, 'rgba(255,125,35,.55)')
-        fg.addColorStop(0.55, 'rgba(255,205,75,.38)')
-        fg.addColorStop(1, 'rgba(255,240,170,0)')
-        ctx.fillStyle = fg
-        ctx.beginPath()
-        ctx.moveTo(fx - fw, base)
-        ctx.quadraticCurveTo(fx - fw * 0.35, base - fh * 0.6, fx + Math.sin(now * 8 + i) * 4, base - fh)
-        ctx.quadraticCurveTo(fx + fw * 0.35, base - fh * 0.6, fx + fw, base)
-        ctx.closePath()
-        ctx.fill()
+      // el fuego queda detrás del hierro de adelante
+      ctx.beginPath()
+      ctx.rect(0, 0, bw, bh * 0.791)
+      ctx.rect(0, bh * 0.829, bw, bh)
+      ctx.clip()
+      const alto = bh * (0.1 + (heatN - 0.48) * 0.26)
+      for (let i = 0; i < 11; i++) {
+        const fx = bw * (0.33 + (i / 10) * 0.34 + 0.012 * Math.sin(i * 5.3))
+        const base = bh * (0.8 + 0.035 * Math.sin(i * 2.7))
+        const vivo = reduce ? 0.8 : 0.62 + 0.38 * Math.sin(now * (3.3 + (i % 3)) + i * 1.9)
+        for (let k = 0; k < 7; k++) {
+          const u = reduce ? k / 7 : (k / 7 + now * 1.15 + i * 0.37) % 1
+          const r = bw * 0.019 * (1 - u * 0.75)
+          const x = fx + Math.sin(now * 6 + i * 1.7 - u * 4) * bw * 0.007 * u
+          const y = base - alto * vivo * u
+          const a = Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.12)) * 0.62 * vivo
+          const fg = ctx.createRadialGradient(x, y, 0, x, y, r)
+          fg.addColorStop(0, `rgba(255,${Math.round(lerp(196, 96, u))},${Math.round(lerp(92, 24, u))},${a})`)
+          fg.addColorStop(1, 'rgba(255,70,10,0)')
+          ctx.fillStyle = fg
+          ctx.beginPath()
+          ctx.ellipse(x, y, r, r * 1.5, 0, 0, Math.PI * 2)
+          ctx.fill()
+        }
       }
     }
     ctx.restore()
@@ -1172,13 +1182,17 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         continue
       }
       ctx.save()
-      ctx.strokeStyle = `rgba(255,248,220,${(1 - u) * 0.55})`
-      ctx.lineWidth = Math.max(2, bw * 0.003)
+      ctx.lineWidth = Math.max(1.5, bw * 0.0024)
       ctx.lineCap = 'round'
       for (let k = -1; k <= 1; k++) {
         const y0 = bh * (0.80 + k * 0.028)
         const x0 = bw * (0.37 + u * 0.14)
         const len = bw * (0.08 + u * 0.06)
+        const aire = ctx.createLinearGradient(x0, 0, x0 + len, 0)
+        aire.addColorStop(0, 'rgba(255,248,220,0)')
+        aire.addColorStop(0.55, `rgba(255,248,220,${(1 - u) * 0.24})`)
+        aire.addColorStop(1, 'rgba(255,248,220,0)')
+        ctx.strokeStyle = aire
         ctx.beginPath()
         ctx.moveTo(x0, y0)
         ctx.quadraticCurveTo(x0 + len * 0.5, y0 - 12 * (1 - u), x0 + len, y0 + k * 5)
@@ -1207,39 +1221,33 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         ang = lerp(-0.58, 0.25, easeOutCubic(k))
       }
       const im = propImgs.abanico
-      const sz = bw * 0.13
+      const sz = bw * 0.17
       ctx.save()
       ctx.translate(bw * 0.65, bh * 0.87)
       ctx.rotate(ang)
       ctx.scale(scale, scale)
-      drawImgCentered(im, -sz * 0.18, -sz * 0.34, sz * 0.76, sz)
+      drawImgCentered(im, -sz * 0.18, -sz * 0.34, sz * 0.66, sz)
       ctx.restore()
     }
   }
 
-  function drawCutSprite(id, cookP, w, h) {
-    const rawIm = propImgs[`${id}_raw`]
-    const cookIm = propImgs[`${id}_cooked`]
-    const cookedRatio = clamp((cookP - 0.18) / 0.76, 0, 1)
-    const burnRatio = clamp((cookP - 1.02) / 0.28, 0, 1)
+  const TABLA = 0.7 // tamaño de los cortes sobre la tabla
 
-    // Si los sprites Pixar están cargados, cross-fade real crudo -> dorado a punto
-    if (rawIm?.complete && rawIm.naturalWidth && cookIm?.complete && cookIm.naturalWidth) {
-      if (cookedRatio < 0.99) drawImgCentered(rawIm, 0, 0, w, h, 1)
-      if (cookedRatio > 0.01) drawImgCentered(cookIm, 0, 0, w, h, cookedRatio)
-      if (burnRatio > 0.01) {
-        // Oscurecimiento cálido progresivo si se pasa de punto
-        ctx.save()
-        ctx.fillStyle = `rgba(20,10,6,${burnRatio * 0.58})`
-        ctx.beginPath()
-        ctx.ellipse(0, 0, w * 0.38, h * 0.30, -0.25, 0, Math.PI * 2)
-        ctx.fill()
-        ctx.restore()
-      }
+  // La pieza se cocina de a poco: funde los cuatro dibujos, que son la misma carne en la misma pose
+  const PUNTOS = [0, 0.55, 0.92, 1.3]
+  function drawCutSprite(id, cookP, w, h) {
+    let n = 0
+    while (n < 2 && cookP >= PUNTOS[n + 1]) n++
+    const base = propImgs[`${id}_${n}`]
+    const y = -h * 0.06 // el dibujo está centrado un poco más arriba de donde apoya
+    if (base?.complete && base.naturalWidth) {
+      drawImgCentered(base, 0, y, w, h)
+      const k = clamp((cookP - PUNTOS[n]) / (PUNTOS[n + 1] - PUNTOS[n]), 0, 1)
+      if (k > 0.01) drawImgCentered(propImgs[`${id}_${n + 1}`], 0, y, w, h, k)
       return
     }
-    // Fallback mínimo solo en tests headless sin imágenes
-    ctx.fillStyle = cookedRatio > 0.5 ? '#8f4a26' : '#d9636b'
+    // Sin imágenes (pruebas o red caída) queda una forma simple
+    ctx.fillStyle = cookP > 0.6 ? '#8f4a26' : '#d9636b'
     ctx.beginPath()
     ctx.ellipse(0, 0, w * 0.36, h * 0.26, 0, 0, Math.PI * 2)
     ctx.fill()
@@ -1259,9 +1267,16 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     ctx.strokeStyle = danger ? '#ff5d3b' : ready ? '#ffd443' : 'rgba(255,244,210,.55)'
     ctx.lineWidth = ready || danger ? 2.5 : 1.5
     ctx.beginPath()
-    ctx.roundRect?.(x0 - 5, y0 - 5, barW + 10, barH + 10, 99) || ctx.rect(x0 - 5, y0 - 5, barW + 10, barH + 10)
+    if (ctx.roundRect) ctx.roundRect(x0 - 5, y0 - 5, barW + 10, barH + 10, (barH + 10) / 2)
+    else ctx.rect(x0 - 5, y0 - 5, barW + 10, barH + 10)
     ctx.fill()
     ctx.stroke()
+
+    ctx.save()
+    ctx.beginPath()
+    if (ctx.roundRect) ctx.roundRect(x0, y0, barW, barH, barH / 2)
+    else ctx.rect(x0, y0, barW, barH)
+    ctx.clip()
 
     // Zona dorada objetivo (0.82..1.02 sobre 1.3)
     const zStart = x0 + (0.82 / 1.3) * barW
@@ -1273,6 +1288,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const fillW = clamp(c.p / 1.3, 0, 1) * barW
     ctx.fillStyle = danger ? '#ff5232' : ready ? '#ffd443' : c.p >= 0.6 ? '#7ad972' : '#e08b63'
     ctx.fillRect(x0, y0, fillW, barH)
+    ctx.restore()
 
     // Indicador de lado (1/2 o 2/2) + etiqueta corta al entrar en ventana perfecta
     if (ready || danger) {
@@ -1291,23 +1307,42 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     ctx.restore()
   }
 
+  // Sombra de apoyo: oscura donde toca y sin borde
+  function drawSoftShadow(x, y, rx, ry, color, fuerza) {
+    ctx.save()
+    ctx.translate(x, y)
+    ctx.scale(1, ry / rx)
+    const g = ctx.createRadialGradient(0, 0, rx * 0.35, 0, 0, rx)
+    g.addColorStop(0, `${color},${fuerza})`)
+    g.addColorStop(1, `${color},0)`)
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(0, 0, rx, 0, Math.PI * 2)
+    ctx.fill()
+    ctx.restore()
+  }
+
+  // Lejos de las brasas el corte ya no tiene luz de abajo
+  function drawOnBoard(id, sz, alpha) {
+    if (!drawImgCentered(propImgs[`${id}_tabla`], 0, -sz * 0.88 * 0.06, sz, sz * 0.88, alpha)) drawCutSprite(id, 0.94, sz, sz * 0.88)
+  }
+  const PIE = { chorizo: 0.05, vacio: 0.07, tira: 0.07, provoleta: 0.07 } // dónde apoya cada corte, en fracción de su tamaño
+
   function drawServedBoard() {
     if (!servedBoard.length) return
-    const sz = L.cutSize * 0.64
+    const sz = L.cutSize * TABLA
     for (const item of servedBoard) {
       const dest = L.boardSlots[item.slotIdx % L.boardSlots.length]
       const age = now - item.landedAt
       const settle = age < 0.28 && !reduce ? Math.sin((age / 0.28) * Math.PI) * 0.14 : 0
       ctx.save()
       ctx.translate(dest.x, dest.y)
-      // Sombra real sobre la tabla de madera
-      ctx.fillStyle = 'rgba(30,14,6,.42)'
-      ctx.beginPath()
-      ctx.ellipse(0, sz * 0.18, sz * 0.42, sz * 0.18, dest.rot, 0, Math.PI * 2)
-      ctx.fill()
+      const pie = PIE[item.id] * sz
+      drawSoftShadow(-sz * 0.03, pie, sz * 0.5, sz * 0.12, 'rgba(48,20,6', 0.55)
+      drawSoftShadow(0, pie + sz * 0.035, sz * 0.36, sz * 0.035, 'rgba(30,12,4', 0.7)
       ctx.rotate(dest.rot)
       ctx.scale(1 + settle, 1 - settle)
-      drawCutSprite(item.id, 0.94, sz, sz * 0.88)
+      drawOnBoard(item.id, sz, 1)
       ctx.restore()
     }
   }
@@ -1338,11 +1373,14 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           const x = lerp(v.leave.fromX, v.leave.toX, e)
           const arcH = Math.sin(u * Math.PI) * L.bh * 0.22
           const y = lerp(v.leave.fromY, v.leave.toY, e) - arcH
-          const sc = lerp(1.05, 0.64, e)
+          const sc = lerp(1, TABLA, e)
           ctx.translate(x, y)
-          ctx.rotate(lerp(s.rot, v.leave.rot + 0.35, e))
+          ctx.rotate(lerp(s.rot, v.leave.rot, e) + Math.sin(u * Math.PI) * -0.16)
+          v.leave.x = x
+          v.leave.y = y
           ctx.scale(sc, sc)
           drawCutSprite(c.id, 0.94, sz, sz * 0.88)
+          drawOnBoard(c.id, sz, clamp(u * 3, 0, 1))
         } else if (v.leave.kind === 'steal') {
           const dir = v.leave.side === 'left' ? -1 : 1
           ctx.translate(v.leave.fromX + dir * u * L.bw * 0.28, v.leave.fromY + u * 60 - Math.sin(u * Math.PI) * 40)
@@ -1376,7 +1414,9 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         }
       }
       const fAge = now - v.flipAt
-      let visualP = c.side === 1 ? c.p : Math.max(v.topP, c.p * 0.92)
+      // De un lado se ve la cara de arriba, que apenas cambia; al darlo vuelta aparece la dorada
+      const arribaP = c.p <= 1 ? c.p * 0.58 : 0.58 + (c.p - 1) * 2.4
+      let visualP = c.side === 1 ? arribaP : Math.max(v.topP, c.p * 0.92)
       if (fAge < 0.38 && !reduce) {
         const u = fAge / 0.38
         dy -= Math.sin(u * Math.PI) * sz * 0.62
@@ -1384,7 +1424,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         sy *= Math.max(0.18, Math.abs(flipCos))
         sx *= 1 + Math.sin(u * Math.PI) * 0.14
         rot += Math.sin(u * Math.PI) * 0.25
-        if (u < 0.5) visualP = v.topP
+        if (u < 0.5) visualP = v.topP * 0.58
       }
       const nAge = now - v.nudgeAt
       if (nAge < 0.22 && !reduce) {
@@ -1401,22 +1441,22 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
       // Sombra de contacto realista sobre los hierros de la parrilla
       const liftFactor = clamp(1 + dy / (sz * 0.9), 0.45, 1)
-      ctx.fillStyle = `rgba(12,6,4,${0.54 * liftFactor})`
-      ctx.beginPath()
-      ctx.ellipse(0, sz * 0.18, sz * 0.40 * liftFactor, sz * 0.16 * liftFactor, s.rot, 0, Math.PI * 2)
-      ctx.fill()
+      drawSoftShadow(0, sz * 0.09, sz * 0.52 * liftFactor, sz * 0.17 * liftFactor, 'rgba(10,4,2', 0.85 * liftFactor)
 
       // Halo dorado de telégrafo cuando entra en «¡A punto!»
       if ((ready || danger) && !reduce) {
         const glowP = 0.55 + 0.45 * Math.sin(now * (danger ? 16 : 9))
         ctx.save()
         ctx.globalCompositeOperation = 'lighter'
-        const rg = ctx.createRadialGradient(0, dy, sz * 0.1, 0, dy, sz * 0.62)
-        rg.addColorStop(0, danger ? `rgba(255,70,40,${0.48 * glowP})` : `rgba(255,222,85,${0.48 * glowP})`)
+        // el resplandor sube de las brasas, por debajo del corte
+        ctx.translate(0, sz * 0.1)
+        ctx.scale(1, 0.42)
+        const rg = ctx.createRadialGradient(0, 0, sz * 0.1, 0, 0, sz * 0.72)
+        rg.addColorStop(0, danger ? `rgba(255,70,30,${0.8 * glowP})` : `rgba(255,190,70,${0.7 * glowP})`)
         rg.addColorStop(1, 'rgba(255,180,40,0)')
         ctx.fillStyle = rg
         ctx.beginPath()
-        ctx.arc(0, dy, sz * 0.62, 0, Math.PI * 2)
+        ctx.arc(0, 0, sz * 0.72, 0, Math.PI * 2)
         ctx.fill()
         ctx.restore()
       }
@@ -1426,29 +1466,60 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       drawCutSprite(c.id, visualP, w, h)
       ctx.restore()
 
-      drawCutMeter(c, s.x, s.y + dy * 0.3, sz)
+      v.lift = dy
     }
   }
 
+  // Los avisos van arriba de todo: el humo no los tapa
+  function drawMeters() {
+    for (const c of game?.cuts || []) {
+      if (c.state !== 'parrilla' || vcut(c.id).leave) continue
+      const s = L.slots[c.slot]
+      drawCutMeter(c, s.x, s.y + (vcut(c.id).lift || 0) * 0.3, L.cutSize)
+    }
+  }
+
+  // La pinza entra desde el lado de Lale, agarra el corte y lo acompaña: en la vuelta o hasta la tabla
   function drawTongsFx() {
     if (!tongFx || reduce) return
-    const age = now - tongFx.at
-    if (age > 0.34) {
+    const sirve = tongFx.kind === 'serve'
+    const dur = sirve ? 0.74 : 0.52
+    const u = (now - tongFx.at) / dur
+    if (u >= 1) {
       tongFx = null
       return
     }
-    const u = age / 0.34
     const im = propImgs.pinzas
     const sz = L.cutSize * 1.15
-    const pinch = Math.sin(u * Math.PI)
-    const x = tongFx.x + (1 - pinch) * 34
-    const y = tongFx.y - 26 - pinch * 18
+    const v = vcut(tongFx.id)
+    const agarra = easeOutCubic(clamp(u / 0.16, 0, 1))
+    const suelta = clamp((u - 0.76) / 0.24, 0, 1)
+    const lejos = 1 - agarra + suelta * suelta
+    const x = (sirve ? v.leave?.x ?? tongFx.x : tongFx.x) + L.cutSize * (0.1 + lejos * 0.9)
+    const y = (sirve ? v.leave?.y ?? tongFx.y : tongFx.y + (v.lift || 0)) - L.cutSize * (0.04 + lejos * 0.7)
     ctx.save()
     ctx.translate(x, y)
-    ctx.rotate(-0.45 + pinch * 0.25)
-    ctx.globalAlpha = u < 0.7 ? 1 : 1 - (u - 0.7) / 0.3
-    drawImgCentered(im, 0, 0, sz * 0.78, sz)
+    ctx.rotate(lejos * 0.2)
+    ctx.scale(lerp(0.84, 1, lejos), 1) // se cierra al agarrar
+    ctx.globalAlpha = clamp(Math.min(u / 0.08, (1 - u) / 0.14), 0, 1)
+    drawImgCentered(im, sz * 0.3, -sz * 0.4, sz * 0.84, sz) // la punta queda en el origen
     ctx.restore()
+  }
+
+  // Humo: nace chico, se abre y se deshace, sin borde
+  function drawPuff(p, k, color, fuerza) {
+    const r = p.r * (L.bw / 900) * (1.6 + (1 - k) * 4.2)
+    ctx.translate(p.x + Math.sin(p.life * 2.6 + p.max * 9) * r * 0.25, p.y)
+    ctx.scale(0.8, 1.45)
+    const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r)
+    const a = Math.sin(Math.PI * Math.min(1, k * 1.05)) * fuerza
+    g.addColorStop(0, `rgba(${color},${a})`)
+    g.addColorStop(0.45, `rgba(${color},${a * 0.55})`)
+    g.addColorStop(1, `rgba(${color},0)`)
+    ctx.fillStyle = g
+    ctx.beginPath()
+    ctx.arc(0, 0, r, 0, Math.PI * 2)
+    ctx.fill()
   }
 
   function drawParticles() {
@@ -1457,15 +1528,34 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       ctx.save()
       if (p.kind === 'spark') {
         ctx.globalCompositeOperation = 'lighter'
-        ctx.fillStyle = `rgba(255,${Math.round(lerp(110, 240, k))},85,${k})`
+        // chispa: un trazo de luz fino, en la dirección en que vuela
+        const r = p.r * (0.4 + 0.4 * k)
+        ctx.translate(p.x, p.y)
+        ctx.rotate(Math.atan2(p.vy, p.vx))
+        ctx.scale(1 + Math.min(2.2, Math.hypot(p.vx, p.vy) / 110), 1)
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.7)
+        g.addColorStop(0, `rgba(255,240,190,${k})`)
+        g.addColorStop(0.35, `rgba(255,${Math.round(lerp(110, 200, k))},60,${k * 0.8})`)
+        g.addColorStop(1, 'rgba(255,80,20,0)')
+        ctx.fillStyle = g
         ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r * (0.5 + 0.5 * k), 0, Math.PI * 2)
+        ctx.arc(0, 0, r * 1.7, 0, Math.PI * 2)
         ctx.fill()
       } else if (p.kind === 'star') {
         ctx.translate(p.x, p.y)
-        ctx.rotate(p.life * 6)
-        ctx.fillStyle = `rgba(255,222,82,${k})`
-        const r = p.r * 2.5
+        const r = p.r * 2.6 * Math.min(1, (1 - k) * 6 + 0.3)
+        const halo = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 2.2)
+        halo.addColorStop(0, `rgba(255,214,110,${k * 0.5})`)
+        halo.addColorStop(1, 'rgba(255,190,60,0)')
+        ctx.fillStyle = halo
+        ctx.fillRect(-r * 2.2, -r * 2.2, r * 4.4, r * 4.4)
+        ctx.rotate(p.life * 3)
+        const brillo = ctx.createLinearGradient(-r * 0.6, -r, r * 0.6, r)
+        brillo.addColorStop(0, `rgba(255,248,205,${k})`)
+        brillo.addColorStop(0.5, `rgba(255,212,80,${k})`)
+        brillo.addColorStop(1, `rgba(224,142,30,${k})`)
+        ctx.fillStyle = brillo
+        ctx.lineJoin = 'round'
         ctx.beginPath()
         for (let i = 0; i < 10; i++) {
           const rad = i % 2 ? r * 0.45 : r
@@ -1475,15 +1565,9 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         ctx.closePath()
         ctx.fill()
       } else if (p.kind === 'steam') {
-        ctx.fillStyle = `rgba(255,248,236,${k * 0.36})`
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r * (1.8 - k * 0.7), 0, Math.PI * 2)
-        ctx.fill()
+        drawPuff(p, k, '255,244,230', 0.1)
       } else {
-        ctx.fillStyle = `rgba(38,28,24,${k * 0.48})`
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r * (2.1 - k * 0.8), 0, Math.PI * 2)
-        ctx.fill()
+        drawPuff(p, k, '52,42,38', 0.28)
       }
       ctx.restore()
     }
@@ -1502,6 +1586,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     drawWindAndFan()
     drawTongsFx()
     drawParticles()
+    drawMeters()
 
     ctx.restore()
   }
@@ -1550,7 +1635,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           const s = L.slots[c.slot]
           if (c.smoking && rand() < rawDt * 11) {
             spawn('smoke', s.x, s.y - 10, 1)
-          } else if (c.p > 0.35 && rand() < rawDt * 4.2) {
+          } else if (c.p > 0.12 && rand() < rawDt * (2.5 + 3 * Math.min(1, c.p))) {
             spawn('steam', s.x, s.y - 8, 1)
           }
         }

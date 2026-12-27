@@ -724,13 +724,10 @@ test('vista: respeta prefers-reduced-motion, reserva la esquina «Privado» y si
   assert.equal(dom.listeners.size, 0)
 })
 
-test('los 11 props Pixar AAA de Cap. 2 existen en dist/saga/props/cap2 y son WebP válidos (< 40 KB)', () => {
+test('los props 3D del Cap. 2 (cuatro puntos de cocción por corte) existen en dist/saga/props/cap2 y son WebP válidos (< 40 KB)', () => {
   const names = [
-    'chorizo_raw', 'chorizo_cooked',
-    'vacio_raw', 'vacio_cooked',
-    'tira_raw', 'tira_cooked',
-    'provoleta_raw', 'provoleta_cooked',
-    'abanico', 'pinzas', 'lois_peek',
+    ...['chorizo', 'vacio', 'tira', 'provoleta'].flatMap((id) => [0, 1, 2, 3, 'tabla'].map((n) => `${id}_${n}`)),
+    'abanico', 'pinzas', 'brasas', 'lois_peek',
   ]
   for (const name of names) {
     const full = path.join(CAP2_PROPS_DIR, `${name}.webp`)

@@ -33,12 +33,13 @@ export function reaccion(e) {
 }
 
 export const ASADOR_CSS = `
-.c2-asador{position:absolute;right:3%;top:20%;width:26%;height:49.3%;overflow:hidden;pointer-events:none}
-.c2-asador-cuerpo{position:absolute;inset:0;transform-origin:50% 100%;animation:c2respira 2.6s ease-in-out infinite}
+.c2-asador{position:absolute;right:3%;top:20%;width:26%;height:49.3%;clip-path:inset(-25% -25% 0 -25%);pointer-events:none}
+.c2-asador-cuerpo{position:absolute;inset:0;transform-origin:50% 100%;filter:drop-shadow(-.5em .3em .7em #2a100680);animation:c2respira 3.8s ease-in-out infinite}
 .c2-asador img{position:absolute;bottom:-2%;left:50%;height:100%;transform:translateX(-50%) scaleX(-1);filter:sepia(.16) saturate(1.12) brightness(.97);opacity:0}
-.c2-asador img.ve{opacity:1}
+/* cambio seco, como en la animación cuadro a cuadro: fundir dos poses muestra dos Lales */
+.c2-asador img.ve{opacity:1;z-index:1}
 .c2-asador.salta .c2-asador-cuerpo{animation:c2salta .34s cubic-bezier(.34,1.56,.64,1)}
-@keyframes c2respira{0%,100%{transform:scale(1)}50%{transform:scale(1.006,.988)}}
+@keyframes c2respira{0%,100%{transform:none}30%{transform:scale(1.006,.988) rotate(-.5deg)}65%{transform:scale(.998,1.005) rotate(.6deg)}}
 @keyframes c2salta{0%{transform:scale(1.09,.88)}45%{transform:scale(.96,1.05)}100%{transform:scale(1)}}
 .c2--rm .c2-asador .c2-asador-cuerpo{animation:none}
 `
@@ -86,7 +87,7 @@ export function createAsador({ el, makeImg, url }) {
         node.classList.remove('salta')
       }
       const par = POSES[pose || (loisCerca ? 'mira' : 'idle')]
-      const n = Math.floor((now - desde) / (pose === 'vuelta' ? 0.16 : pose ? 0.24 : 1.7))
+      const n = Math.floor((now - desde) / (pose === 'vuelta' ? 0.16 : pose ? 0.38 : 3.4))
       const sig = par[pose === 'vuelta' ? Math.min(1, n) : n % 2]
       if (sig === cuadro) return
       imgs[cuadro]?.classList.remove('ve')

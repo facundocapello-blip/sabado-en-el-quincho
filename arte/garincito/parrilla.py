@@ -215,7 +215,7 @@ def costados():
         caja((.11, 3, .025), (.95 + i * .115, 1.6, 2.98 - i * .02), tabla, .004, (0, .17, 0))
 
 
-if __name__ == '__main__':
+def escena():
     empezar(11)
     cam = camara(OJO, (0, 10, OJO[2]), FOCO)
     cam.data.shift_y = -(.5 - HORIZONTE) * 720 / 1280
@@ -232,5 +232,9 @@ if __name__ == '__main__':
     r = bpy.data.objects.new('relleno', relleno)
     r.location, r.rotation_euler = (.4, -2.6, 2.7), (math.radians(62), 0, 0)
     bpy.context.collection.objects.link(r)
+
+
+if __name__ == '__main__':
+    escena()
     dibujar(sys.argv[1], int(sys.argv[3]) if len(sys.argv) > 3 else 160, int(sys.argv[2]) if len(sys.argv) > 2 else 150,
             'AgX - Medium High Contrast')
