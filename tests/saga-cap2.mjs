@@ -462,9 +462,9 @@ test('vista: monta HUD con volver y silencio, intro con Lale y destroy() deja to
   const lale = dom.find((n) => n.tagName === 'IMG' && /^Lale/.test(n.attrs.alt || ''))
   assert.match(lale?.attrs.src || '', /props\/cap2\/asador\/retrato\.webp/, 'falta la cara de Lale')
   assert.equal(dom.find((n) => /personajes\/lale\//.test(n.attrs.src || '')), null, 'el capítulo muestra una sola cara de Lale')
-  for (const id of ['zelois', 'cepi', 'lois']) {
-    assert.ok(dom.find((n) => n.tagName === 'IMG' && new RegExp(`personajes/${id}/`).test(n.attrs.src || '')), `falta sprite de ${id}`)
-  }
+  assert.ok(dom.find((n) => n.tagName === 'IMG' && /props\/cap2\/asador\/zelois-retrato\.webp/.test(n.attrs.src || '')), 'falta retrato HD-2D de zelois')
+  assert.ok(dom.find((n) => n.tagName === 'IMG' && /props\/cap2\/asador\/cepi-retrato\.webp/.test(n.attrs.src || '')), 'falta retrato HD-2D de cepi')
+  assert.ok(dom.find((n) => n.tagName === 'IMG' && /personajes\/lois\//.test(n.attrs.src || '')), 'falta sprite de lois')
   assert.match(dom.container.textContent, /carbón seco/i)
   assert.ok(dom.byAct('start'), 'falta botón de inicio')
 

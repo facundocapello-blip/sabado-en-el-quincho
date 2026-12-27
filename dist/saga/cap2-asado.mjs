@@ -40,12 +40,12 @@ const ICON_BACK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7
 const ICON_SOUND = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path d="M16 8.5a5 5 0 010 7M18.8 6a8.6 8.6 0 010 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>'
 const ICON_MUTED = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9h4l5-4v14l-5-4h-4z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>'
 
-// Coordenadas normalizadas sobre el lienzo 16:9 exacto de cap2-parrilla.webp
+// Coordenadas normalizadas sobre el lienzo 16:9 exacto de cap2-parrilla.webp (0 px de solapamiento entre cortes)
 const GRILL_SLOTS = Object.freeze([
-  Object.freeze({ nx: 0.368, ny: 0.715, scale: 1.0, rot: -0.08 }),  // Chorizo
-  Object.freeze({ nx: 0.462, ny: 0.692, scale: 1.08, rot: 0.04 }),  // Vacío
-  Object.freeze({ nx: 0.556, ny: 0.715, scale: 1.08, rot: -0.04 }), // Tira de asado
-  Object.freeze({ nx: 0.648, ny: 0.692, scale: 0.96, rot: 0.05 }),  // Provoleta
+  Object.freeze({ nx: 0.345, ny: 0.715, scale: 1.0, rot: -0.08 }),  // Chorizo
+  Object.freeze({ nx: 0.448, ny: 0.692, scale: 1.08, rot: 0.04 }),  // Vacío
+  Object.freeze({ nx: 0.552, ny: 0.715, scale: 1.08, rot: -0.04 }), // Tira de asado
+  Object.freeze({ nx: 0.655, ny: 0.692, scale: 0.96, rot: 0.05 }),  // Provoleta
 ])
 
 // Posiciones de servido sobre la tabla de madera real a la izquierda de cap2-parrilla.webp
@@ -69,110 +69,115 @@ const CSS = `
 ${ASADOR_CSS}.c2-asador .anima canvas,.c2-lois .anima canvas,.c2-fan img{image-rendering:pixelated}.c2-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(14,34,26,.54) 0%,rgba(14,34,26,0) 19%,rgba(18,12,8,0) 80%,rgba(18,10,6,.46) 100%)}
 .c2-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;image-rendering:pixelated}
 
-/* HUD superior limpio */
+/* HUD superior HD-2D (madera, hierro y brasa) */
 .c2-hud{position:absolute;z-index:10;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
 .c2-hud>*{pointer-events:auto}
-.c2-btn{font:400 1em/1 Lilita,sans-serif;color:#49281f;background:#fff4d2;border:0;border-radius:14px;min-width:48px;min-height:48px;padding:0 .95em;box-shadow:0 .2em #8d482a,0 .32em .45em #0007;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.38em;transition:transform .09s,box-shadow .09s,filter .12s}
-.c2-btn:hover{filter:brightness(1.04)}
-.c2-btn:active{transform:translateY(.14em) scale(.97);box-shadow:0 .06em #8d482a,0 .12em .2em #0007}
-.c2-btn:focus-visible,.c2-cut:focus-visible,.c2-lois:focus-visible,.c2-firezone:focus-visible{outline:3.5px solid #ffd443;outline-offset:3px}
-.c2-btn--gold{background:linear-gradient(180deg,#ffe46b 0%,#ffc933 100%)}
-.c2-icon{width:48px;height:48px;padding:0;flex:none;border-radius:50%}
-.c2-icon svg{width:25px;height:25px}
-.c2-title{flex:1;min-width:0;text-align:center;font:400 clamp(18px,4vh,30px)/1 Lilita,sans-serif;color:#fff4d2;-webkit-text-stroke:.13em #49281f;paint-order:stroke fill;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;filter:drop-shadow(0 .07em #5b2817)}
-.c2-title small{color:#ffd443;font-size:max(12px,.64em);margin-right:.35em}
-.c2-clock{flex:none;min-width:5.9em;height:42px;border-radius:99px;background:#2a1711e8;border:2.5px solid #ffd44388;color:#fff4d2;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 .85em;font-size:.88em;box-shadow:0 4px 10px #0006;font-variant-numeric:tabular-nums}
-.c2-clock.is-low{background:#a62f1bf2;border-color:#ffe37c;animation:c2pulse .55s ease-in-out infinite alternate}
+.c2-btn{font:400 1em/1 Lilita,sans-serif;color:#3b2016;background:#f7e8c4;border:2.5px solid #3b2016;border-radius:8px;min-width:48px;min-height:48px;padding:0 .95em;box-shadow:0 3px 0 #7b3e22,0 6px 12px rgba(0,0,0,.45);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:.38em;transition:transform .09s,box-shadow .09s,filter .12s}
+.c2-btn:hover{filter:brightness(1.05)}
+.c2-btn:active{transform:translateY(2px);box-shadow:0 1px 0 #7b3e22,0 2px 5px rgba(0,0,0,.45)}
+.c2-btn:focus-visible,.c2-cut:focus-visible,.c2-lois:focus-visible,.c2-firezone:focus-visible{outline:3px solid #ffd443;outline-offset:2px}
+.c2-btn--gold{background:linear-gradient(180deg,#ffe066 0%,#f0b429 100%)}
+.c2-icon{width:48px;height:48px;padding:0;flex:none;border-radius:8px}
+.c2-icon svg{width:24px;height:24px}
+.c2-title{flex:0 1 auto;margin:0 auto;min-width:0;text-align:center;font:400 clamp(17px,3.6vh,26px)/1.1 Lilita,sans-serif;color:#fff4d2;background:rgba(32,17,11,.88);border:2.5px solid #d4963a;border-radius:8px;padding:.22em .75em;box-shadow:0 3px 0 #2b140d,0 6px 14px rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.c2-title small{color:#ffd443;font-size:max(12px,.72em);margin-right:.4em}
+.c2-clock{flex:none;min-width:5.9em;height:42px;border-radius:8px;background:rgba(32,17,11,.92);border:2.5px solid #d4963a;color:#fff4d2;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 .85em;font-size:.88em;box-shadow:0 3px 0 #2b140d,0 5px 12px rgba(0,0,0,.45);font-variant-numeric:tabular-nums}
+.c2-clock.is-low{background:#8c1d12;border-color:#ffe37c;animation:c2pulse .55s ease-in-out infinite alternate}
 
-/* Tarjetas de reacción del elenco estilo Overcooked / Mario Party (0 stickers flotando sobre la parrilla) */
-.c2-cast-card{position:absolute;z-index:6;display:flex;align-items:center;gap:8px;padding:4px 11px 4px 4px;border-radius:99px;background:rgba(32,19,14,.84);border:2.5px solid #ffd44388;box-shadow:0 6px 16px rgba(0,0,0,.45);pointer-events:none;transition:transform .24s cubic-bezier(.22,1.3,.36,1),opacity .2s,border-color .2s;max-width:min(280px,34vw)}
-.c2-cast-card.is-right{flex-direction:row-reverse;padding:4px 4px 4px 11px;text-align:right}
-.c2-cast-card.is-quiet{opacity:.82;transform:scale(.92)}
-.c2-cast-card.is-speaking{opacity:1;border-color:#ffd443;transform:scale(1.03)}
-.c2-cast-card.is-alert{border-color:#ff724c;background:rgba(122,30,16,.92)}
-.c2-avatar{width:clamp(40px,6.8vh,54px);height:clamp(40px,6.8vh,54px);border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff 0%,#f5dfb0 100%);border:2.5px solid #fff4d2;overflow:hidden;flex:none;display:grid;place-items:center;box-shadow:0 3px 8px #0006}
-.c2-avatar img{width:92%;height:92%;object-fit:contain;display:block}
+/* Tarjetas de reacción HD-2D (ancladas dentro del escenario 16:9; Lale ya actúa en vivo en la parrilla) */
+.c2-cast-card{position:absolute;z-index:6;display:flex;align-items:center;gap:8px;padding:4px 10px 4px 4px;border-radius:8px;background:rgba(32,17,11,.90);border:2.5px solid #b87e34;box-shadow:0 3px 0 #2b140d,0 6px 14px rgba(0,0,0,.45);pointer-events:none;transition:transform .2s cubic-bezier(.16,1,.3,1),opacity .2s,border-color .2s;max-width:min(265px,36%)}
+.c2-cast-card.is-right{flex-direction:row-reverse;padding:4px 4px 4px 10px;text-align:right}
+.c2-cast-card.is-quiet{opacity:.84}
+.c2-cast-card.is-speaking{opacity:1;border-color:#ffd443;transform:translateY(-2px)}
+.c2-cast-card.is-alert{border-color:#ff724c;background:rgba(110,24,14,.94)}
+.c2-avatar{width:clamp(38px,6.4vh,50px);height:clamp(38px,6.4vh,50px);border-radius:6px;background:#f5dfb0;border:2px solid #d4963a;overflow:hidden;flex:none;display:grid;place-items:center}
+.c2-avatar img{width:94%;height:94%;object-fit:contain;display:block;image-rendering:pixelated}
 .c2-cast-copy{min-width:0;line-height:1.15}
 .c2-cast-name{display:block;font:400 max(12px,.76em)/1 Lilita,sans-serif;color:#ffd443;letter-spacing:.02em}
 .c2-cast-line{display:block;font-size:max(12px,.76em);color:#fff4d2;white-space:normal;overflow-wrap:break-word}
-.c2-lale-dock{left:max(12px,env(safe-area-inset-left));top:66px}
-.c2-zelois{left:max(12px,env(safe-area-inset-left));bottom:16px}
-.c2-cepi{right:max(12px,env(safe-area-inset-right));bottom:64px}
+.c2-lale-dock{display:none!important}
+.c2-zelois{left:12px;bottom:12px}
+.c2-cepi{right:12px;bottom:64px}
 
-/* Medidor de brasas en el fondo sombreado de la parrilla */
-.c2-meter-wrap{position:absolute;z-index:5;left:44.5%;transform:translateX(-50%);width:min(420px,36%);text-align:center;pointer-events:none}
-.c2-meter-label{display:inline-block;background:#26140ee8;border:2px solid #ffd44388;color:#fff4d2;border-radius:99px;padding:.22em .85em;font:400 .88em/1.1 Lilita,sans-serif;margin-bottom:7px;box-shadow:0 4px 10px #0006;white-space:nowrap}
-.c2-meter{position:relative;height:22px;border-radius:99px;border:3px solid #3f2017;box-shadow:0 4px 12px #0008,inset 0 2px 4px #0007;background:linear-gradient(90deg,#3d2620 0 15%,#9b5c34 15% 45%,#3eb85d 45% 75%,#eb4f28 75%)}
-.c2-meter::before{content:'';position:absolute;top:-3px;bottom:-3px;left:45%;width:30%;border:3px solid #fff8dc;border-radius:99px;box-shadow:0 0 12px #7cff9c88}
-.c2-needle{position:absolute;top:-7px;bottom:-7px;width:12px;margin-left:-6px;border-radius:6px;background:#fff7da;border:3px solid #49281f;box-shadow:0 2px 6px #0009;left:0}
+/* Medidor de brasas centrado dentro de la boca oscura de la parrilla */
+.c2-meter-wrap{position:absolute;z-index:5;left:49%;transform:translateX(-50%);width:min(420px,28%);text-align:center;pointer-events:none}
+.c2-meter-label{display:inline-block;background:rgba(32,17,11,.94);border:2px solid #d4963a;color:#fff4d2;border-radius:6px;padding:.22em .75em;font:400 .86em/1.1 Lilita,sans-serif;margin-bottom:6px;box-shadow:0 3px 0 #2b140d;white-space:nowrap}
+.c2-meter{position:relative;height:20px;border-radius:4px;border:3px solid #2b140d;box-shadow:0 3px 0 #1b0b06,0 5px 12px rgba(0,0,0,.55);background:linear-gradient(90deg,#3d2620 0 15%,#9b5c34 15% 45%,#3eb85d 45% 75%,#d93818 75%)}
+.c2-meter::before{content:'';position:absolute;top:-3px;bottom:-3px;left:45%;width:30%;border:2.5px solid #fff8dc;border-radius:3px}
+.c2-needle{position:absolute;top:-6px;bottom:-6px;width:10px;margin-left:-5px;border-radius:3px;background:#fff7da;border:2.5px solid #2b140d;box-shadow:0 2px 4px rgba(0,0,0,.6);left:0}
 
-/* Zonas interactivas ancladas al pixel sobre la parrilla real (sin sombra heredada del CSS global) */
-.c2-firezone{position:absolute;z-index:3;background:transparent;border:0;box-shadow:none!important;border-radius:20px;cursor:pointer;padding:0}
-.c2-fan{position:absolute;z-index:7;border-radius:99px;padding:6px 18px 6px 8px;display:inline-flex;align-items:center;gap:8px;min-height:58px;font:400 clamp(15px,2.8vh,21px)/1 Lilita,sans-serif;box-shadow:0 5px 0 #8d482a,0 10px 22px #0008}
-.c2-fan img{width:clamp(38px,7vh,52px);height:clamp(38px,7vh,52px);object-fit:contain;display:block;filter:drop-shadow(0 2px 3px #0005);transition:transform .12s}
-.c2-fan.is-swing img{transform:rotate(-26deg) scale(1.1)}
+/* Zonas interactivas ancladas al pixel sobre la parrilla real */
+.c2-firezone{position:absolute;z-index:3;background:transparent;border:0;box-shadow:none!important;border-radius:8px;cursor:pointer;padding:0}
+.c2-fan{position:absolute;z-index:7;border-radius:8px;padding:6px 16px 6px 8px;display:inline-flex;align-items:center;gap:8px;min-height:58px;font:400 clamp(15px,2.8vh,21px)/1 Lilita,sans-serif}
+.c2-fan img{width:clamp(36px,6.8vh,50px);height:clamp(36px,6.8vh,50px);object-fit:contain;display:block;transition:transform .12s;image-rendering:pixelated}
+.c2-fan.is-swing img{transform:rotate(-24deg) scale(1.08)}
 
-.c2-cut{position:absolute;z-index:4;background:transparent;border:0;box-shadow:none!important;border-radius:20px;cursor:pointer;padding:0;min-width:56px;min-height:56px}
+.c2-cut{position:absolute;z-index:4;background:transparent;border:2px solid transparent;box-shadow:none!important;border-radius:8px;cursor:pointer;padding:0;min-width:56px;min-height:56px;transition:border-color .12s,background-color .12s}
+@media (hover:hover){.c2-cut:not([disabled]):hover{border-color:rgba(255,212,67,.75);background:rgba(255,212,67,.08)}}
 .c2-cut[disabled]{cursor:default}
 
-/* Lois asomándose desde el borde inferior de la parrilla/mesada */
+/* Lois asomándose desde la mesada (temperatura cálida igualada a Lale + etiqueta WCAG AA+) */
 .c2-lois{position:absolute;z-index:8;background:transparent;border:0;box-shadow:none!important;padding:0;cursor:pointer;min-width:72px;min-height:72px;transform-origin:50% 100%}
 .c2-lois:active{transform:none}
 .c2-lois:disabled{pointer-events:none}
-.c2-lois .anima{filter:drop-shadow(0 6px 8px rgba(0,0,0,.5))}
-.c2-lois .c2-tag{position:absolute;left:50%;top:-14px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#ff6a3d,#c93118);color:#fff4d2;border:2.5px solid #fff4d2;border-radius:99px;padding:.18em .65em;font:400 max(12px,.8em)/1 Lilita,sans-serif;box-shadow:0 4px 10px #0007;animation:c2pulse .45s ease-in-out infinite alternate}
-.c2-lois-say{position:absolute;left:50%;bottom:calc(100% + 14px);transform:translateX(-50%);white-space:nowrap;background:#fff4d2;color:#49281f;border:2.5px solid #49281f;border-radius:14px;padding:.24em .6em;font:900 max(12px,.74em)/1.1 Nuni,sans-serif;box-shadow:0 4px 10px #0006;pointer-events:none}
+.c2-lois .anima{filter:sepia(.14) saturate(1.08) drop-shadow(0 6px 8px rgba(0,0,0,.55))}
+.c2-lois .c2-tag{position:absolute;left:50%;top:-18px;transform:translateX(-50%);white-space:nowrap;background:linear-gradient(180deg,#9e1f12,#74140a);color:#fff8e2;border:2px solid #fff4d2;border-radius:6px;padding:.18em .65em;font:400 max(12px,.8em)/1 Lilita,sans-serif;box-shadow:0 3px 0 #2b140d,0 5px 10px rgba(0,0,0,.5);animation:c2pulse .45s ease-in-out infinite alternate}
+.c2-lois-bar{position:absolute;left:50%;top:9px;transform:translateX(-50%);width:64px;height:6px;background:#2b140d;border:1.5px solid #fff4d2;border-radius:2px;overflow:hidden;pointer-events:none}
+.c2-lois-bar>i{display:block;height:100%;width:100%;background:#ffd443;transform-origin:left center}
+.c2-lois-say{position:absolute;left:50%;bottom:calc(100% + 22px);transform:translateX(-50%);white-space:nowrap;background:#f7e8c4;color:#3b2016;border:2px solid #3b2016;border-radius:6px;padding:.22em .58em;font:900 max(12px,.74em)/1.1 Nuni,sans-serif;box-shadow:0 3px 0 #3b2016;pointer-events:none}
 
 /* Popups flotantes y banners */
 .c2-pops{position:absolute;inset:0;z-index:9;pointer-events:none}
-.c2-pop{position:absolute;transform:translate(-50%,-50%);font:400 clamp(17px,3.6vh,28px)/1 Lilita,sans-serif;color:#ffd443;-webkit-text-stroke:.13em #49281f;paint-order:stroke fill;white-space:nowrap;animation:c2pop .95s cubic-bezier(.16,1,.3,1) forwards;filter:drop-shadow(0 3px 4px #0007)}
+.c2-pop{position:absolute;transform:translate(-50%,-50%);font:400 clamp(17px,3.6vh,28px)/1 Lilita,sans-serif;color:#ffd443;-webkit-text-stroke:.14em #2b140d;paint-order:stroke fill;white-space:nowrap;animation:c2pop .95s cubic-bezier(.16,1,.3,1) forwards;filter:drop-shadow(0 3px 0 #2b140d)}
 .c2-pop--bad{color:#ff8668}
-.c2-pop--good{color:#a8f77e}
+.c2-pop--good{color:#b4ff8a}
 .c2-pop--big{font-size:clamp(24px,5vh,40px)}
-.c2-banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:400 clamp(30px,8.5vh,66px)/1 Lilita,sans-serif;color:#ffd443;-webkit-text-stroke:.12em #49281f;paint-order:stroke fill;white-space:nowrap;animation:c2banner 1.25s cubic-bezier(.2,1.2,.35,1) forwards;filter:drop-shadow(0 .08em #5b2817) drop-shadow(0 12px 24px #0008)}
+.c2-banner{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:400 clamp(30px,8.5vh,66px)/1 Lilita,sans-serif;color:#ffd443;-webkit-text-stroke:.13em #2b140d;paint-order:stroke fill;white-space:nowrap;animation:c2banner 1.25s cubic-bezier(.16,1,.3,1) forwards;filter:drop-shadow(0 5px 0 #3b1c12) drop-shadow(0 12px 24px rgba(0,0,0,.6))}
 
-/* Indicador de tabla servida a la izquierda */
-.c2-board-badge{position:absolute;z-index:5;background:#26140ee0;border:2px solid #ffd44388;color:#ffd443;border-radius:99px;padding:.2em .7em;font:400 max(12px,.76em)/1 Lilita,sans-serif;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 4px 10px #0006;white-space:nowrap}
+/* Indicador sobre la tabla de madera real a la izquierda */
+.c2-board-badge{position:absolute;z-index:5;background:rgba(32,17,11,.92);border:2px solid #d4963a;color:#ffd443;border-radius:6px;padding:.18em .65em;font:400 max(12px,.76em)/1 Lilita,sans-serif;pointer-events:none;transform:translate(-50%,-50%);box-shadow:0 3px 0 #2b140d;white-space:nowrap}
 
-/* Overlays de intro y cierre */
-.c2-overlay{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(12,28,22,.74);backdrop-filter:blur(3px);padding:64px 14px 64px}
+/* Overlays de intro y cierre HD-2D */
+.c2-overlay{position:absolute;inset:0;z-index:12;display:grid;place-items:center;background:rgba(14,24,18,.78);padding:58px 14px 58px}
 .c2-overlay[hidden]{display:none}
-.c2-card{background:#fff4d2;color:#49281f;border:4px solid #49281f;border-radius:24px;box-shadow:0 8px 0 #8d482a,0 18px 40px #0009;padding:clamp(14px,2.8vh,26px) clamp(16px,2.8vw,30px);width:min(660px,100%);max-height:100%;overflow:auto;display:grid;grid-template-columns:auto 1fr;gap:clamp(12px,2.2vw,24px);align-items:center;animation:c2in .3s cubic-bezier(.22,1.25,.36,1)}
-.c2-card>img{height:clamp(92px,27vh,190px);width:auto;filter:drop-shadow(0 8px 12px #49281f44)}
-.c2-card h2{font:400 clamp(22px,5vh,38px)/1 Lilita,sans-serif;margin:0 0 .18em;color:#803e26}
-.c2-card p{margin:.24em 0;font-size:.9em}
-.c2-card ol{margin:.28em 0;padding-left:1.25em;font-size:.88em}
-.c2-card li{margin:.16em 0}
-.c2-kicker{font:400 max(12px,.78em) Lilita,sans-serif;color:#2f6f58;letter-spacing:.04em}
-.c2-badge{display:inline-block;background:#2f6f58;color:#fff4d2;border-radius:99px;padding:.18em .7em;font-size:max(12px,.78em);margin-top:.25em}
-.c2-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:.65em}
-.c2-actions .c2-btn{min-height:50px;font-size:1.05em}
-.c2-stars{font:400 clamp(30px,7vh,54px)/1 Lilita,sans-serif;color:#d9c59a;letter-spacing:.06em}
+.c2-card{background:#f7e8c4;color:#3b2016;border:3.5px solid #3b2016;border-radius:12px;box-shadow:0 6px 0 #7b3e22,0 18px 40px rgba(0,0,0,.65);padding:clamp(14px,2.4vh,24px) clamp(16px,2.6vw,28px);width:min(640px,100%);max-height:100%;overflow:auto;display:grid;grid-template-columns:auto 1fr;gap:clamp(12px,2vw,22px);align-items:center;animation:c2in .28s cubic-bezier(.16,1,.3,1)}
+.c2-card>img{height:clamp(88px,25vh,178px);width:auto;image-rendering:pixelated;filter:drop-shadow(0 5px 0 rgba(59,32,22,.35))}
+.c2-card h2{font:400 clamp(22px,4.8vh,36px)/1 Lilita,sans-serif;margin:0 0 .22em;color:#7b341c}
+.c2-card p{margin:.2em 0;font-size:.9em}
+.c2-card ol{margin:.28em 0;padding-left:1.2em;font-size:.88em}
+.c2-card li{margin:.14em 0}
+.c2-badge{display:inline-block;background:#265d48;color:#fff4d2;border:2px solid #183d2f;border-radius:6px;padding:.18em .65em;font-size:max(12px,.78em);margin-top:.25em}
+.c2-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:.6em}
+.c2-actions .c2-btn{min-height:48px;font-size:1.02em}
+.c2-stars{font:400 clamp(28px,6.5vh,50px)/1 Lilita,sans-serif;color:#cbb589;letter-spacing:.06em}
 .c2-stars span{display:inline-block}
-.c2-stars .on{color:#ffd443;-webkit-text-stroke:.06em #49281f;animation:c2star .48s cubic-bezier(.34,1.56,.64,1) backwards}
-.c2-chip{display:inline-block;background:#49281f;color:#fff4d2;border-radius:99px;padding:.16em .65em;margin:.22em .25em 0 0;font-size:max(12px,.78em)}
+.c2-stars .on{color:#ffd443;-webkit-text-stroke:.06em #3b2016;animation:c2star .42s cubic-bezier(.16,1,.3,1) backwards}
+.c2-chip{display:inline-block;background:#3b2016;color:#fff4d2;border-radius:6px;padding:.18em .6em;margin:.2em .22em 0 0;font-size:max(12px,.76em)}
+.c2-chip--ok{background:#255f3b;color:#f3ffe9}
+.c2-chip--warn{background:#8c2a16;color:#fff4d2}
 .c2-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 
-@keyframes c2pop{0%{opacity:0;transform:translate(-50%,-25%) scale(.45)}18%{opacity:1;transform:translate(-50%,-68%) scale(1.14)}34%{transform:translate(-50%,-82%) scale(1)}100%{opacity:0;transform:translate(-50%,-185%) scale(.96)}}
-@keyframes c2banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(-6deg)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.1) rotate(-3deg)}35%{transform:translate(-50%,-50%) scale(1) rotate(-3deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1) rotate(-3deg)}}
-@keyframes c2pulse{0%{transform:scale(1)}100%{transform:scale(1.06)}}
+@keyframes c2pop{0%{opacity:0;transform:translate(-50%,-25%) scale(.75)}20%{opacity:1;transform:translate(-50%,-72%) scale(1.06)}36%{transform:translate(-50%,-82%) scale(1)}100%{opacity:0;transform:translate(-50%,-185%) scale(.96)}}
+@keyframes c2banner{0%{opacity:0;transform:translate(-50%,-50%) scale(.7) rotate(-4deg)}22%{opacity:1;transform:translate(-50%,-50%) scale(1.04) rotate(-2deg)}38%{transform:translate(-50%,-50%) scale(1) rotate(-2deg)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1) rotate(-2deg)}}
+@keyframes c2pulse{0%{transform:scale(1)}100%{transform:scale(1.05)}}
 @keyframes c2fade{0%{opacity:0}18%{opacity:1}78%{opacity:1}100%{opacity:0}}
-@keyframes c2in{0%{opacity:0;transform:translateY(16px) scale(.94)}100%{opacity:1;transform:none}}
-@keyframes c2star{0%{opacity:0;transform:scale(.2) rotate(-25deg)}70%{transform:scale(1.22)}100%{opacity:1;transform:none}}
+@keyframes c2in{0%{opacity:0;transform:translateY(14px) scale(.96)}100%{opacity:1;transform:none}}
+@keyframes c2star{0%{opacity:0;transform:scale(.4) rotate(-14deg)}100%{opacity:1;transform:none}}
 
 @media (max-height:460px){
   .c2-hud{gap:7px;padding-top:max(6px,env(safe-area-inset-top))}
   .c2-clock{height:38px;font-size:max(12px,.82em)}
-  .c2-lale-dock{top:56px}
-  .c2-cast-card{padding:3px 9px 3px 3px;gap:6px;max-width:min(220px,31vw)}
-  .c2-cast-card.is-right{padding:3px 3px 3px 9px}
+  .c2-cast-card{padding:3px 8px 3px 3px;gap:6px;max-width:min(210px,34%)}
+  .c2-cast-card.is-right{padding:3px 3px 3px 8px}
   .c2-avatar{width:34px;height:34px}
   .c2-cast-name,.c2-cast-line{font-size:12px}
-  .c2-meter-label{font-size:12px;padding:.16em .7em;margin-bottom:4px}
+  .c2-meter-label{font-size:12px;padding:.16em .6em;margin-bottom:4px}
   .c2-meter{height:16px}
   .c2-fan{min-height:46px;padding:4px 12px 4px 6px}
   .c2-fan img{width:32px;height:32px}
-  .c2-overlay{padding:52px 12px 58px}
+  .c2-overlay{padding:48px 12px 52px}
+  .c2-card{padding:12px 16px;gap:12px}
+  .c2-card>img{height:clamp(74px,24vh,120px)}
   .c2-cast-card.is-quiet{transform:none}
 }
 .c2--rm .c2-pop,.c2--rm .c2-banner{animation-name:c2fade}
@@ -217,8 +222,13 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     }
   }
   const pose = (id, p = 'idle') => cast?.pose?.(id, p) || ''
-  // El asador tiene una sola cara en todo el capítulo: la del que está en la parrilla
-  const portrait = (id) => (id === 'lale' ? asadorUrl('retrato') : cast?.portrait?.(id) || pose(id))
+  // Retratos HD-2D pixel-art unificados para el elenco del capítulo
+  const portrait = (id) => (
+    id === 'lale' ? asadorUrl('retrato')
+      : id === 'zelois' ? asadorUrl('zelois-retrato')
+      : id === 'cepi' ? asadorUrl('cepi-retrato')
+      : cast?.portrait?.(id) || pose(id)
+  )
 
   // ---------- Precarga de props Pixar 3D ----------
   const propImgs = {}
@@ -341,11 +351,15 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   const lois = Object.fromEntries(['asoma', 'corre', 'roba'].map((n) => [n, animas.actor({ clave: `lois-${n}`, estatico: pose('lois', n), alt: n === 'asoma' ? 'Lois asomándose' : '' })]))
   const loisDibujos = Object.fromEntries(Object.entries(lois).map(([n, a]) => [n, a.node]))
   loisDibujos.corre.hidden = loisDibujos.roba.hidden = true
-  const loisTag = el('span', 'c2-tag', { text: '¡Tocalo!', 'aria-hidden': 'true' })
+  const isTouch = Boolean(win.matchMedia?.('(pointer: coarse)').matches)
+  const loisTag = el('span', 'c2-tag', { text: isTouch ? '¡Tocalo!' : '¡Tocalo! [Espacio]', 'aria-hidden': 'true' })
+  const loisBar = el('span', 'c2-lois-bar', { 'aria-hidden': 'true' })
+  const loisBarFill = el('i')
+  loisBar.append(loisBarFill)
   const loisSay = el('span', 'c2-lois-say', { text: '¡Guau! (huele a vacío)', 'aria-hidden': 'true' })
   // Retrato de referencia oculto/sutil de Lois del elenco para precarga y contrato de elenco
   const loisRef = makeImg(portrait('lois'), '', 'c2-sr')
-  loisBtn.append(...Object.values(loisDibujos), loisTag, loisSay, loisRef)
+  loisBtn.append(...Object.values(loisDibujos), loisTag, loisBar, loisSay, loisRef)
   loisBtn.hidden = true
 
   const pops = el('div', 'c2-pops', { 'aria-hidden': 'true' })
@@ -362,8 +376,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
   const asador = createAsador({ el, animas, estatico: asadorUrl('idle') })
 
-  board.append(bgImg, asador.node, vignette, canvas, fireZone, ...cutBtns.values(), meterWrap, boardBadge, fanBtn, loisBtn, pops)
-  stage.append(board, cards.lale.card, cards.zelois.card, cards.cepi.card)
+  board.append(bgImg, asador.node, vignette, canvas, fireZone, ...cutBtns.values(), meterWrap, boardBadge, fanBtn, loisBtn, cards.zelois.card, cards.cepi.card, pops)
+  stage.append(board, cards.lale.card)
   root.append(style, ambient, stage, hud, overlay, live)
   const pausa = createPausa({
     root, audio, signal, claseBoton: 'c2-btn c2-icon', retrato: portrait('lale'),
@@ -456,8 +470,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const gw = bw * 0.43
     const gh = bh * 0.20
     const cutSize = clamp(bw * 0.118, 66, 154)
-    const hitW = Math.max(58, Math.round(cutSize * 0.94))
-    const hitH = Math.max(56, Math.round(cutSize * 0.86))
+    const hitW = Math.max(56, Math.min(Math.round(cutSize * 0.88), Math.floor(bw * 0.098)))
+    const hitH = Math.max(56, Math.round(cutSize * 0.84))
 
     const slots = GRILL_SLOTS.map((s) => ({
       x: bw * s.nx,
@@ -496,10 +510,10 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       height: `${fanH}px`,
     })
 
-    // Etiqueta sobre la tabla de madera izquierda (arriba de la tabla, nunca toca la tarjeta de Ze Lois)
+    // Etiqueta anclada al frente de la tabla de madera izquierda (nunca flota sobre macetas ni choca con Lois)
     Object.assign(boardBadge.style, {
-      left: `${Math.round(bw * 0.105)}px`,
-      top: `${Math.round(bh * 0.655)}px`,
+      left: `${Math.round(bw * 0.112)}px`,
+      top: `${Math.round(bh * 0.855)}px`,
     })
 
     // Hitboxes de los 4 cortes anclados exactamente a los hierros reales
@@ -607,7 +621,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
   function cutLabel(c) {
     if (c.state !== 'parrilla') return `${c.name}: fuera de la parrilla`
-    return c.side === 1 ? `${c.name}: tocá para darlo vuelta` : `${c.name}: tocá para servirlo en la tabla`
+    const estado = c.p > 1.04 ? '¡se quema, sacalo ya!' : c.p >= 0.82 ? 'listo en punto dorado' : `cocinando lado ${c.side} de 2`
+    return c.side === 1 ? `${c.name} (${estado}): tocá para darlo vuelta` : `${c.name} (${estado}): tocá para servirlo en la tabla`
   }
 
   // ---------- Manejo de eventos de cap2-reglas.mjs ----------
@@ -626,7 +641,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           // Toque repetido: lo vende el abanico que se aplasta, no la cámara.
           feel.squash(fanBtn, e.zone === 'verde' ? 0.16 : 0.1, 220)
           sfx('ui', e.zone === 'verde')
-          if (e.combo >= 2) pop(`¡Ritmo x${e.combo}!`, L.bw * 0.5, L.bh * 0.39, 'good')
+          if (e.combo >= 2) pop(`¡Ritmo x${e.combo}!`, L.bw * 0.5, L.bh * 0.50, 'good')
           break
         }
         case 'flare': {
@@ -634,7 +649,8 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           feel.feedback('medium', { trauma: 0.45, flash: 0.16, color: '#ffc27a' })
           spawn('spark', L.bw * 0.5, L.bh * 0.82, 24)
           spawn('smoke', L.bw * 0.5, L.bh * 0.72, 10)
-          pop('¡Llamarada!', L.bw * 0.5, L.bh * 0.42, 'bad')
+          pop('¡Llamarada!', L.bw * 0.5, L.bh * 0.50, 'bad')
+          announce('¡Llamarada! Frená un toque el abanico.')
           sfx('sizzle', 1.2)
           break
         }
@@ -671,6 +687,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           vcut(e.id).readyAt = now
           spawn('steam', p.x, p.y - 10, 6)
           spawn('star', p.x, p.y - L.cutSize * 0.35, 5)
+          announce(`${c.name} listo para ${c.side === 1 ? 'dar vuelta' : 'servir'}.`)
           sfx('ui', true)
           break
         }
@@ -739,6 +756,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           const c = game.cuts.find((x) => x.id === e.id)
           const p = L.slots[c.slot]
           pop('¡Ojo que se pasa!', p.x, p.y - L.cutSize * 0.5, 'bad')
+          announce(`¡Ojo, ${c.name} se está pasando!`)
           break
         }
         case 'burn': {
@@ -755,6 +773,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           loisView.side = e.side
           loisView.steal = false
           loisView.exitAt = -9
+          announce('¡Asomó Lois! Tocalo o apretá Espacio antes de que robe un corte.')
           sfx('loisBark')
           break
         }
@@ -764,8 +783,9 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           loisView.steal = false
           triggerHitStop(0.04)
           addTrauma(0.18)
-          spawn('star', loisView.lastX + 50, L.bh - 110, 10)
-          pop('¡Buen perro!', loisView.lastX + 55, L.bh - 150, 'good')
+          const lw = parseFloat(loisBtn.style.width) || 120
+          spawn('star', loisView.lastX + lw * 0.45, L.bh * 0.72, 10)
+          pop('¡Buen perro!', loisView.lastX + lw * 0.48, L.bh * 0.64, 'good')
           sfx('loisBark')
           sfx('ui', true)
           break
@@ -811,20 +831,19 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const img = makeImg(portrait('lale'), 'Lale, el asador')
     const body = el('div')
     body.append(
-      el('div', 'c2-kicker', { text: 'CAPÍTULO 2 · 11:45 · PARRILLA EN VIVO' }),
       el('h2', '', { text: 'Aplauso para el asador' }),
-      el('p', '', { text: 'Lale prende la parrilla del quincho. ¡Ayudalo a sacar los 4 cortes a punto sobre la tabla!' }),
+      el('p', '', { text: 'Sacá los 4 cortes a punto sobre la tabla.' }),
     )
     const list = el('ol')
     const touch = Boolean(win.matchMedia?.('(pointer: coarse)').matches)
     list.append(
-      el('li', '', { text: `Abanicá las brasas con ritmo${touch ? '' : ' (o Espacio)'} para dejar la aguja en la zona verde.` }),
-      el('li', '', { text: `Tocá cada corte${touch ? '' : ' (o teclas 1–4)'} cuando brille en dorado para darlo vuelta y llevarlo a la tabla.` }),
-      el('li', '', { text: 'Si Lois asoma el hocico, ¡tocalo antes de que se robe un corte!' }),
+      el('li', '', { text: `Abanicá las brasas a zona verde${touch ? '' : ' (Espacio)'}.` }),
+      el('li', '', { text: `Tocá cada corte en dorado${touch ? '' : ' (teclas 1–4)'}.` }),
+      el('li', '', { text: `Si asoma Lois, ¡tocalo rápido${touch ? '' : ' (Espacio)'}!` }),
     )
     body.append(list)
     if (carbonSeco) {
-      body.append(el('div', 'c2-badge', { text: 'Bonus Cap. 1: carbón seco de Cepi activo' }))
+      body.append(el('div', 'c2-badge', { text: 'Bonus Cap. 1: carbón seco activo' }))
     }
     const actions = el('div', 'c2-actions')
     const startBtn = el('button', 'c2-btn c2-btn--gold', { type: 'button', 'data-act': 'start', text: '¡A prender el fuego!' })
@@ -853,11 +872,20 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     }
     const chips = el('div')
     chips.append(
-      el('span', 'c2-chip', { text: `${res.flags.cortesPerfectos}/4 cortes a punto` }),
+      el('span', 'c2-chip', { text: `${res.flags.cortesPerfectos}/4 a punto` }),
       el('span', 'c2-chip', { text: `Fuego ${res.score.fire}/100` }),
       el('span', 'c2-chip', { text: res.stats.loisSteals ? `Lois robó ${res.stats.loisSteals}` : `Lois distraído ×${res.stats.loisShoos}` }),
       el('span', 'c2-chip', { text: `${res.elapsed.toFixed(1).replace('.', ',')} s` }),
     )
+    if (game?.cuts?.length) {
+      const perCut = el('div')
+      for (const c of game.cuts) {
+        const ok = c.state === 'servido' && c.grades?.[0] === 'perfecto' && c.grades?.[1] === 'perfecto'
+        const lbl = c.state === 'robado' ? `${c.name}: robado` : c.state === 'quemado' ? `${c.name}: quemado` : ok ? `${c.name}: a punto` : `${c.name}: ${GRADE_LABEL[c.grades?.[1] || c.grades?.[0]] || 'servido'}`
+        perCut.append(el('span', `c2-chip ${ok ? 'c2-chip--ok' : 'c2-chip--warn'}`, { text: lbl }))
+      }
+      chips.append(perCut)
+    }
     const note = res.stars === 3
       ? 'Ze Lois aplaude de pie y la tabla quedó repleta y humeante.'
       : res.stars === 2
@@ -880,7 +908,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     actions.append(seguirBtn, againBtn)
 
     body.append(
-      el('div', 'c2-kicker', { text: res.flags.asadoAPunto ? '¡ASADO A PUNTO!' : 'PARRILLA TERMINADA' }),
       el('h2', '', { text: res.medal }),
       starsEl,
       el('p', '', { text: note }),
@@ -1046,17 +1073,20 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     loisBtn.hidden = !(loisOn || loisExiting)
     loisBtn.disabled = !loisOn
     loisTag.hidden = !loisOn
+    loisBar.hidden = !loisOn
     loisSay.hidden = !loisOn
     // Ocultar suavemente la tarjeta lateral del lado por donde aparece Lois para evitar cualquier superposición
     cards.cepi.card.style.opacity = loisOn && game.lois.side === 'right' ? '0' : ''
     cards.zelois.card.style.opacity = loisOn && game.lois.side === 'left' ? '0' : ''
     if (loisOn) {
       const t = clamp(game.lois.progress, 0, 1)
+      loisBarFill.style.transform = `scaleX(${(1 - t).toFixed(3)})`
+      loisBarFill.style.background = t > 0.65 ? '#ff5232' : '#ffd443'
       const lw = parseFloat(loisBtn.style.width) || 120
       const izq = game.lois.side === 'left'
       const targetX = izq
-        ? L.bw * 0.22 - lw * 0.25
-        : Math.min(L.bw * 0.78 - lw * 0.75, L.W - L.bx - 165 - lw - 10)
+        ? L.bw * 0.165 - lw * 0.25
+        : Math.min(L.bw * 0.80 - lw * 0.75, L.W - L.bx - 165 - lw - 10)
       // Sube de atrás de la mesada: primero los ojos, y al final apoya las patas
       const sube = clamp(t * 3.2, 0, 1)
       const x = targetX + (izq ? -1 : 1) * lw * 0.3 * (1 - easeOutCubic(sube))
@@ -1107,56 +1137,49 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
   function drawLiveEmbers(heatN) {
     const { bw, bh } = L
+    const px = Math.max(3, Math.round(bw / 320))
+    const snap = (v) => Math.round(v / px) * px
     ctx.save()
     ctx.globalCompositeOperation = 'lighter'
 
-    // Halo cálido de brasas sobre los carbones reales de cap2-parrilla.webp
-    const pulse = reduce ? 0.92 : 0.85 + 0.15 * Math.sin(now * 5.2)
-    const glowA = (0.14 + 0.62 * heatN) * pulse
-    const g = ctx.createRadialGradient(bw * 0.5, bh * 0.85, bw * 0.04, bw * 0.5, bh * 0.82, bw * 0.30)
-    g.addColorStop(0, `rgba(255,195,82,${glowA})`)
-    g.addColorStop(0.45, `rgba(255,105,32,${glowA * 0.62})`)
-    g.addColorStop(1, 'rgba(255,60,15,0)')
+    // Resplandor ambiental cálido acotado al lecho de brasas
+    const pulse = reduce ? 0.92 : 0.86 + 0.14 * Math.sin(now * 5.2)
+    const glowA = (0.12 + 0.45 * heatN) * pulse
+    const g = ctx.createRadialGradient(bw * 0.5, bh * 0.86, bw * 0.03, bw * 0.5, bh * 0.84, bw * 0.26)
+    g.addColorStop(0, `rgba(255,180,68,${glowA})`)
+    g.addColorStop(0.5, `rgba(255,95,28,${glowA * 0.5})`)
+    g.addColorStop(1, 'rgba(255,50,10,0)')
     ctx.fillStyle = g
-    ctx.fillRect(bw * 0.18, bh * 0.54, bw * 0.64, bh * 0.42)
+    ctx.fillRect(bw * 0.22, bh * 0.58, bw * 0.56, bh * 0.36)
 
-    // Puntos incandescentes respirando en el lecho real de carbón
+    // Puntos incandescentes pixelados (bloques cuantizados)
     for (const e of emberPoints) {
-      const flick = reduce ? 0.85 : 0.6 + 0.4 * Math.sin(now * 4.5 + e.ph)
+      const flick = reduce ? 0.85 : 0.58 + 0.42 * Math.sin(now * 4.5 + e.ph)
       const k = clamp(heatN * 1.35 * flick, 0, 1)
-      if (k < 0.15) continue
-      const ex = bw * e.nx
-      const ey = bh * e.ny
-      const rad = e.r * (bw * 0.011) * (0.7 + 0.55 * k)
-      const eg = ctx.createRadialGradient(ex, ey, 0, ex, ey, rad)
-      eg.addColorStop(0, `rgba(255,240,165,${k * 0.85})`)
-      eg.addColorStop(0.5, `rgba(255,120,35,${k * 0.55})`)
-      eg.addColorStop(1, 'rgba(255,60,10,0)')
-      ctx.fillStyle = eg
-      ctx.beginPath()
-      ctx.arc(ex, ey, rad, 0, Math.PI * 2)
-      ctx.fill()
+      if (k < 0.2) continue
+      const ex = snap(bw * e.nx)
+      const ey = snap(bh * e.ny)
+      const sz = px * (k > 0.72 ? 2 : 1)
+      ctx.fillStyle = `rgba(255,115,32,${(k * 0.65).toFixed(2)})`
+      ctx.fillRect(ex - px, ey - px, sz + px * 2, sz + px * 2)
+      ctx.fillStyle = `rgba(255,232,140,${(k * 0.85).toFixed(2)})`
+      ctx.fillRect(ex, ey, sz, sz)
     }
 
-    // Llamitas suaves translúcidas cuando el fuego está vivo/alto en Fase 1
-    if (game?.phase === 'fuego' && heatN > 0.48) {
-      const fCount = 6
+    // Llamas pixel-art escalonadas (columnas de bloques) en Fase 1
+    if (game?.phase === 'fuego' && heatN > 0.46) {
+      const fCount = 7
       for (let i = 0; i < fCount; i++) {
-        const fx = bw * (0.36 + (i / (fCount - 1)) * 0.28)
-        const base = bh * 0.835
-        const fh = bh * (0.04 + (heatN - 0.45) * 0.20) * (reduce ? 0.85 : 0.78 + 0.28 * Math.sin(now * 10 + i * 1.9))
-        const fw = bw * 0.032
-        const fg = ctx.createLinearGradient(fx, base, fx, base - fh)
-        fg.addColorStop(0, 'rgba(255,125,35,.55)')
-        fg.addColorStop(0.55, 'rgba(255,205,75,.38)')
-        fg.addColorStop(1, 'rgba(255,240,170,0)')
-        ctx.fillStyle = fg
-        ctx.beginPath()
-        ctx.moveTo(fx - fw, base)
-        ctx.quadraticCurveTo(fx - fw * 0.35, base - fh * 0.6, fx + Math.sin(now * 8 + i) * 4, base - fh)
-        ctx.quadraticCurveTo(fx + fw * 0.35, base - fh * 0.6, fx + fw, base)
-        ctx.closePath()
-        ctx.fill()
+        const fx = snap(bw * (0.34 + (i / (fCount - 1)) * 0.32))
+        const base = snap(bh * 0.84)
+        const maxSteps = Math.max(2, Math.round((3 + (heatN - 0.45) * 14) * (reduce ? 0.8 : 0.72 + 0.35 * Math.sin(now * 9.5 + i * 2.1))))
+        for (let s = 0; s < maxSteps; s++) {
+          const frac = s / maxSteps
+          const cols = Math.max(1, Math.round((1 - frac) * 4))
+          const sway = reduce ? 0 : Math.round(Math.sin(now * 8 + i * 1.7 + s * 0.6)) * px
+          ctx.fillStyle = frac < 0.35 ? 'rgba(235,72,24,.78)' : frac < 0.72 ? 'rgba(255,168,42,.72)' : 'rgba(255,236,138,.62)'
+          ctx.fillRect(fx - Math.floor(cols / 2) * px + sway, base - (s + 1) * px * 2, cols * px, px * 2)
+        }
       }
     }
     ctx.restore()
@@ -1164,7 +1187,9 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
   function drawWind() {
     const { bw, bh } = L
-    // Ráfagas curvas de aire al abanicar
+    const px = Math.max(3, Math.round(bw / 320))
+    const snap = (v) => Math.round(v / px) * px
+    // Ráfagas pixeladas de aire al abanicar
     for (let i = windGusts.length - 1; i >= 0; i--) {
       const g = windGusts[i]
       const u = (now - g.at) / g.dur
@@ -1173,17 +1198,13 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         continue
       }
       ctx.save()
-      ctx.strokeStyle = `rgba(255,248,220,${(1 - u) * 0.55})`
-      ctx.lineWidth = Math.max(2, bw * 0.003)
-      ctx.lineCap = 'round'
+      ctx.fillStyle = `rgba(255,246,216,${((1 - u) * 0.65).toFixed(2)})`
       for (let k = -1; k <= 1; k++) {
-        const y0 = bh * (0.80 + k * 0.028)
-        const x0 = bw * (0.37 + u * 0.14)
-        const len = bw * (0.08 + u * 0.06)
-        ctx.beginPath()
-        ctx.moveTo(x0, y0)
-        ctx.quadraticCurveTo(x0 + len * 0.5, y0 - 12 * (1 - u), x0 + len, y0 + k * 5)
-        ctx.stroke()
+        const y0 = snap(bh * (0.80 + k * 0.028))
+        const x0 = snap(bw * (0.37 + u * 0.14))
+        const len = snap(bw * (0.07 + u * 0.05))
+        ctx.fillRect(x0, y0, len, px)
+        ctx.fillRect(x0 + len + px * 2, y0 + k * px, px * 2, px)
       }
       ctx.restore()
     }
@@ -1220,45 +1241,78 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   function drawCutMeter(c, cx, cy, sz) {
     const ready = c.p >= 0.82 && c.p <= 1.04
     const danger = c.p > 1.04
-    const barW = sz * 0.72
-    const barH = Math.max(7, sz * 0.075)
-    const x0 = cx - barW / 2
-    const y0 = cy - sz * 0.54
+    const barW = Math.round(sz * 0.68)
+    const barH = Math.max(8, Math.round(sz * 0.075))
+    const dotS = Math.max(5, Math.round(barH * 0.72))
+    const x0 = Math.round(cx - barW / 2)
+    const y0 = Math.round(cy - sz * 0.54)
 
-    // Píldora limpia con 2 puntos de lado + barra de punto
+    // Marco rectangular HD-2D de hierro + 2 indicadores reales de lado (1/2 vs 2/2) + barra de punto
     ctx.save()
-    ctx.fillStyle = 'rgba(28,15,10,.88)'
-    ctx.strokeStyle = danger ? '#ff5d3b' : ready ? '#ffd443' : 'rgba(255,244,210,.55)'
+    const padL = dotS * 2 + 10
+    ctx.fillStyle = 'rgba(26,13,9,.92)'
+    ctx.strokeStyle = danger ? '#ff5d3b' : ready ? '#ffd443' : '#c89b52'
     ctx.lineWidth = ready || danger ? 2.5 : 1.5
-    ctx.beginPath()
-    ctx.roundRect?.(x0 - 5, y0 - 5, barW + 10, barH + 10, 99) || ctx.rect(x0 - 5, y0 - 5, barW + 10, barH + 10)
-    ctx.fill()
-    ctx.stroke()
+    ctx.fillRect(x0 - padL, y0 - 4, barW + padL + 5, barH + 8)
+    ctx.strokeRect(x0 - padL, y0 - 4, barW + padL + 5, barH + 8)
+
+    // 2 cuadraditos de lado (lado 1 = 1 lleno + 1 vacío; lado 2 = 2 llenos)
+    for (let d = 0; d < 2; d++) {
+      const dx = x0 - padL + 4 + d * (dotS + 2)
+      const dy = y0 + Math.floor((barH - dotS) / 2)
+      const filled = d === 0 || c.side >= 2
+      ctx.fillStyle = filled ? '#ffd443' : 'rgba(255,244,210,.22)'
+      ctx.fillRect(dx, dy, dotS, dotS)
+    }
 
     // Zona dorada objetivo (0.82..1.02 sobre 1.3)
-    const zStart = x0 + (0.82 / 1.3) * barW
-    const zW = ((1.02 - 0.82) / 1.3) * barW
-    ctx.fillStyle = 'rgba(255,212,67,.35)'
+    const zStart = x0 + Math.round((0.82 / 1.3) * barW)
+    const zW = Math.max(4, Math.round(((1.02 - 0.82) / 1.3) * barW))
+    ctx.fillStyle = 'rgba(255,212,67,.38)'
     ctx.fillRect(zStart, y0, zW, barH)
 
     // Progreso actual
-    const fillW = clamp(c.p / 1.3, 0, 1) * barW
-    ctx.fillStyle = danger ? '#ff5232' : ready ? '#ffd443' : c.p >= 0.6 ? '#7ad972' : '#e08b63'
+    const fillW = Math.round(clamp(c.p / 1.3, 0, 1) * barW)
+    ctx.fillStyle = danger ? '#e53822' : ready ? '#ffd443' : c.p >= 0.6 ? '#7ad972' : '#e08b63'
     ctx.fillRect(x0, y0, fillW, barH)
 
-    // Indicador de lado (1/2 o 2/2) + etiqueta corta al entrar en ventana perfecta
-    if (ready || danger) {
-      const pulse = reduce ? 1 : 1 + 0.08 * Math.sin(now * 14)
-      ctx.translate(cx, y0 - 12)
-      ctx.scale(pulse, pulse)
-      ctx.font = `400 ${Math.max(12, Math.round(sz * 0.135))}px Lilita,sans-serif`
+    // Tecla 1-4 discreta en escritorio (pointer: fine)
+    if (!isTouch) {
+      const kw = 14
+      const kx = x0 + barW + 8
+      const ky = y0 - 3
+      ctx.fillStyle = 'rgba(26,13,9,.88)'
+      ctx.fillRect(kx, ky, kw, barH + 6)
+      ctx.strokeStyle = '#c89b52'
+      ctx.lineWidth = 1
+      ctx.strokeRect(kx, ky, kw, barH + 6)
+      ctx.font = `900 ${Math.max(10, Math.round(barH))}px Nuni,sans-serif`
       ctx.textAlign = 'center'
-      ctx.lineWidth = 4
-      ctx.strokeStyle = '#49281f'
+      ctx.textBaseline = 'middle'
+      ctx.fillStyle = '#fff4d2'
+      ctx.fillText(String(c.slot + 1), kx + kw / 2, ky + (barH + 6) / 2)
+      ctx.textBaseline = 'alphabetic'
+    }
+
+    // Placa de alto contraste para ¡VUELTA! / ¡A LA TABLA! / ¡SACALO!
+    if (ready || danger) {
+      const pulse = reduce ? 1 : 1 + 0.06 * Math.sin(now * 14)
+      const fz = Math.max(12, Math.round(sz * 0.13))
       const txt = danger ? '¡SACALO!' : c.side === 1 ? '¡VUELTA!' : '¡A LA TABLA!'
-      ctx.strokeText(txt, 0, 0)
-      ctx.fillStyle = danger ? '#ff8b6b' : '#ffd443'
-      ctx.fillText(txt, 0, 0)
+      ctx.translate(cx, y0 - 14)
+      ctx.scale(pulse, pulse)
+      ctx.font = `400 ${fz}px Lilita,sans-serif`
+      ctx.textAlign = 'center'
+      ctx.textBaseline = 'middle'
+      const tw = Math.ceil(ctx.measureText(txt).width) + 14
+      const th = fz + 8
+      ctx.fillStyle = danger ? '#9e1f12' : '#2b140d'
+      ctx.fillRect(-tw / 2, -th / 2, tw, th)
+      ctx.strokeStyle = danger ? '#fff4d2' : '#ffd443'
+      ctx.lineWidth = 2
+      ctx.strokeRect(-tw / 2, -th / 2, tw, th)
+      ctx.fillStyle = danger ? '#fff8e2' : '#ffd443'
+      ctx.fillText(txt, 0, 1)
     }
     ctx.restore()
   }
@@ -1424,38 +1478,34 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   }
 
   function drawParticles() {
+    const px = Math.max(3, Math.round(L.bw / 320))
+    const snap = (v) => Math.round(v / px) * px
     for (const p of particles) {
       const k = clamp(p.life / p.max, 0, 1)
+      const sx = snap(p.x)
+      const sy = snap(p.y)
       ctx.save()
       if (p.kind === 'spark') {
         ctx.globalCompositeOperation = 'lighter'
-        ctx.fillStyle = `rgba(255,${Math.round(lerp(110, 240, k))},85,${k})`
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r * (0.5 + 0.5 * k), 0, Math.PI * 2)
-        ctx.fill()
+        ctx.fillStyle = `rgba(255,${Math.round(lerp(110, 240, k))},85,${k.toFixed(2)})`
+        const sz = px * (k > 0.55 ? 2 : 1)
+        ctx.fillRect(sx, sy, sz, sz)
       } else if (p.kind === 'star') {
-        ctx.translate(p.x, p.y)
-        ctx.rotate(p.life * 6)
-        ctx.fillStyle = `rgba(255,222,82,${k})`
-        const r = p.r * 2.5
-        ctx.beginPath()
-        for (let i = 0; i < 10; i++) {
-          const rad = i % 2 ? r * 0.45 : r
-          const a = (i * Math.PI) / 5
-          ctx[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rad, Math.sin(a) * rad)
-        }
-        ctx.closePath()
-        ctx.fill()
+        // Destello pixel-art en cruz (+)
+        ctx.fillStyle = `rgba(255,224,92,${k.toFixed(2)})`
+        const arm = px * (k > 0.45 ? 2 : 1)
+        ctx.fillRect(sx - arm, sy, arm * 2 + px, px)
+        ctx.fillRect(sx, sy - arm, px, arm * 2 + px)
+        ctx.fillStyle = `rgba(255,252,224,${k.toFixed(2)})`
+        ctx.fillRect(sx, sy, px, px)
       } else if (p.kind === 'steam') {
-        ctx.fillStyle = `rgba(255,248,236,${k * 0.36})`
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r * (1.8 - k * 0.7), 0, Math.PI * 2)
-        ctx.fill()
+        ctx.fillStyle = `rgba(255,246,232,${(k * 0.34).toFixed(2)})`
+        const sz = snap(p.r * (1.8 - k * 0.6)) + px
+        ctx.fillRect(sx - Math.floor(sz / 2), sy - Math.floor(sz / 2), sz, sz)
       } else {
-        ctx.fillStyle = `rgba(38,28,24,${k * 0.48})`
-        ctx.beginPath()
-        ctx.arc(p.x, p.y, p.r * (2.1 - k * 0.8), 0, Math.PI * 2)
-        ctx.fill()
+        ctx.fillStyle = `rgba(38,26,20,${(k * 0.46).toFixed(2)})`
+        const sz = snap(p.r * (2.0 - k * 0.7)) + px
+        ctx.fillRect(sx - Math.floor(sz / 2), sy - Math.floor(sz / 2), sz, sz)
       }
       ctx.restore()
     }
