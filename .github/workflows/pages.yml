@@ -57,6 +57,12 @@ jobs:
           ref: saga/personajes
           path: prueba
 
+      - name: Checkout prueba Cap. 2 HD-2D
+        uses: actions/checkout@v4
+        with:
+          ref: experimento/cap2-hd2d
+          path: cap2hd2d
+
       - name: Armar sitio estático con todas las versiones
         run: |
           mkdir -p _site/cine-astra _site/rig-piloto
@@ -71,6 +77,8 @@ jobs:
           cp -r asador/asado/publicar/. _site/asado/
           mkdir -p _site/prueba
           cp -r prueba/dist/. _site/prueba/
+          mkdir -p _site/cap2-hd2d
+          cp -r cap2hd2d/dist/. _site/cap2-hd2d/
           touch _site/.nojekyll
 
       - name: Configurar GitHub Pages
