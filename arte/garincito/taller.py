@@ -523,7 +523,7 @@ def carteles():
     def filete(d, W, H):
         for sx in (0, 1):
             for k in range(3):
-                x, r = (W * (.07 + .035 * k)), H * (.3 - .07 * k)
+                x, r = W * (.15 + .02 * k), H * (.17 - .045 * k)
                 x = W - x if sx else x
                 d.arc((x - r, H / 2 - r, x + r, H / 2 + r), 90 if not sx else 270, 270 if not sx else 90, '#e9a72c', 9)
         for k in range(5):
@@ -560,13 +560,13 @@ def carteles():
             d.polygon([(W * (.5 + (x + 59.4) * .24), H * (.4 + (y - 51.82) * .6)) for x, y in isla], '#5b9bd0')
 
     return {
-        'asados': (cartel('asados', .5, .3, '#20306e', '#e9a72c', [('La vida es una sucesión de', .15, .24, '#f7f0d8'),
-                                                                   ('ASADOS', .34, .52, '#f2b632')], filete), .5, .3),
+        'asados': (cartel('asados', .5, .3, '#20306e', '#e9a72c', [('La vida es una sucesión de', .115, .25, '#f7f0d8'),
+                                                                   ('ASADOS', .235, .52, '#f2b632')], filete), .5, .3),
         'ruta': (cartel('ruta', .36, .4, '#1f4a37', '#f7f5ea', [('GARINCITO', .13, .14, '#f7f5ea'), ('RUTA', .12, .42, '#1c1c1c'),
                                                                 ('66', .3, .63, '#1c1c1c')], ruta), .36, .4),
         'aguila': (cartel('aguila', .32, .42, '#ecd22f', '#6d4a12', [('SÁBADO', .13, .68, '#4a3a1c'), ('en Garincito', .085, .82, '#4a3a1c')],
                           aguila), .32, .42),
-        'brasas': (cartel('brasas', .34, .42, '#e7d331', '#2e6a35', [('Buenas', .15, .36, '#f3e25a'), ('Brasas', .15, .52, '#f3e25a'),
+        'brasas': (cartel('brasas', .34, .42, '#e7d331', '#2e6a35', [('Buenas', .115, .37, '#f3e25a'), ('Brasas', .115, .5, '#f3e25a'),
                                                                     ('siempre', .1, .87, '#2e6a35')], medallon), .34, .42),
         'fuego': (cartel('fuego', .2, .26, '#6d3a1c', '#e2a92c', [('PRENDÉ', .12, .16, '#f0c84a'), ('EL', .14, .43, '#6d3a1c'),
                                                                  ('FUEGO', .1, .57, '#6d3a1c'), ('TEMPRANO', .1, .85, '#f0c84a')], guarda), .2, .26),
