@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { CHAPTERS, createSession, normalizeResult } from '../dist/saga/contrato.mjs'
@@ -379,7 +380,11 @@ const PRIVADO = { width: 165, height: 56 }
 // ---------------------------------------------------------------------------
 // Vista de Cap. 6 (cap6-platos.mjs)
 // ---------------------------------------------------------------------------
-const CAP6_PROPS = ['plato_sucio', 'plato_limpio', 'fuente_sucia', 'fuente_limpia', 'tabla_sucia', 'tabla_limpia', 'vaso_sucio', 'vaso_limpio', 'esponja_espuma']
+const CAP6_PIEZAS = ['plato_chimi', 'plato_graso', 'fuente', 'vaso', 'tabla']
+const CAP6_PROPS = [
+  ...CAP6_PIEZAS.flatMap((p) => ['sucio', 'limpio', 'espuma', 'pila', 'seco'].map((c) => `${p}_${c}`)),
+  'mano_agarra', 'mano_esponja', 'espuma_borde', 'gente_lale', 'gente_facu', 'gente_zelois',
+]
 
 async function mountCap6(t, domOpts) {
   const { mountChapter } = await import('../dist/saga/cap6-platos.mjs')
@@ -398,7 +403,7 @@ async function mountCap6(t, domOpts) {
     onFinish: (r) => finished.push(r),
     onExit: () => exits.push(1),
   })
-  const props = () => dom.created.filter((n) => n.tagName === 'IMG' && /props\/cap6\//.test(n.attrs.src || ''))
+  const props = () => dom.created.filter((n) => n.tagName === 'IMG' && /props\/cap6\/bacha\//.test(n.attrs.src || '') && !/cepi_/.test(n.attrs.src))
   const key = (code, ev = {}) => dom.fire(dom.win, 'keydown', { code, ...ev })
   const at = (nx, ny) => ({ clientX: nx * dom.width, clientY: ny * dom.height })
   const clean = () => Number(dom.byAct('meter').attrs['aria-valuenow'])
@@ -424,11 +429,11 @@ function assertClean({ dom, handle }) {
   assert.doesNotThrow(() => handle.destroy())
 }
 
-test('cap6 vista: usa el fondo AAA, presenta a Cepi, Facu, Lale y Ze Lois y destroy() no deja nada', async (t) => {
+test('cap6 vista: usa el fondo de la bacha, trae a Cepi, Facu, Lale y Ze Lois y destroy() no deja nada', async (t) => {
   const g = await mountCap6(t)
   assert.ok(g.dom.find((n) => /fondos\/cap6-bacha\.webp$/.test(n.attrs.src || '')), 'falta el fondo')
-  for (const id of ['cepi', 'facu', 'lale', 'zelois']) {
-    assert.ok(g.dom.find((n) => n.tagName === 'IMG' && n.attrs.src?.includes(`personajes/${id}/`)), `falta ${id}`)
+  for (const id of ['cepi_lava', 'gente_facu', 'gente_lale', 'gente_zelois']) {
+    assert.ok(g.dom.created.some((n) => n.tagName === 'IMG' && n.attrs.src?.includes(`cap6/bacha/${id}.webp`)), `falta ${id}`)
   }
   g.dom.fire(g.dom.byAct('start'), 'click')
   g.drag()
@@ -436,10 +441,15 @@ test('cap6 vista: usa el fondo AAA, presenta a Cepi, Facu, Lale y Ze Lois y dest
   assertClean(g)
 })
 
-test('cap6 vista: pide exactamente las nueve rutas pactadas con Dirección de Arte', async (t) => {
+test('cap6 vista: pide exactamente las láminas dibujadas, y cada pieza tiene su lugar en la escena', async (t) => {
   const g = await mountCap6(t)
-  const names = g.props().map((n) => n.attrs.src.match(/props\/cap6\/(\w+)\.webp$/)[1])
+  const names = g.props().map((n) => n.attrs.src.match(/props\/cap6\/bacha\/(\w+)\.webp$/)[1])
   assert.deepEqual(names.sort(), [...CAP6_PROPS].sort())
+  const { DIBUJOS } = await import('../dist/saga/cap6-dibujos.mjs')
+  for (const n of CAP6_PROPS.filter((n) => !n.startsWith('gente_'))) {
+    assert.ok(existsSync(new URL(`../dist/saga/props/cap6/bacha/${n}.webp`, import.meta.url)), `falta el archivo ${n}`)
+    assert.equal(DIBUJOS[n]?.length, 4, `falta el lugar de ${n}`)
+  }
   g.handle.destroy()
 })
 
@@ -460,10 +470,23 @@ test('cap6 vista: si falta el .webp muestra la ficha con etiqueta; si está, dib
   ready.dom.draws.length = 0
   ready.dom.fire(ready.dom.byAct('start'), 'click')
   ready.dom.frames(0.6) // la esponja aparece cuando la pieza ya cayó en la bacha
-  const drawn = new Set(ready.dom.draws.filter((d) => d[0] === 'drawImage').map((d) => d[1]?.attrs?.src?.match(/cap6\/(\w+)/)?.[1]).filter(Boolean))
-  for (const name of ['plato_sucio', 'plato_limpio', 'esponja_espuma']) assert.ok(drawn.has(name), `no se dibujó ${name}`)
+  const drawn = new Set(ready.dom.draws.filter((d) => d[0] === 'drawImage').map((d) => d[1]?.attrs?.src?.match(/bacha\/(\w+)/)?.[1]).filter(Boolean))
+  for (const name of ['plato_chimi_sucio', 'plato_chimi_espuma', 'tabla_pila', 'mano_agarra', 'mano_esponja', 'espuma_borde']) assert.ok(drawn.has(name), `no se dibujó ${name}`)
   for (const label of ['Plato', 'Fuente', 'Vaso', 'Tabla']) assert.ok(!texts(ready.dom).includes(label), `sobra ficha ${label}`)
   ready.handle.destroy()
+})
+
+test('cap6 vista: quien habla se asoma a la ventana, siempre con un cuadro de su tira', async () => {
+  const { cuadroGente, VENTANA } = await import('../dist/saga/cap6-gente.mjs')
+  for (const quien of ['lale', 'facu', 'zelois']) {
+    for (const hablando of [true, false]) {
+      for (let t = 0; t < 12; t += 0.05) {
+        const { cuadro, cuadros } = cuadroGente(quien, t, hablando)
+        assert.ok(Number.isInteger(cuadro) && cuadro >= 0 && cuadro < cuadros, `${quien} ${t}`)
+      }
+    }
+  }
+  assert.ok(VENTANA.x + VENTANA.w < 0.5 && VENTANA.y + VENTANA.h < 0.5, 'la hoja abierta es la izquierda')
 })
 
 test('cap6 vista: solo limpia arrastrando con el dedo apoyado, y suena el agua', async (t) => {
