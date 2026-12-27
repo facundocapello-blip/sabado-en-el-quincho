@@ -3,7 +3,7 @@
  *
  * Escenario 16:9 bloqueado al pixel sobre `cap2-parrilla.webp` (0 parrilla de Paint),
  * 4 cortes Pixar 3D en crudo/dorado apilándose sobre la tabla de madera real,
- * abanico criollo + pinzas de asador + Lois asomándose (`props/cap2/*.webp`),
+ * abanico criollo + Lois asomándose (`props/cap2/*.webp`),
  * brasas aditivas vivas, animaciones Disney (12 principios) + Game Feel por trauma
  * y tarjetas de reacción del elenco estilo Overcooked / Mario Party.
  *
@@ -99,7 +99,7 @@ ${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;backgrou
 .c2-cepi{right:max(12px,env(safe-area-inset-right));bottom:64px}
 
 /* Medidor de brasas en el fondo sombreado de la parrilla */
-.c2-meter-wrap{position:absolute;z-index:5;left:50%;transform:translateX(-50%);width:min(420px,50vw);text-align:center;pointer-events:none}
+.c2-meter-wrap{position:absolute;z-index:5;left:45.5%;transform:translateX(-50%);width:min(420px,36vw);text-align:center;pointer-events:none}
 .c2-meter-label{display:inline-block;background:#26140ee8;border:2px solid #ffd44388;color:#fff4d2;border-radius:99px;padding:.22em .85em;font:400 .88em/1.1 Lilita,sans-serif;margin-bottom:7px;box-shadow:0 4px 10px #0006;white-space:nowrap}
 .c2-meter{position:relative;height:22px;border-radius:99px;border:3px solid #3f2017;box-shadow:0 4px 12px #0008,inset 0 2px 4px #0007;background:linear-gradient(90deg,#3d2620 0 15%,#9b5c34 15% 45%,#3eb85d 45% 75%,#eb4f28 75%)}
 .c2-meter::before{content:'';position:absolute;top:-3px;bottom:-3px;left:45%;width:30%;border:3px solid #fff8dc;border-radius:99px;box-shadow:0 0 12px #7cff9c88}
@@ -224,7 +224,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   const propNames = [
     // 0 crudo · 1 dorándose · 2 a punto · 3 quemado: siempre la misma pieza
     ...['chorizo', 'vacio', 'tira', 'provoleta'].flatMap((id) => [0, 1, 2, 3, 'tabla'].map((n) => `${id}_${n}`)),
-    'abanico', 'pinzas', 'brasas',
+    'brasas',
   ]
   if (typeof win.Image === 'function') {
     for (const name of propNames) {
@@ -357,7 +357,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
 
   const asador = createAsador({ el, makeImg, url: asadorUrl })
 
-  board.append(bgImg, asador.node, vignette, canvas, fireZone, ...cutBtns.values(), meterWrap, boardBadge, fanBtn, loisBtn, pops)
+  board.append(bgImg, canvas, asador.node, vignette, fireZone, ...cutBtns.values(), meterWrap, boardBadge, fanBtn, loisBtn, pops)
   stage.append(board, cards.lale.card, cards.zelois.card, cards.cepi.card)
   root.append(style, ambient, stage, hud, overlay, live)
   const pausa = createPausa({
@@ -392,7 +392,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   let dispHeat = 0
   let nextSizzle = 0
   let fanSwingAt = -9
-  let tongFx = null // { x, y, at, kind: 'flip'|'serve' }
   let servedCount = 0
   let W = 1280
   let H = 720
@@ -676,7 +675,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
           v.flipAt = now
           v.topP = e.p
           v.readyAt = -9
-          tongFx = { x: p.x, y: p.y, at: now, kind: 'flip', id: e.id }
           if (e.grade === 'perfecto') {
             triggerHitStop(0.045)
             addTrauma(0.28)
@@ -707,7 +705,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
             slotIdx: targetIdx,
             perfect: e.perfect,
           }
-          tongFx = { x: p.x, y: p.y, at: now, kind: 'serve', id: e.id }
           boardBadge.textContent = `Tabla · ${servedCount}/4`
           if (e.perfect) {
             triggerHitStop(0.055)
@@ -829,7 +826,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     const card = el('div', 'c2-card')
     const img = res.medal === 'Lois comió primero'
       ? makeImg(pose('lois', 'relame'), 'Lois relamiéndose')
-      : makeImg(asadorUrl(res.stars >= 2 ? '7-llamando-a-la-mesa_a' : '6-quemado_a'), 'Lale')
+      : makeImg(asadorUrl(res.stars >= 2 ? 'gana' : 'pierde'), 'Lale')
     const body = el('div')
     const starsEl = el('div', 'c2-stars', { 'aria-label': `${res.stars} de 3 estrellas` })
     for (let i = 1; i <= 3; i++) {
@@ -890,7 +887,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     hitstop = 0
     trauma = 0
     servedCount = 0
-    tongFx = null
     particles.length = 0
     windGusts.length = 0
     servedBoard.length = 0
@@ -1043,7 +1039,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       const izq = game.lois.side === 'left'
       const targetX = izq
         ? L.bw * 0.158 - lw * 0.5
-        : L.bw * 0.862 - lw * 0.5
+        : L.bw * 0.93 - lw * 0.5
       // Sube de atrás de la mesada: primero los ojos, y al final apoya las patas
       const sube = clamp(t * 3.2, 0, 1)
       const x = targetX + (izq ? -1 : 1) * lw * 0.3 * (1 - easeOutCubic(sube))
@@ -1057,11 +1053,13 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
       loisDibujos.asoma.style.transform = `translate(-50%,${riseY.toFixed(1)}%) scale(${izq ? 1 : -1},${respira.toFixed(3)})`
       if (game.lois.side === 'left') {
         loisSay.style.left = '4px'
+        loisTag.style.left = ''
         loisSay.style.right = 'auto'
         loisSay.style.transform = 'none'
       } else {
         loisSay.style.left = 'auto'
-        loisSay.style.right = `${Math.round(lw * 1.1)}px` // a un costado, para no taparle la cara a Lale
+        loisSay.style.right = '4px'
+        loisTag.style.left = '32%' // entero dentro de la pantalla
         loisSay.style.transform = 'none'
       }
     } else if (loisExiting) {
@@ -1089,7 +1087,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     }
   }
 
-  // ---------- Dibujo Canvas AAA (solo efectos de fuego, cortes Pixar, tabla, pinzas y partículas) ----------
+  // ---------- Dibujo Canvas AAA (solo efectos de fuego, cortes Pixar, tabla y partículas) ----------
   function drawImgCentered(img, x, y, w, h, alpha = 1) {
     if (!img || !img.complete || !img.naturalWidth) return false
     const prev = ctx.globalAlpha
@@ -1198,35 +1196,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
         ctx.quadraticCurveTo(x0 + len * 0.5, y0 - 12 * (1 - u), x0 + len, y0 + k * 5)
         ctx.stroke()
       }
-      ctx.restore()
-    }
-
-    // Abanico Pixar animado inclinándose sobre el frente de las brasas al pulsar
-    const swingT = now - fanSwingAt
-    if (game?.phase === 'fuego' && swingT >= 0 && swingT < 0.34) {
-      const u = swingT / 0.34
-      // Anticipación corta (0..0.22) -> golpe rápido (0.22..0.55) -> recuperación (0.55..1)
-      let ang = 0.25
-      let scale = 1
-      if (u < 0.22) {
-        const k = u / 0.22
-        ang = lerp(0.25, 0.72, k)
-        scale = lerp(1, 0.94, k)
-      } else if (u < 0.55) {
-        const k = (u - 0.22) / 0.33
-        ang = lerp(0.72, -0.58, easeOutCubic(k))
-        scale = lerp(0.94, 1.12, Math.sin(k * Math.PI))
-      } else {
-        const k = (u - 0.55) / 0.45
-        ang = lerp(-0.58, 0.25, easeOutCubic(k))
-      }
-      const im = propImgs.abanico
-      const sz = bw * 0.17
-      ctx.save()
-      ctx.translate(bw * 0.65, bh * 0.87)
-      ctx.rotate(ang)
-      ctx.scale(scale, scale)
-      drawImgCentered(im, -sz * 0.18, -sz * 0.34, sz * 0.66, sz)
       ctx.restore()
     }
   }
@@ -1479,33 +1448,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     }
   }
 
-  // La pinza entra desde el lado de Lale, agarra el corte y lo acompaña: en la vuelta o hasta la tabla
-  function drawTongsFx() {
-    if (!tongFx || reduce) return
-    const sirve = tongFx.kind === 'serve'
-    const dur = sirve ? 0.74 : 0.52
-    const u = (now - tongFx.at) / dur
-    if (u >= 1) {
-      tongFx = null
-      return
-    }
-    const im = propImgs.pinzas
-    const sz = L.cutSize * 1.15
-    const v = vcut(tongFx.id)
-    const agarra = easeOutCubic(clamp(u / 0.16, 0, 1))
-    const suelta = clamp((u - 0.76) / 0.24, 0, 1)
-    const lejos = 1 - agarra + suelta * suelta
-    const x = (sirve ? v.leave?.x ?? tongFx.x : tongFx.x) + L.cutSize * (0.1 + lejos * 0.9)
-    const y = (sirve ? v.leave?.y ?? tongFx.y : tongFx.y + (v.lift || 0)) - L.cutSize * (0.04 + lejos * 0.7)
-    ctx.save()
-    ctx.translate(x, y)
-    ctx.rotate(lejos * 0.2)
-    ctx.scale(lerp(0.84, 1, lejos), 1) // se cierra al agarrar
-    ctx.globalAlpha = clamp(Math.min(u / 0.08, (1 - u) / 0.14), 0, 1)
-    drawImgCentered(im, sz * 0.3, -sz * 0.4, sz * 0.84, sz) // la punta queda en el origen
-    ctx.restore()
-  }
-
   // Humo: nace chico, se abre y se deshace, sin borde
   function drawPuff(p, k, color, fuerza) {
     const r = p.r * (L.bw / 900) * (1.6 + (1 - k) * 4.2)
@@ -1584,7 +1526,6 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     drawServedBoard()
     drawActiveCuts()
     drawWindAndFan()
-    drawTongsFx()
     drawParticles()
     drawMeters()
 
@@ -1600,7 +1541,7 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
     if (paused || pausa.activa) return
 
     now += rawDt
-    asador.update(now, mode === 'play' && Boolean(game?.lois.active))
+    asador.update(now, { lois: mode === 'play' && game?.lois.active ? game.lois.side : '', fuego: mode !== 'play' || game?.phase === 'fuego' })
     if (trauma > 0) trauma = Math.max(0, trauma - rawDt * 2.4)
 
     // Popups DOM vencidos
