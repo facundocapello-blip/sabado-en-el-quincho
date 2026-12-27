@@ -228,7 +228,8 @@ function stepGrill(s, dt) {
     if (target) {
       L.active = true
       L.progress = 0
-      L.side = rngNext(s) < 0.5 ? 'left' : 'right'
+      rngNext(s) // se consume igual: no cambia el resto del azar
+      L.side = 'left' // a la derecha está Lale y se tapaban
       L.target = target.id
       emit(s, { type: 'lois-in', side: L.side, target: target.id })
       say(s, 'lois', LINES.loisBark)
