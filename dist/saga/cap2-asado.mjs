@@ -65,9 +65,9 @@ const CSS = `
 .c2-ambient{position:absolute;inset:-24px;background:${BACKDROP_URL ? `url(${BACKDROP_URL}) center/cover no-repeat` : '#153d34'};filter:blur(20px) brightness(.58) saturate(1.15);transform:scale(1.06)}
 .c2-stage{position:absolute;inset:0;will-change:transform}
 .c2-board{position:absolute;overflow:hidden;box-shadow:0 0 60px #061410aa}
-.c2-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-${ASADOR_CSS}.c2-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(14,34,26,.54) 0%,rgba(14,34,26,0) 19%,rgba(18,12,8,0) 80%,rgba(18,10,6,.46) 100%)}
-.c2-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.c2-bg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;image-rendering:pixelated}
+${ASADOR_CSS}.c2-asador .anima canvas,.c2-lois .anima canvas,.c2-fan img{image-rendering:pixelated}.c2-vignette{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(14,34,26,.54) 0%,rgba(14,34,26,0) 19%,rgba(18,12,8,0) 80%,rgba(18,10,6,.46) 100%)}
+.c2-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2;image-rendering:pixelated}
 
 /* HUD superior limpio */
 .c2-hud{position:absolute;z-index:10;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 0 max(12px,env(safe-area-inset-left));pointer-events:none}
@@ -1096,9 +1096,12 @@ export function mountChapter({ container, audio, cast, context = {}, onResult, o
   function drawImgCentered(img, x, y, w, h, alpha = 1) {
     if (!img || !img.complete || !img.naturalWidth) return false
     const prev = ctx.globalAlpha
+    const prevSmooth = ctx.imageSmoothingEnabled
+    ctx.imageSmoothingEnabled = false
     ctx.globalAlpha = prev * alpha
     ctx.drawImage(img, x - w / 2, y - h / 2, w, h)
     ctx.globalAlpha = prev
+    ctx.imageSmoothingEnabled = prevSmooth
     return true
   }
 

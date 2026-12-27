@@ -37,7 +37,7 @@ export function reaccion(e) {
 }
 
 export const ASADOR_CSS = `
-.c2-asador{position:absolute;right:3%;top:20%;width:26%;height:49.3%;clip-path:inset(-30% -40% 0 -40%);pointer-events:none}
+.c2-asador{position:absolute;right:3%;top:21.4%;width:26%;height:49.3%;clip-path:inset(-30% -40% 0 -40%);pointer-events:none}
 .c2-asador-cuerpo{position:absolute;inset:0;transform-origin:50% 100%}
 .c2-asador .anima{bottom:-2%;top:2%;transform:scaleX(-1);filter:sepia(.16) saturate(1.12) brightness(.97)}
 .c2-asador.salta .c2-asador-cuerpo{animation:c2salta .34s cubic-bezier(.34,1.56,.64,1)}

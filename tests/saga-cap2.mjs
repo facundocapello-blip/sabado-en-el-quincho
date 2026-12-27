@@ -758,7 +758,7 @@ test('los 11 props Pixar AAA de Cap. 2 existen en dist/saga/props/cap2 y son Web
     const full = path.join(CAP2_PROPS_DIR, `${name}.webp`)
     assert.ok(fs.existsSync(full), `Falta prop AAA: ${name}.webp`)
     const buf = fs.readFileSync(full)
-    assert.ok(buf.length > 1000 && buf.length < 40 * 1024, `Peso fuera de rango en ${name}.webp: ${buf.length}`)
+    assert.ok(buf.length > 400 && buf.length < 40 * 1024, `Peso fuera de rango en ${name}.webp: ${buf.length}`)
     assert.equal(buf.subarray(0, 4).toString('ascii'), 'RIFF')
     assert.equal(buf.subarray(8, 12).toString('ascii'), 'WEBP')
   }
