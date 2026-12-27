@@ -63,7 +63,7 @@ export function cuadroEn(accion, t) {
 
 // La caja es el lienzo cuadrado de los dibujos, espejado: la cadera cae en (55 %, 78,3 %)
 export const ASADOR_CSS = `
-.c2-asador{position:absolute;left:60.8%;top:24.3%;width:36.45%;height:64.8%;z-index:2;pointer-events:none;transition:transform .26s cubic-bezier(.3,.9,.4,1)}
+.c2-asador{position:absolute;left:69.9%;top:34.7%;width:30.6%;height:54.4%;z-index:2;pointer-events:none;transition:transform .26s cubic-bezier(.3,.9,.4,1)}
 .c2-asador.paso{transform:translateX(-5%)}
 .c2-asador.lado{transform:translateX(-11%)}
 .c2-asador-cuerpo{position:absolute;inset:0;transform:scaleX(-1);filter:sepia(.14) saturate(1.1) brightness(.96) drop-shadow(.55em .25em .6em #2a100670)}
