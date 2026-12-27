@@ -118,24 +118,13 @@ Tomar los datos de `ELENCO` en `dist/saga/elenco.mjs`:
 ---
 
 ### W5 · Cap. 6 «¿Quién lava los platos?» (`dist/saga/cap6-platos.mjs` + `cap6-reglas.mjs`)
-- **Fondo AAA:** `getBackdrop('cap6')` → `dist/saga/fondos/cap6-bacha.webp` (bacha doble de acero inoxidable centrada bajo ventana arqueada al jardín, con mesada a izquierda y derecha).
-- **Anclas exactas del lienzo 16:9:**
-  - **Bacha izquierda (frotar con jabón):** centro `nx: 0.38, ny: 0.74` (`w: 0.22, h: 0.19`).
-  - **Bacha derecha (enjuagar y sacar brillo):** centro `nx: 0.62, ny: 0.74` (`w: 0.22, h: 0.19`).
-  - **Canilla central:** `nx: 0.49, ny: 0.53` (chorro de agua animable con Canvas + `audio.splash()`).
-  - **Mesada izquierda (pila sucia):** `nx: 0.14, ny: 0.74`.
-  - **Mesada derecha (escurridor brillante, encima de la zona segura):** `nx: 0.85, ny: 0.64` (NO bajar de `ny: 0.78` en la esquina derecha).
+- **Fondo:** `dist/saga/fondos/cap6-bacha.webp`, la cocina real de Garincito en 3D (`arte/garincito/bacha.py`): una sola bacha ancha, espuma a la izquierda y canasto bajo la canilla a la derecha.
+- **Vajilla, manos y espuma:** salen de la misma escena (`arte/garincito/bacha_cosas.py`) a `dist/saga/props/cap6/bacha/`; el lugar de cada lámina está en `dist/saga/cap6-dibujos.mjs`. Los que se asoman por la ventana: `arte/garincito/bacha_gente.py` y `dist/saga/cap6-gente.mjs`.
 - **Mecánica táctil súper satisfactoria (40 s):**
   - Cola de 5 piezas icónicas del sábado: **Plato con chimichurri**, **Plato grasoso**, **Fuente de ensalada**, **Vaso con fernet**, y el jefe final: **¡La tabla del asado!**
-  - En la bacha izquierda, el jugador frota con el dedo/mouse moviendo `esponja.webp` sobre las manchas (las manchas se van borrando de verdad mientras brotan burbujas iridiscentes en Canvas + `audio.splash()`).
-  - Al llegar al 100 % limpio de espuma, un toque en la bacha derecha (o arrastrar hacia ella) enjuaga bajo el chorro con destello dorado y la pieza vuela al escurridor limpio (`audio.fanfare()` al completar la tabla final).
+  - En la bacha izquierda, el jugador frota con el dedo/mouse moviendo la mano con la esponja sobre las manchas (las manchas se van borrando de verdad mientras brotan burbujas iridiscentes en Canvas + `audio.splash()`).
+  - Al llegar al 100 % limpio de espuma, un toque en el canasto (o arrastrar hasta la canilla) enjuaga bajo el chorro y la mano lleva la pieza al escurridor (`audio.fanfare()` al completar la tabla final).
   - También incluir botón/atajo de teclado accesible (`Espacio` frota en ráfagas / `Enter` enjuaga) para que funcione perfecto sin mouse.
-- **Manifest de props pactados (`dist/saga/props/cap6/`):**
-  - `plato_sucio.webp` / `plato_limpio.webp`
-  - `fuente_sucia.webp` / `fuente_limpia.webp`
-  - `tabla_sucia.webp` / `tabla_limpia.webp`
-  - `vaso_sucio.webp` / `vaso_limpio.webp`
-  - `esponja_espuma.webp`
 - **Flags que entrega:** `flags: { cocinaImpecable: boolean, piezasLavadas: number, tablaBrillante: boolean }`.
 
 ---
