@@ -2,6 +2,16 @@
 
 ## Continuidad
 
+- Fecha de preparación 2027-01-02 por Codex
+- Rama de trabajo: `improvement/game-polish`
+- Commit base: `5c96b6865f971cdf0bd5bd63d6405c01894e9682` de `saga/w1-mapa-y-cap5`
+- Publicado: esta rama de preparación no publica. Mantener intacta la saga.
+- Preparación completada con cinco guías en .claude/skills/. El juego sigue igual.
+- Auditoría de Claude sobre la base registrada en el issue #18. Consultar el resultado antes de elegir el piloto. Revisar también la auditoría del 23/12 y evitar duplicar correcciones.
+- Próximo paso pendiente: reproducir la incidencia prioritaria, capturar A y proponer B con el mismo estado y gesto. Falta validación en Safari físico.
+
+## Historial de la rama de origen
+
 - Fecha: 2026-12-16
 - Herramienta: Antigravity (integrando ola paralela W6 con Opus y Astra 6.3 Ultra)
 - Rama de trabajo: `saga/w1-mapa-y-cap5`
