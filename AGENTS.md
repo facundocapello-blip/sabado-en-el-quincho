@@ -3,6 +3,12 @@
 > **Continuidad entre IA (obligatorio):** seguir `C:\Users\fcapello\work\PROTOCOLO-IA.md` (copia en `docs/PROTOCOLO-IA.md`).
 > Antes de tocar código, leer este archivo y el bloque **«Continuidad»** de `ESTADO.md`.
 
+## Auditoría en improvement/game-polish
+
+Solo en esta rama, mantené los avances aislados de Pages. Guardá los cambios en la rama de mejora y omití la publicación continua descrita más abajo. Conservá main, la saga integrada y sus variantes. Antes de cambiar una mecánica, documentá el fallo y el criterio de aceptación.
+
+En .claude/skills/ consultá party-game-fun-audit para ritmo, character-animation-audit para contactos, game-feel-director para respuesta, cartoon-art-director para composición y mobile-game-qa para regresión. Registrá el SHA probado, capítulo, gesto, evidencia y límites. Separá la emulación de una prueba física en Safari.
+
 ## Producto y límites
 - **Juego:** web 3D en pantalla completa (PlayCanvas + GLB en `dist/`), para escritorio y celular horizontal.
 - **Nombre del lugar:** se llama **Garincito**, sin artículo («en Garincito», «la parrilla de Garincito»). Ningún texto ni dibujo que vea el jugador dice «quincho»; sí quedan así la dirección web, el repositorio y los nombres internos.
